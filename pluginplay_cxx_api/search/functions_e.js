@@ -1,7 +1,7 @@
 var searchData=
 [
   ['pimpl_5fof_0',['pimpl_of',['../structpluginplay_1_1detail___1_1ModuleManagerPIMPL.html#a5ce5369c0a7793c0c03eaef17e645f02',1,'pluginplay::detail_::ModuleManagerPIMPL']]],
-  ['plugin_1',['plugin',['../classpluginplay_1_1QualifiedKey.html#a6185b7d91288615f39a27f0e3b46cf77',1,'pluginplay::QualifiedKey::plugin()'],['../classpluginplay_1_1Plugin.html#a2114cf03fbec8142a55e5aa647e67388',1,'pluginplay::Plugin::Plugin()']]],
+  ['plugin_1',['plugin',['../classpluginplay_1_1Plugin.html#a2114cf03fbec8142a55e5aa647e67388',1,'pluginplay::Plugin::Plugin()'],['../classpluginplay_1_1QualifiedKey.html#a6185b7d91288615f39a27f0e3b46cf77',1,'pluginplay::QualifiedKey::plugin()']]],
   ['plugin_5fnames_2',['plugin_names',['../classpluginplay_1_1ModuleManager.html#aeb6058dd722de9fd5b5ba54ec4257c8c',1,'pluginplay::ModuleManager::plugin_names()'],['../structpluginplay_1_1detail___1_1ModuleManagerPIMPL.html#ab0de768e5a4950881904fcb6d66b817e',1,'pluginplay::detail_::ModuleManagerPIMPL::plugin_names()']]],
   ['pluginview_3',['PluginView',['../classpluginplay_1_1PluginView.html#af6a73470e8700f2b67aa6fbf133f6f33',1,'pluginplay::PluginView']]],
   ['pm2result_5fdb_4',['pm2result_db',['../classpluginplay_1_1cache_1_1database_1_1DatabaseFactory.html#a379598c3d38a59f4a2ed4680e9e1eade',1,'pluginplay::cache::database::DatabaseFactory']]],

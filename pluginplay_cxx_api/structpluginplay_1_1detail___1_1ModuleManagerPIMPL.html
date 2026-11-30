@@ -156,10 +156,10 @@ using&#160;</td><td class="memItemRight" valign="bottom"><b>cache_type</b> = <a 
 using&#160;</td><td class="memItemRight" valign="bottom"><b>cache_pointer</b> = <a class="el" href="classpluginplay_1_1ModuleManager.html#a504bf3bd7177a586a51fdda6e7a42701">module_manager_type::cache_pointer</a></td></tr>
 <tr class="memdesc:a2c64b530d24fb243c47887c741333653"><td class="mdescLeft">&#160;</td><td class="mdescRight">Type of a pointer to the cache. <br /></td></tr>
 <tr class="separator:a2c64b530d24fb243c47887c741333653"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a6c1ddb2a302ede03f91c28302ffb9c50" id="r_a6c1ddb2a302ede03f91c28302ffb9c50"><td class="memItemLeft" align="right" valign="top"><a id="a6c1ddb2a302ede03f91c28302ffb9c50" name="a6c1ddb2a302ede03f91c28302ffb9c50"></a>
-using&#160;</td><td class="memItemRight" valign="bottom"><b>py_base_map</b> = std::map&lt; <a class="el" href="namespacepluginplay_1_1type.html#ab8a1dcc0b6da631bd76087ca325a9359">type::key</a>, <a class="el" href="structpluginplay_1_1detail___1_1ModuleManagerPIMPL.html#a57d93e95e28e75287f5f6db69cc2ecb4">module_base_ptr</a> &gt;</td></tr>
-<tr class="memdesc:a6c1ddb2a302ede03f91c28302ffb9c50"><td class="mdescLeft">&#160;</td><td class="mdescRight">Type of a map from key to Python implementation. <br /></td></tr>
-<tr class="separator:a6c1ddb2a302ede03f91c28302ffb9c50"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a37a6de178562e368c940c8d1da5b80b2" id="r_a37a6de178562e368c940c8d1da5b80b2"><td class="memItemLeft" align="right" valign="top"><a id="a37a6de178562e368c940c8d1da5b80b2" name="a37a6de178562e368c940c8d1da5b80b2"></a>
+using&#160;</td><td class="memItemRight" valign="bottom"><b>unshared_base_map</b> = std::map&lt; <a class="el" href="namespacepluginplay_1_1type.html#ab8a1dcc0b6da631bd76087ca325a9359">type::key</a>, <a class="el" href="structpluginplay_1_1detail___1_1ModuleManagerPIMPL.html#a57d93e95e28e75287f5f6db69cc2ecb4">module_base_ptr</a> &gt;</td></tr>
+<tr class="memdesc:a37a6de178562e368c940c8d1da5b80b2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Type of a map from key to an implementation which is not shareable. <br /></td></tr>
+<tr class="separator:a37a6de178562e368c940c8d1da5b80b2"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
@@ -262,9 +262,9 @@ Public Attributes</h2></td></tr>
 <tr class="memitem:a1c56512098f34acf3d4011c973c0bf34" id="r_a1c56512098f34acf3d4011c973c0bf34"><td class="memItemLeft" align="right" valign="top"><a id="a1c56512098f34acf3d4011c973c0bf34" name="a1c56512098f34acf3d4011c973c0bf34"></a>
 <a class="el" href="structpluginplay_1_1detail___1_1ModuleManagerPIMPL.html#ad161add642179e03c2c80bca8bf436fb">module_map</a>&#160;</td><td class="memItemRight" valign="bottom"><b>m_modules</b></td></tr>
 <tr class="separator:a1c56512098f34acf3d4011c973c0bf34"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:aa59272583ba5fd308455333272a51120" id="r_aa59272583ba5fd308455333272a51120"><td class="memItemLeft" align="right" valign="top"><a id="aa59272583ba5fd308455333272a51120" name="aa59272583ba5fd308455333272a51120"></a>
-<a class="el" href="structpluginplay_1_1detail___1_1ModuleManagerPIMPL.html#a6c1ddb2a302ede03f91c28302ffb9c50">py_base_map</a>&#160;</td><td class="memItemRight" valign="bottom"><b>m_py_bases</b></td></tr>
-<tr class="separator:aa59272583ba5fd308455333272a51120"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ab4ced31067c628533365489822bf8029" id="r_ab4ced31067c628533365489822bf8029"><td class="memItemLeft" align="right" valign="top"><a id="ab4ced31067c628533365489822bf8029" name="ab4ced31067c628533365489822bf8029"></a>
+<a class="el" href="structpluginplay_1_1detail___1_1ModuleManagerPIMPL.html#a37a6de178562e368c940c8d1da5b80b2">unshared_base_map</a>&#160;</td><td class="memItemRight" valign="bottom"><b>m_unshared_bases</b></td></tr>
+<tr class="separator:ab4ced31067c628533365489822bf8029"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a3fd4f397dc061f985c89d438080fa4d7" id="r_a3fd4f397dc061f985c89d438080fa4d7"><td class="memItemLeft" align="right" valign="top"><a id="a3fd4f397dc061f985c89d438080fa4d7" name="a3fd4f397dc061f985c89d438080fa4d7"></a>
 <a class="el" href="structpluginplay_1_1detail___1_1ModuleManagerPIMPL.html#a3f67403edce5b133f622415d9d617d11">plugin_container_type</a>&#160;</td><td class="memItemRight" valign="bottom"><b>m_plugins</b></td></tr>
 <tr class="separator:a3fd4f397dc061f985c89d438080fa4d7"><td class="memSeparator" colspan="2">&#160;</td></tr>

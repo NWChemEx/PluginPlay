@@ -91,17 +91,19 @@ Inheritance diagram for pluginplay::ModuleBase:</div>
 <div class="dyncontent">
 <div class="center"><img src="classpluginplay_1_1ModuleBase__inherit__graph.png" border="0" usemap="#apluginplay_1_1ModuleBase_inherit__map" alt="Inheritance graph"/></div>
 <map name="apluginplay_1_1ModuleBase_inherit__map" id="apluginplay_1_1ModuleBase_inherit__map">
-<area shape="rect" title="API determining how the pluginplay interacts with a module&#39;s implementation." alt="" coords="5,128,183,153"/>
+<area shape="rect" title="API determining how the pluginplay interacts with a module&#39;s implementation." alt="" coords="5,153,183,179"/>
 <area shape="rect" href="classpluginplay_1_1DriverBase.html" title="The base class of all drivers." alt="" coords="272,29,441,55"/>
-<area shape="poly" title=" " alt="" coords="125,118,173,90,230,65,274,52,275,57,232,70,176,95,128,123"/>
+<area shape="poly" title=" " alt="" coords="117,142,166,102,197,82,230,65,271,51,273,56,232,70,200,86,170,106,120,146"/>
 <area shape="rect" href="classpluginplay_1_1Publicist.html" title=" " alt="" coords="281,79,433,104"/>
-<area shape="poly" title=" " alt="" coords="175,123,288,101,289,107,176,128"/>
+<area shape="poly" title=" " alt="" coords="138,146,230,114,282,102,284,107,231,119,140,151"/>
 <area shape="rect" href="classpluginplay_1_1PyModuleBase.html" title="Defines the interface used to write modules in Python." alt="" coords="260,128,453,153"/>
-<area shape="poly" title=" " alt="" coords="196,138,260,138,260,143,196,143"/>
-<area shape="rect" href="classpluginplay_1_1detail___1_1FacadeModule.html" title="Implements a facade module." alt="" coords="234,178,479,218"/>
-<area shape="poly" title=" " alt="" coords="167,154,265,175,264,181,166,159"/>
-<area shape="rect" href="classpluginplay_1_1detail___1_1LambdaModule.html" title="Implements a lambda module." alt="" coords="231,242,483,282"/>
-<area shape="poly" title=" " alt="" coords="123,160,172,194,232,228,264,239,262,244,230,232,169,199,120,164"/>
+<area shape="poly" title=" " alt="" coords="196,153,259,147,260,153,197,159"/>
+<area shape="rect" href="classpluginplay_1_1Recorder.html" title="A module which records the results of the module it wraps." alt="" coords="279,177,434,203"/>
+<area shape="poly" title=" " alt="" coords="197,173,279,180,279,186,196,178"/>
+<area shape="rect" href="classpluginplay_1_1detail___1_1FacadeModule.html" title="Implements a facade module." alt="" coords="234,227,479,267"/>
+<area shape="poly" title=" " alt="" coords="141,181,231,213,273,225,272,230,230,218,140,186"/>
+<area shape="rect" href="classpluginplay_1_1detail___1_1LambdaModule.html" title="Implements a lambda module." alt="" coords="231,291,483,331"/>
+<area shape="poly" title=" " alt="" coords="118,187,167,233,198,257,232,277,260,289,258,294,229,282,195,261,164,237,114,191"/>
 <area shape="rect" href="classpluginplay_1_1DriverPublicist.html" title="Exposes the protected members of DriverBase to the Python bindings." alt="" coords="531,5,723,31"/>
 <area shape="poly" title=" " alt="" coords="455,31,530,24,531,29,455,36"/>
 <area shape="rect" href="classpluginplay_1_1PyDriverBase.html" title="Defines the interface used to write drivers in Python." alt="" coords="534,55,719,80"/>
@@ -239,6 +241,9 @@ void&#160;</td><td class="memItemRight" valign="bottom"><b>reset_internal_cache<
 <tr class="memitem:ae835c00a769f7b5641d19597fe33f209" id="r_ae835c00a769f7b5641d19597fe33f209"><td class="memItemLeft" align="right" valign="top"><a id="ae835c00a769f7b5641d19597fe33f209" name="ae835c00a769f7b5641d19597fe33f209"></a>
 bool&#160;</td><td class="memItemRight" valign="bottom"><b>is_python</b> () const</td></tr>
 <tr class="separator:ae835c00a769f7b5641d19597fe33f209"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a2306f6f341342586a6db21bcfe61a2b7" id="r_a2306f6f341342586a6db21bcfe61a2b7"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1ModuleBase.html#a2306f6f341342586a6db21bcfe61a2b7">is_shareable</a> () const noexcept</td></tr>
+<tr class="memdesc:a2306f6f341342586a6db21bcfe61a2b7"><td class="mdescLeft">&#160;</td><td class="mdescRight">May one instance of this module's class stand in for all of them?  <br /></td></tr>
+<tr class="separator:a2306f6f341342586a6db21bcfe61a2b7"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ab3614c2791f9773b8027978a12743b3f" id="r_ab3614c2791f9773b8027978a12743b3f"><td class="memItemLeft" align="right" valign="top">virtual const <a class="el" href="classpluginplay_1_1CallGraphRequest.html">CallGraphRequest</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1ModuleBase.html#ab3614c2791f9773b8027978a12743b3f">call_graph_request</a> () const noexcept</td></tr>
 <tr class="memdesc:ab3614c2791f9773b8027978a12743b3f"><td class="mdescLeft">&#160;</td><td class="mdescRight">The developer's call graph request.  <br /></td></tr>
 <tr class="separator:ab3614c2791f9773b8027978a12743b3f"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -270,6 +275,9 @@ Protected Member Functions</h2></td></tr>
 <tr class="memitem:a153d0c76c96d49a79c16c6f6ef9ac8c9" id="r_a153d0c76c96d49a79c16c6f6ef9ac8c9"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1ModuleBase.html#a153d0c76c96d49a79c16c6f6ef9ac8c9">citation</a> (<a class="el" href="namespacepluginplay_1_1type.html#a6ac6703e3c574d225a21b4abec89e29a">type::description</a> value)</td></tr>
 <tr class="memdesc:a153d0c76c96d49a79c16c6f6ef9ac8c9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Appends a citation.  <br /></td></tr>
 <tr class="separator:a153d0c76c96d49a79c16c6f6ef9ac8c9"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a108ecdc0da55cc5a6519d99f34182e69" id="r_a108ecdc0da55cc5a6519d99f34182e69"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1ModuleBase.html#a108ecdc0da55cc5a6519d99f34182e69">not_shareable</a> () noexcept</td></tr>
+<tr class="memdesc:a108ecdc0da55cc5a6519d99f34182e69"><td class="mdescLeft">&#160;</td><td class="mdescRight">Declares that instances of the derived class are not interchangeable.  <br /></td></tr>
+<tr class="separator:a108ecdc0da55cc5a6519d99f34182e69"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a093410c43422cc8f98e9e39bac63ad90" id="r_a093410c43422cc8f98e9e39bac63ad90"><td class="memTemplParams" colspan="2">template&lt;typename T &gt; </td></tr>
 <tr class="memitem:a093410c43422cc8f98e9e39bac63ad90"><td class="memTemplItemLeft" align="right" valign="top">auto &amp;&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1ModuleBase.html#a093410c43422cc8f98e9e39bac63ad90">add_input</a> (const <a class="el" href="namespacepluginplay_1_1type.html#ab8a1dcc0b6da631bd76087ca325a9359">type::key</a> &amp;key)</td></tr>
 <tr class="memdesc:a093410c43422cc8f98e9e39bac63ad90"><td class="mdescLeft">&#160;</td><td class="mdescRight">Adds an additional input field to this module.  <br /></td></tr>
@@ -1007,6 +1015,75 @@ template&lt;typename T &gt; </div>
 <p>This function can be used to retrieve the set of inputs that the developer defined. These are the results as they were defined in the module's ctor and thus are thus always the defaults. Hence using this function to inputs during run_ is a mistake (and will likely fail because some values are not set).</p>
 <p>The set of inputs returned by <a class="el" href="classpluginplay_1_1Module.html#a9c08084c405c78d283dde5707268bd9d" title="Returns the inputs this module recognizes.">Module::inputs</a> is the set of inputs from this function combined with the defaults set by the user.</p>
 <dl class="section return"><dt>Returns</dt><dd>The set of inputs that the developer defined.</dd></dl>
+<dl class="exception"><dt>Exceptions</dt><dd>
+  <table class="exception">
+    <tr><td class="paramname">none</td><td>No throw guarantee. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
+<a id="a2306f6f341342586a6db21bcfe61a2b7" name="a2306f6f341342586a6db21bcfe61a2b7"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2306f6f341342586a6db21bcfe61a2b7">&#9670;&#160;</a></span>is_shareable()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool pluginplay::ModuleBase::is_shareable </td>
+          <td>(</td>
+          <td class="paramname"></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span><span class="mlabel">noexcept</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>May one instance of this module's class stand in for all of them? </p>
+<p>A <a class="el" href="classpluginplay_1_1ModuleManager.html" title="Class responsible for holding and managing modules.">ModuleManager</a> keeps one instance of each (C++) module class, and uses it for every key the class is added under, which assumes that instances of the class are interchangeable. That is not so for modules which are configured when they are made (e.g., <a class="el" href="classpluginplay_1_1Recorder.html" title="A module which records the results of the module it wraps.">Recorder</a>, whose property type is chosen then) or which are implemented in Python. Such modules are not shareable, and a <a class="el" href="classpluginplay_1_1ModuleManager.html" title="Class responsible for holding and managing modules.">ModuleManager</a> keeps each instance it is given.</p>
+<dl class="section return"><dt>Returns</dt><dd>False if this module called not_shareable in its ctor, or is implemented in Python, and true otherwise.</dd></dl>
+<dl class="exception"><dt>Exceptions</dt><dd>
+  <table class="exception">
+    <tr><td class="paramname">none</td><td>No throw guarantee. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
+<a id="a108ecdc0da55cc5a6519d99f34182e69" name="a108ecdc0da55cc5a6519d99f34182e69"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a108ecdc0da55cc5a6519d99f34182e69">&#9670;&#160;</a></span>not_shareable()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void pluginplay::ModuleBase::not_shareable </td>
+          <td>(</td>
+          <td class="paramname"></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span><span class="mlabel">protected</span><span class="mlabel">noexcept</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Declares that instances of the derived class are not interchangeable. </p>
+<p>Derived classes whose instances are configured when they are made (e.g., with a property type chosen at runtime) must call this in their ctor, so that a <a class="el" href="classpluginplay_1_1ModuleManager.html" title="Class responsible for holding and managing modules.">ModuleManager</a> keeps each instance it is given (see is_shareable).</p>
 <dl class="exception"><dt>Exceptions</dt><dd>
   <table class="exception">
     <tr><td class="paramname">none</td><td>No throw guarantee. </td></tr>

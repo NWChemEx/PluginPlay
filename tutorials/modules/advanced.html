@@ -62,6 +62,7 @@
 <li class="toctree-l4"><a class="reference internal" href="#satisfying-multiple-property-types">Satisfying Multiple Property Types</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#lambda-modules">Lambda Modules</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#facade-modules">Facade Modules</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#recorders">Recorders</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="design.html">Designing a Module</a></li>
@@ -193,6 +194,18 @@ lambda function).</p>
 a specified value. They are a simplified version of a lambda module which can
 be created by providing a single value (instead of a function like a lambda
 module, or a class like a normal module).</p>
+</section>
+<section id="recorders">
+<h2>Recorders<a class="headerlink" href="#recorders" title="Link to this heading"></a></h2>
+<p>A recorder (<code class="docutils literal notranslate"><span class="pre">pluginplay::Recorder</span></code>, <code class="docutils literal notranslate"><span class="pre">pluginplay.Recorder</span></code> from Python)
+satisfies the property type it is made with, and has one submodule, “Wrapped”,
+of the same property type. When run, it runs “Wrapped” with its inputs, keeps
+the results, and returns them. A recorder is how results which are only used
+inside a calculation are gotten out of it: put the recorder between the module
+which computes them and the module which uses them. After the calculation,
+<code class="docutils literal notranslate"><span class="pre">records()</span></code> returns the results of each run, in order.</p>
+<p>A run whose results are memoized does not call the recorder, so it is not
+recorded. Turn off the recorder’s memoization to record every run.</p>
 </section>
 </section>
 
