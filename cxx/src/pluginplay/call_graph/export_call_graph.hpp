@@ -21,7 +21,10 @@ namespace pluginplay {
 
 void export_call_graph_request(py_module_reference m);
 
+void export_module_graph(py_module_reference m);
+
 inline void export_call_graph(py_module_reference m) {
+    export_module_graph(m);
     export_call_graph_request(m);
 }
 

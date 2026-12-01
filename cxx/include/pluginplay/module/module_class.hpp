@@ -17,6 +17,8 @@
 #pragma once
 #include "pluginplay/types.hpp"
 #include <memory>
+#include <pluginplay/call_graph/module_graph.hpp>
+#include <pluginplay/call_graph/source.hpp>
 #include <pluginplay/fields/fields.hpp>
 #include <pluginplay/property_type/python_only_property_type.hpp>
 #include <pluginplay/utility/uuid.hpp>
@@ -28,6 +30,7 @@ namespace pluginplay {
 class SubmoduleRequest;
 class ModuleBase;
 class CallGraphRequest;
+class ModuleMap;
 
 namespace detail_ {
 class ModulePIMPL;
@@ -501,6 +504,21 @@ public:
      */
     const type::submodule_map& submods() const;
 
+    /** @brief The settings of this module, with who set them.
+     *
+     *  The ModuleGraph of a module holds the values of its inputs, its
+     *  submodule bindings, and its memoization flag, with the source of each
+     *  value, *e.g.*, the developer, a plugin, or the user. Settings are
+     *  changed through the module, *e.g.*, with change_input, not through the
+     *  ModuleGraph.
+     *
+     *  @return The ModuleGraph of this module.
+     *
+     *  @throw std::runtime_error if this module does not have an
+     *                            implementation. Strong throw guarantee.
+     */
+    const ModuleGraph& module_graph() const;
+
     /** @brief Returns the set of property types that this module can be run
      *         as.
      *
@@ -589,7 +607,8 @@ public:
      *
      *  Inputs to a module can be set in one of two ways: by passing the inputs
      *  to run_as/run or by binding them to a module instance. This function is
-     *  used to bind an input value to a module instance.
+     *  used to bind an input value to a module instance. The value is recorded
+     *  as the user's (see module_graph).
      *
      * @tparam T The type of value being bound. Must be convertible to the type
      *           of the input field.
@@ -639,7 +658,7 @@ public:
      *
      *  Each module maintains a list of callback points that it will use. Users
      *  can bind a particular module to a particular callback point using this
-     *  function.
+     *  function. The binding is recorded as the user's (see module_graph).
      *
      * @param[in] key The callback point to bind the module to.
      * @param[in] new_module The module to bind to the callback point.
@@ -816,18 +835,29 @@ private:
     /// Lets PIMPLs read the state of the modules below them, e.g., overlays
     friend class detail_::ModulePIMPL;
 
+    /// Lets a plugin's ModuleMap record the plugin as the source of a setting
+    friend class ModuleMap;
+
     /** @brief Unlocks a locked module
      *
      *  There are very select circumstances when we need to unlock a locked
      *  module. This function will do it.
      *
-     * @throw std::bad_alloc if there is a problem copying the inputs of an
+     * @throw std::bad_alloc if there is a problem copying the settings of an
      *                       overlay module. Weak throw guarantee.
      */
     void unlock_();
 
-    /// Returns the inputs in a read/write state
-    ModuleInput& get_input_(const type::key& key);
+    /// change_input, recording @p source as who set the value
+    template<typename T>
+    void change_input_(const type::key& key, T&& value, Source source);
+
+    /// change_submod, recording @p source as who bound the module
+    void change_submod_(type::key key, std::shared_ptr<Module> new_module,
+                        Source source);
+
+    /// Sets input @p key to @p input, recording @p source
+    void set_input_(const type::key& key, ModuleInput input, Source source);
 
     /// Guts for adding a property type
     void add_property_type_(type::rtti prop_type);
@@ -867,6 +897,11 @@ bool Module::ready() const {
 
 template<typename T>
 void Module::change_input(const type::key& key, T&& value) {
+    change_input_(key, std::forward<T>(value), Source::user());
+}
+
+template<typename T>
+void Module::change_input_(const type::key& key, T&& value, Source source) {
     assert_not_locked_();
     if(!inputs().count(key)) {
         std::string msg = " does not have input \"" + key + "\"";
@@ -876,7 +911,10 @@ void Module::change_input(const type::key& key, T&& value) {
             msg = "Unnamed module" + msg;
         throw std::out_of_range(msg);
     }
-    get_input_(key).change(std::forward<T>(value));
+    // The new value is checked with the input's type and bounds checks
+    auto input = inputs().at(key).cref_clone();
+    input.change(std::forward<T>(value));
+    set_input_(key, std::move(input), std::move(source));
 }
 
 inline void Module::change_submod(type::key key, Module new_mod) {

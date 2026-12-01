@@ -266,7 +266,7 @@ struct ModuleManagerPIMPL {
 
     // These are the Modules that do not come from a plugin, in the state set
     // by the user
-    module_map m_modules;
+    module_map m_modules{Source::user()};
 
     // These are the Modules which are not shareable (see
     // ModuleBase::is_shareable), e.g., Python modules, in their developer

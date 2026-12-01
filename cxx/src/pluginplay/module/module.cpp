@@ -102,6 +102,11 @@ typename Module::inactive_list Module::inactive_settings() const {
 }
 
 void Module::change_submod(type::key key, std::shared_ptr<Module> new_module) {
+    change_submod_(std::move(key), std::move(new_module), Source::user());
+}
+
+void Module::change_submod_(type::key key, std::shared_ptr<Module> new_module,
+                            Source source) {
     assert_not_locked_();
     if(!submods().count(key)) {
         std::string msg = " does not have submodule \"" + key + "\"";
@@ -111,7 +116,7 @@ void Module::change_submod(type::key key, std::shared_ptr<Module> new_module) {
             msg = "Unnamed module" + msg;
         throw std::out_of_range(msg);
     }
-    m_pimpl_->submods().at(key).change(new_module);
+    m_pimpl_->change_submod(key, std::move(new_module), std::move(source));
 }
 
 //-------------------------------Getters----------------------------------------
@@ -122,6 +127,8 @@ const type::input_map& Module::inputs() const { return m_pimpl_->inputs(); }
 const type::submodule_map& Module::submods() const {
     return m_pimpl_->submods();
 }
+
+const ModuleGraph& Module::module_graph() const { return m_pimpl_->graph(); }
 const std::set<type::rtti>& Module::property_types() const {
     return m_pimpl_->property_types();
 }
@@ -162,8 +169,9 @@ typename Module::submod_uuid_map Module::submod_uuids() const {
 
 void Module::unlock_() { m_pimpl_->unlock(); }
 
-ModuleInput& Module::get_input_(const type::key& key) {
-    return m_pimpl_->inputs().at(key);
+void Module::set_input_(const type::key& key, ModuleInput input,
+                        Source source) {
+    m_pimpl_->change_input(key, std::move(input), std::move(source));
 }
 
 void Module::add_property_type_(pluginplay::type::rtti prop_type) {

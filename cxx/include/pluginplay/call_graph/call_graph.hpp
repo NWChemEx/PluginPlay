@@ -18,4 +18,7 @@
 
 #include <pluginplay/call_graph/call_graph_request.hpp>
 #include <pluginplay/call_graph/conditional_wiring.hpp>
+#include <pluginplay/call_graph/module_graph.hpp>
+#include <pluginplay/call_graph/setting.hpp>
+#include <pluginplay/call_graph/source.hpp>
 #include <pluginplay/call_graph/wiring_request.hpp>

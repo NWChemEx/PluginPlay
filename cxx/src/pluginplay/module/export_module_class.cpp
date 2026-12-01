@@ -78,6 +78,8 @@ void export_module_class(py_module_reference m) {
       .def("turn_on_memoization", &Module::turn_on_memoization)
       .def("lock", &Module::lock)
       .def("is_driver", &Module::is_driver)
+      .def("module_graph", &Module::module_graph,
+           pybind11::return_value_policy::reference_internal)
       .def(
         "call_graph_request",
         [](Module& self) -> CallGraphRequest& {

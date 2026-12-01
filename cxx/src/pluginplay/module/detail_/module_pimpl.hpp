@@ -15,6 +15,7 @@
  */
 
 #pragma once
+#include "../../call_graph/detail_/module_graph_pimpl.hpp"
 #include "fingerprint_table.hpp"
 #include <chrono>
 #include <iomanip> // for put_time
@@ -55,12 +56,12 @@ inline auto time_stamp() {
 
 /** @brief The class that actually contains a module's state.
  *
- *  This class contains a module's actual state in the sense that whenever the
- *  module is called the values in this class are taken to be the bound values
- *  for the inputs, submodules, and property types. Of particular note is it is
- *  these values, and not the values in the developer-provided ModuleBase
- *  instance, that are used. This allows us to preserve the developer's default
- *  state while allowing users to override it.
+ *  The settings of the module, *i.e.*, its inputs, submodules, and memoization
+ *  flag, are held by its ModuleGraph, with who set them. The values the
+ *  ModuleGraph settles on, and not the developer's defaults in the ModuleBase,
+ *  are what the module runs with. This preserves the developer's defaults
+ *  while allowing plugins and users to override them. This class also holds
+ *  the property types the module may be run as, its cache, and its timer.
  *
  *  As an implementation note, we choose to punt locked checks to the Module
  *  class itself. This is because this is best done in templated functions,
@@ -323,11 +324,12 @@ public:
      *
      *  Unlocking a driver discards the overlays its requests were resolved
      *  into, so that the requests are resolved again when it is next locked.
-     *  Unlocking an overlay module makes it an ordinary module, with copies of
-     *  the inputs it referred to.
+     *  Unlocking an overlay module makes it an ordinary module with the same
+     *  settings: those of the module it overlays, with the overlay's changes
+     *  recorded as the user's.
      *
      *  @throw std::bad_alloc if there is a problem copying an overlay's
-     *                        inputs. Weak throw guarantee.
+     *                        settings. Weak throw guarantee.
      */
     void unlock();
 
@@ -349,24 +351,11 @@ public:
      */
     const auto& results() const;
 
-    /** @brief Returns the inputs bound to this module in a read/write state.
-     *
-     *  The inputs bound to a module are the union of those specified by the
-     *  developer and any additional bound values set by the user. This function
-     *  returns those inputs in a read/write state.
-     *
-     * @return The set of inputs bound to this module.
-     *
-     * @throw std::runtime_error if the implementation of this module has not
-     *                           been set. Strong throw guarantee.
-     */
-    auto& inputs();
-
     /** @brief Returns the inputs bound to this module in a read-only state.
      *
      *  The inputs bound to a module are the union of those specified by the
-     *  developer and any additional bound values set by the user. This function
-     *  returns those inputs in a read-only state.
+     *  developer and any additional bound values set by plugins and users.
+     *  Inputs are changed with change_input, which records who changed them.
      *
      * @return The set of inputs bound to this module.
      *
@@ -379,8 +368,10 @@ public:
      *        state.
      *
      *  The submodules bound to a module are the union of those specified by the
-     *  developer and any additional bound values set by the user. This function
-     *  returns those submodule requests in a read/write state.
+     *  developer and any additional bound values set by plugins and users.
+     *  Submodules are bound with change_submod, which records who bound them.
+     *  The read/write state is for giving the bound modules a runtime and
+     *  caches, not for binding them.
      *
      * @return The set of submodule requests bound to this module.
      *
@@ -401,6 +392,52 @@ public:
      *                           been set. Strong throw guarantee.
      */
     auto& submods() const;
+
+    /** @brief Sets input @p key to @p input, recording @p source.
+     *
+     *  @param[in] key The key of the input.
+     *  @param[in] input The input with its new value, *e.g.*, a copy of the
+     *                   current input whose value was changed.
+     *  @param[in] source Who set the value.
+     *
+     *  @throw std::runtime_error if the module has no implementation. Strong
+     *                            throw guarantee.
+     *  @throw std::out_of_range if the module has no input @p key. Strong
+     *                           throw guarantee.
+     */
+    void change_input(const type::key& key, ModuleInput input, Source source);
+
+    /** @brief Binds submodule @p key to @p submod, recording @p source.
+     *
+     *  @param[in] key The key of the submodule.
+     *  @param[in] submod The module to bind.
+     *  @param[in] source Who bound the module.
+     *
+     *  @throw std::runtime_error if the module has no implementation, or if
+     *                            @p submod does not satisfy the property type
+     *                            of the submodule. Strong throw guarantee.
+     *  @throw std::out_of_range if the module has no submodule @p key. Strong
+     *                           throw guarantee.
+     */
+    void change_submod(const type::key& key, module_ptr submod, Source source);
+
+    /** @brief The ModuleGraph holding the settings of the module.
+     *
+     *  @return The ModuleGraph of the module.
+     *
+     *  @throw std::runtime_error if the module has no implementation. Strong
+     *                            throw guarantee.
+     */
+    const ModuleGraph& graph() const;
+
+    /** @brief Records @p to as the source of every setting @p from set.
+     *
+     *  @param[in] from The source to replace.
+     *  @param[in] to The source to replace it with.
+     *
+     *  @throw None No throw guarantee.
+     */
+    void rename_source(const Source& from, const Source& to) noexcept;
 
     /** @brief Returns the set of property types that this module can be run
      *         as in a read/write state.
@@ -577,20 +614,24 @@ public:
      *  This function will disable memoization for this module. Note that
      *  memoization is on for all modules except lambda_modules by default.
      *
+     *  @param[in] source Who turned memoization off. Defaults to the user.
+     *
      *  @throw std::runtime_error if the current module does not have an
      *                            implementation. Strong throw guarantee.
      */
-    void turn_off_memoization();
+    void turn_off_memoization(Source source = Source::user());
 
     /** @brief Turns on memoization for this module
      *
      *  @warning If the module doesn't have a cache, results will not be cached
      *  even if this function is called and `is_memoizable` is true .
      *
+     *  @param[in] source Who turned memoization on. Defaults to the user.
+     *
      *  @throw std::runtime_error if the current module does not have an
      *                            implementation. Strong throw guarantee.
      */
-    void turn_on_memoization();
+    void turn_on_memoization(Source source = Source::user());
 
     /** @brief Actually runs the module
      *
@@ -713,7 +754,10 @@ public:
     }
 
     /// Does *this memoize, regardless of the modules below it?
-    bool memoizes() const noexcept { return m_memoizable_; }
+    bool memoizes() const {
+        assert_mod_();
+        return graph_().m_memoizes;
+    }
 
     /// Have the requests of the driver *this been resolved?
     bool is_resolved() const noexcept { return m_resolved_.has_value(); }
@@ -941,11 +985,14 @@ private:
     /// Code factorization for asserting that we have a module pointer
     void assert_mod_() const;
 
+    /// The state of the ModuleGraph, which holds the settings
+    ModuleGraphPIMPL& graph_() { return m_graph_->pimpl_(); }
+
+    /// The state of the ModuleGraph, which holds the settings
+    const ModuleGraphPIMPL& graph_() const { return m_graph_->pimpl_(); }
+
     /// Is the current module locked or not?
     bool m_locked_ = false;
-
-    /// Is the current module memoizable?
-    bool m_memoizable_ = true;
 
     /// The object actually implementing the algorithm
     base_ptr m_base_;
@@ -953,11 +1000,8 @@ private:
     /// The object used to cache calls to this module
     cache_ptr m_cache_;
 
-    /// The inputs bound to this module
-    type::input_map m_inputs_;
-
-    /// The submodules bound to this module
-    type::submodule_map m_submods_;
+    /// The settings of this module. Null if there is no implementation.
+    std::shared_ptr<ModuleGraph> m_graph_;
 
     /// The set of property types that his module satisfies
     std::set<type::rtti> m_property_types_;

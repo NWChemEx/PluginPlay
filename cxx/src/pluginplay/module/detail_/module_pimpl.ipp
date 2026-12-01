@@ -21,21 +21,19 @@ namespace pluginplay::detail_ {
 inline ModulePIMPL::ModulePIMPL(base_ptr base, cache_ptr cache) :
   m_base_(base),
   m_cache_(cache),
-  m_inputs_(base ? base->inputs() : type::input_map{}),
-  m_submods_(base ? base->submods() : type::submodule_map{}),
+  m_graph_(base ? std::make_shared<ModuleGraph>(base) : nullptr),
   m_property_types_(base ? base->property_types() : std::set<type::rtti>{}),
   m_python_property_types_(base ? base->python_property_types() :
                                   std::set<std::string>{}) {}
 
 inline ModulePIMPL::ModulePIMPL(const ModulePIMPL& rhs) :
   m_locked_(rhs.m_locked_),
-  m_memoizable_(rhs.m_memoizable_),
   m_base_(rhs.m_base_),
   m_cache_(rhs.m_cache_),
-  // An overlay's inputs refer to values it does not own, so they are remade
-  // by sync_overlay_ below rather than copied
-  m_inputs_(rhs.m_overlay_ ? type::input_map{} : rhs.m_inputs_),
-  m_submods_(rhs.m_submods_),
+  // Copies the settings, with their sources. An overlay's inputs refer to
+  // values it does not own, so they are remade by sync_overlay_ below.
+  m_graph_(rhs.m_graph_ ? std::make_shared<ModuleGraph>(*rhs.m_graph_) :
+                          nullptr),
   m_property_types_(rhs.m_property_types_),
   m_python_property_types_(rhs.m_python_property_types_),
   m_timer_(rhs.m_timer_),
@@ -62,7 +60,7 @@ inline auto ModulePIMPL::not_set(const type::input_map& in_inputs) const {
     not_set_type probs;
 
     // This is all of the not ready inputs
-    auto in_probs = not_set_guts_(m_inputs_);
+    auto in_probs = not_set_guts_(graph_().m_inputs);
 
     // Now pull out those set by the property type
     for(const auto& [k, v] : in_inputs)
@@ -85,24 +83,41 @@ inline const auto& ModulePIMPL::results() const {
     return m_base_->results();
 }
 
-inline auto& ModulePIMPL::inputs() {
-    assert_mod_();
-    return m_inputs_;
-}
-
 inline auto& ModulePIMPL::inputs() const {
     assert_mod_();
-    return m_inputs_;
+    return std::as_const(graph_().m_inputs);
 }
 
 inline auto& ModulePIMPL::submods() {
     assert_mod_();
-    return m_submods_;
+    return graph_().m_submods;
 }
 
 inline auto& ModulePIMPL::submods() const {
     assert_mod_();
-    return m_submods_;
+    return std::as_const(graph_().m_submods);
+}
+
+inline void ModulePIMPL::change_input(const type::key& key, ModuleInput input,
+                                      Source source) {
+    assert_mod_();
+    graph_().change_input(key, std::move(input), std::move(source));
+}
+
+inline void ModulePIMPL::change_submod(const type::key& key, module_ptr submod,
+                                       Source source) {
+    assert_mod_();
+    graph_().change_submod(key, std::move(submod), std::move(source));
+}
+
+inline const ModuleGraph& ModulePIMPL::graph() const {
+    assert_mod_();
+    return *m_graph_;
+}
+
+inline void ModulePIMPL::rename_source(const Source& from,
+                                       const Source& to) noexcept {
+    if(m_graph_) graph_().rename_source(from, to);
 }
 
 inline auto& ModulePIMPL::property_types() {
@@ -138,7 +153,7 @@ inline auto& ModulePIMPL::citations() const {
 inline bool ModulePIMPL::is_memoizable() const {
     assert_mod_();
     if(!m_base_->has_uuid()) return false;
-    auto memoizable = m_memoizable_;
+    auto memoizable = memoizes();
     for(const auto& [k, v] : run_submods()) {
         memoizable = v.value().is_memoizable() && memoizable;
     }
@@ -172,14 +187,14 @@ inline void ModulePIMPL::reset_internal_cache() {
     m_base_->reset_internal_cache();
 }
 
-inline void ModulePIMPL::turn_off_memoization() {
+inline void ModulePIMPL::turn_off_memoization(Source source) {
     assert_mod_();
-    m_memoizable_ = false;
+    graph_().set_memoization(false, std::move(source));
 }
 
-inline void ModulePIMPL::turn_on_memoization() {
+inline void ModulePIMPL::turn_on_memoization(Source source) {
     assert_mod_();
-    m_memoizable_ = true;
+    graph_().set_memoization(true, std::move(source));
 }
 
 inline std::string ModulePIMPL::profile_info() const {
@@ -283,7 +298,7 @@ inline typename ModulePIMPL::submod_uuid_map ModulePIMPL::submod_uuids() const {
 
 inline type::input_map ModulePIMPL::merge_inputs_(
   type::input_map in_inputs) const {
-    for(const auto& [k, v] : m_inputs_)
+    for(const auto& [k, v] : inputs())
         if(!in_inputs.count(k)) in_inputs[k] = v;
     return in_inputs;
 }
@@ -318,9 +333,28 @@ inline void ModulePIMPL::lock() {
 
 inline void ModulePIMPL::unlock() {
     if(m_overlay_) {
-        // Copying an input copies the value it refers to
-        type::input_map inputs(m_inputs_);
-        m_inputs_.swap(inputs);
+        // The overlay becomes an ordinary module with the same settings: a
+        // copy of the settings of the module at the bottom of the chain of
+        // overlays, with the changes of each overlay in the chain, from the
+        // bottom up, recorded as the user's.
+        std::vector<const ModulePIMPL*> chain{this};
+        while(chain.back()->m_overlay_)
+            chain.push_back(chain.back()->m_overlay_->original->m_pimpl_.get());
+        auto graph  = std::make_shared<ModuleGraph>(*chain.back()->m_graph_);
+        auto& state = graph->pimpl_();
+        for(auto itr = chain.rbegin() + 1; itr != chain.rend(); ++itr) {
+            const auto& overlay = *(*itr)->m_overlay_;
+            for(const auto& [k, v] : overlay.input_overrides)
+                state.change_input(k, v, Source::user());
+            for(const auto& [k, v] : overlay.submod_overrides)
+                state.change_submod(
+                  k,
+                  std::const_pointer_cast<Module>(v.value().shared_from_this()),
+                  Source::user());
+            if(overlay.memoizes)
+                state.set_memoization(*overlay.memoizes, Source::user());
+        }
+        m_graph_ = std::move(graph);
         m_overlay_.reset();
     }
     m_resolved_.reset();
@@ -352,7 +386,9 @@ inline void ModulePIMPL::set_resolution(type::submodule_map run_submods,
 }
 
 inline const type::submodule_map& ModulePIMPL::run_submods() const {
-    if(!m_resolved_) return m_submods_;
+    static const type::submodule_map none;
+    if(!m_graph_) return none;
+    if(!m_resolved_) return submods();
     if(!m_locked_) sync_overlays_();
     return m_resolved_->run_submods;
 }
@@ -377,11 +413,11 @@ inline ModulePIMPL::module_ptr ModulePIMPL::make_overlay(
     const auto& rhs = *original->m_pimpl_;
     rhs.assert_mod_();
 
-    auto pimpl                      = std::make_unique<ModulePIMPL>();
-    pimpl->m_memoizable_            = rhs.m_memoizable_;
-    pimpl->m_base_                  = rhs.m_base_;
-    pimpl->m_cache_                 = rhs.m_cache_;
-    pimpl->m_property_types_        = rhs.m_property_types_;
+    auto pimpl               = std::make_unique<ModulePIMPL>();
+    pimpl->m_graph_          = std::make_shared<ModuleGraph>(rhs.m_base_);
+    pimpl->m_base_           = rhs.m_base_;
+    pimpl->m_cache_          = rhs.m_cache_;
+    pimpl->m_property_types_ = rhs.m_property_types_;
     pimpl->m_python_property_types_ = rhs.m_python_property_types_;
     // An overlay of a driver is a driver, which resolves the same requests
     pimpl->m_user_request_ = rhs.m_user_request_;
@@ -402,7 +438,7 @@ inline const Module& ModulePIMPL::original() const {
 
 inline void ModulePIMPL::override_input(const type::key& key, type::any value) {
     assert_unlocked_overlay_();
-    const auto& inputs = m_overlay_->original->m_pimpl_->m_inputs_;
+    const auto& inputs = m_overlay_->original->m_pimpl_->graph_().m_inputs;
     auto itr           = inputs.find(key);
     if(itr == inputs.end())
         throw std::out_of_range("Module has no input \"" + key + "\"");
@@ -416,7 +452,7 @@ inline void ModulePIMPL::override_input(const type::key& key, type::any value) {
 
 inline void ModulePIMPL::override_submod(const type::key& key, module_ptr mod) {
     assert_unlocked_overlay_();
-    const auto& submods = m_overlay_->original->m_pimpl_->m_submods_;
+    const auto& submods = m_overlay_->original->m_pimpl_->graph_().m_submods;
     auto itr            = submods.find(key);
     if(itr == submods.end())
         throw std::out_of_range("Module has no submodule \"" + key + "\"");
@@ -455,8 +491,9 @@ inline bool ModulePIMPL::overrides_submod(const type::key& key) const noexcept {
         // N.B. Binding an overlay of the module the original binds does not
         // change the submodule. A driver does that for every module above one
         // it changes.
-        const auto& submods = p->m_overlay_->original->m_pimpl_->m_submods_;
-        auto original_itr   = submods.find(key);
+        const auto& submods =
+          p->m_overlay_->original->m_pimpl_->graph_().m_submods;
+        auto original_itr = submods.find(key);
         if(original_itr == submods.end() ||
            !original_itr->second.has_module() || !itr->second.has_module())
             return true;
@@ -481,19 +518,22 @@ inline ModulePIMPL::fingerprint_type ModulePIMPL::fingerprint() const {
 inline void ModulePIMPL::sync_overlay_() {
     const auto& rhs = *m_overlay_->original->m_pimpl_;
 
-    // Inputs the overlay does not change refer to the original's values
+    // Inputs the overlay does not change refer to the original's values. The
+    // overlay's settings are not recorded: they are the driver's, and are set
+    // directly.
+    auto& state = graph_();
     type::input_map inputs;
-    for(const auto& [k, v] : rhs.m_inputs_) inputs.emplace(k, v.cref_clone());
+    for(const auto& [k, v] : rhs.inputs()) inputs.emplace(k, v.cref_clone());
     for(const auto& [k, v] : m_overlay_->input_overrides)
         inputs.insert_or_assign(k, v.cref_clone());
-    m_inputs_.swap(inputs);
+    state.m_inputs.swap(inputs);
 
-    auto submods = rhs.m_submods_;
+    auto submods = rhs.submods();
     for(const auto& [k, v] : m_overlay_->submod_overrides)
         submods.insert_or_assign(k, v);
-    m_submods_.swap(submods);
+    state.m_submods.swap(submods);
 
-    m_memoizable_ = m_overlay_->memoizes.value_or(rhs.m_memoizable_);
+    state.m_memoizes = m_overlay_->memoizes.value_or(rhs.memoizes());
     m_fingerprint_.reset();
 }
 
@@ -529,7 +569,7 @@ inline ModulePIMPL::fingerprint_type ModulePIMPL::fingerprint_(
     assert_mod_();
 
     const auto impl = m_base_->has_uuid() ? m_base_->uuid() : type().name();
-    FingerprintTable::Key key{impl, m_memoizable_, {}};
+    FingerprintTable::Key key{impl, memoizes(), {}};
     is_final = m_locked_;
     for(const auto& [k, v] : run_submods()) {
         if(!v.has_module()) {
@@ -544,7 +584,7 @@ inline ModulePIMPL::fingerprint_type ModulePIMPL::fingerprint_(
     }
 
     if(!m_fingerprints_) m_fingerprints_ = std::make_shared<FingerprintTable>();
-    auto rv = m_fingerprints_->intern(std::move(key), m_inputs_);
+    auto rv = m_fingerprints_->intern(std::move(key), inputs());
     if(is_final) m_fingerprint_ = rv;
     return rv;
 }
