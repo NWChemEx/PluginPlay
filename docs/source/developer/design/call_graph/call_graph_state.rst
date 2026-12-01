@@ -19,8 +19,8 @@ State of a Call Graph
 ######################
 
 This page lists the state that determines what running a module does, and
-says which class holds each piece at runtime. It covers the state that exists
-today and the state that drivers (see :ref:`driver_design`) add.
+says which class holds each piece at runtime. The classes are designed in
+:ref:`call_graph_class_design`.
 
 ***************************
 What is Call Graph State?
@@ -36,270 +36,181 @@ that decides what that run does:
   whether it memoizes, its cache, its timer, and its runtime.
 
 As :ref:`call_graph_design` established, the nodes of the call graph are
-``Module`` objects. A ``Module`` holds its inputs and the submodule requests
-that bind its children, so the graph is the set of ``Module`` objects
-reachable from the one being run.
+modules, and its edges are the submodules that bind them.
 
 ******************************
 Why Document Call Graph State?
 ******************************
 
-Drivers set the inputs and submodules of modules below them, without changing
-the modules the ``ModuleManager`` holds. That needs somewhere to keep the
-values a driver sets. An earlier design added a node class, ``CallGraphNode``,
-for this (see `Comparison With CallGraphNode`_). ``Module`` is already the node
-of the call graph, and a driver is a module, so this page sets out where each
-piece of state lives, and how the state drivers add lives in ``Module`` and its
-PIMPL.
+Several parties set the state of a call graph: the developer of each module,
+the plugins, the drivers, and the user. Each needs somewhere to put its
+settings that does not overwrite the others, and a run needs one combined
+state that can not change while it runs. This page sets out where each piece
+lives, and why.
 
 *************************
 Call Graph State Concerns
 *************************
 
-#. **One owner per layer.**
+#. **One owner per source.**
 
-   - Each layer of settings is stored by the class of whoever sets it, so
-     setting one layer can not change another.
+   - Each source of settings writes its own values, so setting one source can
+     not change another, and who set a value is never lost.
 
 #. **No copies of state.**
 
-   - A layer that changes a few values points to the layer below it and
-     stores only what it changes. Inputs may be large, *e.g.*, a molecule or
-     a basis set, so they are not copied to change one setting.
+   - Inputs may be large, *e.g.*, a molecule or a basis set, so they are not
+     copied to change one setting, to resolve a call graph, or to run one.
 
-#. **No new classes without need.**
+#. **Implementations are shared.**
 
-   - ``Module`` is the node of the call graph, for drivers too. A new class is
-     added only for state it can not hold.
+   - A module's implementation is never copied or changed after it is made,
+     so every module of a type shares it.
 
-#. **The ModuleManager's modules are not changed by drivers.**
+#. **The ModuleManager's modules are not changed by drivers or runs.**
 
-   - A module the ``ModuleManager`` holds runs the same way on its own after a
-     driver has used it.
+   - Resolving, configuring, and running a call graph leave the
+     ``ModuleManager``'s modules as they were.
 
 #. **Sharing is preserved.**
 
-   - A module bound in several places in the call graph is one object, so it
+   - A module bound in several places in a call graph is one node, so it
      runs, memoizes, and is timed as one module.
 
-#. **State is immutable once locked.**
+#. **State is immutable while it runs.**
 
-   - Every layer a locked module reads is locked too, so nothing a module
-     points to can change under it.
+   - A running call graph can not change, and neither can anything it reads.
 
 #. **Memoization is correct.**
 
    - Two modules with the same memoization key compute the same results.
 
-**********************
-The Layers of Settings
-**********************
+***********************
+The Sources of Settings
+***********************
 
-The settings of a module come in four layers. Each layer is set by someone
-different, and each later layer overrides the earlier ones:
+The settings of a module come from five sources. Each is set by someone
+different, and each later source overrides the earlier ones:
 
 .. list-table::
    :header-rows: 1
-   :widths: 22 20 28 30
+   :widths: 20 18 32 30
 
-   * - Layer
+   * - Source
      - Set by
      - How
      - Stored in
-   * - 1. Module defaults
+   * - 1. Developer
      - Module developer
      - ``add_input``, ``add_submodule``, ``set_default``, in the module's
        constructor
      - ``ModuleBase``
-   * - 2. User choices
-     - User
-     - ``change_input``, ``change_submod``, ``turn_off_memoization``
-     - ``ModulePIMPL``, through ``Module``
-   * - 3. Driver defaults
+   * - 2. Plugin
+     - Plugin developer
+     - ``ModuleMap::change_input`` and ``change_submod`` in the plugin's
+       constructor, and ``default_submod_from``
+     - The module's ``ModuleGraph``
+   * - 3. Driver
      - Driver developer
      - ``set_target`` and ``set_default`` on the driver's ``add_input`` and
        ``add_submodule``, ``when``, and ``wire_memoization``, in the driver's
        constructor
-     - The ``CallGraphRequest`` in ``DriverBase``
-   * - 4. User overrides of the driver
+     - The developer's ``CallGraphRequest`` in ``DriverBase``, applied to the
+       ``CallGraph`` when it is resolved
+   * - 4. User, on a module
      - User
-     - ``change_input`` and ``change_submod`` on the driver, and
-       ``set_input`` and ``set_submod`` on
-       ``Module::call_graph_request()``
-     - The driver's ``ModulePIMPL``, including its ``CallGraphRequest``,
-       through ``Module``
+     - ``change_input``, ``change_submod``, and ``turn_off_memoization`` on
+       the ``ModuleManager`` or a ``Module``
+     - The module's ``ModuleGraph``
+   * - 5. User, on a call graph
+     - User
+     - ``change_input``, ``turn_off_memoization``, and ``split`` on the
+       ``CallGraph``
+     - The ``CallGraph``
 
-Layers 3 and 4 parallel layers 1 and 2: the developer's part is in the
-implementation class, and the user's part is in ``ModulePIMPL``. There are
-only two places to store settings, ``ModuleBase`` (or ``DriverBase``) and
-``ModulePIMPL``, for modules and drivers alike.
+Within source 3, a driver's requests override those of the drivers nested
+inside it, since drivers are applied innermost first. The user's sources come
+last: a user's setting overrides any driver's. A driver request marked
+``required()`` that a user overrides makes resolving, or locking, fail.
 
-Layers 1 and 2
-==============
+Sources 1 and 3 are written by developers and live in implementation classes,
+``ModuleBase`` and ``DriverBase``, which never change after they are made.
+Sources 2 and 4 are settings of the ``ModuleManager``'s modules and live in
+their ``ModuleGraph`` objects. Source 5 is a setting of one calculation and
+lives in its ``CallGraph``.
 
-``ModuleBase`` holds the module developer's declarations: the inputs with
-their defaults, the submodule requests with their property types and no
-module bound, the property types and results, the description, and the
-citations. It also holds the UUID and the runtime the ``ModuleManager`` gives
-it, and the module's internal cache. The ``ModuleManager`` keeps one
-``ModuleBase`` per module type, and every ``Module`` of that type shares it
-through a ``std::shared_ptr``, so a module's implementation is never copied.
-
-``ModulePIMPL`` holds the user's choices: the inputs, the submodule requests
-with the modules bound to them, and whether the module memoizes. It also holds
-the module's bookkeeping: whether it is locked, the pointer to its cache in
-the ``ModuleManager``'s caches, and its timer.
-
-Today ``ModulePIMPL`` does not store layer 2 as changes to layer 1. Its
-constructor copies all of the inputs and submodule requests of the
-``ModuleBase``, and ``change_input`` changes the copy. The copy is made once,
-when the module is made, before any large input is set, so it is cheap.
-
-Layers 3 and 4
-==============
-
-A driver is a module, so it has layers 1 and 2 of its own: its inputs and
-submodules, declared by the driver developer and changed by the user. Layers 3
-and 4 are not values of the driver. They are *wiring requests*: what to set
-on the modules below it:
-
-- ``DriverBase`` holds the driver developer's ``CallGraphRequest``: the
-  requests made with ``set_target``, the conditional chains, the
-  memoization policy, and the default modules for the driver's submodules (see
-  :ref:`driver_design`). ``ModuleBase`` returns an empty request, so a module
-  that is not a driver has no layer 3.
-- The driver's ``ModulePIMPL`` holds the values the user gave the driver's
-  inputs and submodules, which the ``set_target`` requests pass on, and the
-  user's ``CallGraphRequest``, which holds the fixed values the user set with
-  ``set_input`` and ``set_submod``. The user's request is empty for a module
-  that is not a driver, and ``Module::call_graph_request()`` throws for one.
-
-The wiring requests name their targets by module key, so they become values
-only when the ``ModuleManager`` resolves the keys, which is when the driver is
-locked.
+Each value is stored with its source, and values that are overridden are kept
+(see :ref:`call_graph_class_design`). This is the "configurations stored as
+differences" that :ref:`module_manager_design` asked for: what the user set
+is stored apart from what the developer and the plugin set.
 
 ******************
 Where State Lives
 ******************
 
-The layers above are what people set. The state a run reads is the result of
-combining them. This section says where that combined state lives.
+The sources above are what people set. The state a run reads is the result of
+combining them. It passes through three objects.
 
-Outside a Driver
-================
+The ModuleManager's Modules
+===========================
 
-The state of a module that is not below a driver is fully specified by layers
-1 and 2, which are already combined in its ``ModulePIMPL``. No additional state
-changes are needed to run the module. The ``Module`` objects are thus the
-nodes, and the submodule requests in their PIMPLs are the edges in the call
-graph.
+``ModuleBase`` holds the developer's declarations: the inputs with their
+defaults, the submodules with their property types, the property types and
+results, the description, and the citations. For a driver, ``DriverBase`` also
+holds the developer's ``CallGraphRequest``. ``ModuleBase`` also holds the UUID
+and the runtime the ``ModuleManager`` gives it, and the module's internal cache.
+The ``ModuleManager`` keeps one ``ModuleBase`` per module type, and every module
+of that type shares it through a ``std::shared_ptr``.
 
-Below a Driver
-==============
+Each module of the ``ModuleManager`` has a ``ModuleGraph``, whose root node
+holds the plugin's and the user's settings for the module, with their sources.
+Its edges link to the ``ModuleGraph`` objects of the modules bound to its
+submodules, so a module graph holds one module's settings, not copies of the
+settings of the modules below it.
 
-Until a driver is locked, drivers store wiring requests and not the actual
-changes. When a driver is locked, the ``ModuleManager`` resolves the requests
-and the changes must live somewhere without changing the state of the original
-modules (which may still be used by other call graphs). The proposal is that
-we introduce a new Module PIMPL that points to the original module and stores
-the changes alongside it. This is called an *overlay module*.
+The ``Module`` a user gets from the ``ModuleManager`` is a handle: its
+``ModulePIMPL`` holds a ``std::shared_ptr`` to the ``ModuleBase``, a
+``std::shared_ptr`` to the ``ModuleGraph``, the pointer to its cache in the
+``ModuleManager``'s caches, and its timer. It no longer copies the inputs and
+submodule requests of the ``ModuleBase``.
 
-- **What it is.** An overlay module is an ordinary ``Module`` whose PIMPL is an
-  ``OverlayPIMPL``, which derives from ``ModulePIMPL``. It points to the
-  original ``Module``, *i.e.*, the ``ModuleManager``'s module, and stores only
-  the inputs and submodule bindings that differ. Reading an input it does not
-  store reads the original's. It shares the original's ``ModuleBase`` and
-  cache, as every module of that type does. An overlay may point to another
-  overlay, so changes can be chained.
-- **When one is made.** When a driver is locked, the ``ModuleManager``
-  resolves the driver's wiring requests. A module gets an overlay module if a
-  request changes one of its inputs or submodules, or if a module below it got
-  one, since its submodule must then be bound to the overlay module. Every
-  other module is used as is. Only modules in the driver's region, *i.e.*,
-  reachable from the driver, including below nested drivers, are considered.
-- **Sharing.** The ``ModuleManager`` keeps a map from each original module to
-  its overlay module while it resolves a driver, so a module bound in several
-  places gets one overlay module. Any number of drivers can share a module
-  that none of them changes. Drivers that change it each get their own
-  overlay, and overlays with the same settings share results through
-  memoization (see `Memoization`_).
-- **Who owns them.** The driver does. Its ``ModulePIMPL`` holds the overlays
-  and the submodule map the driver runs with, which binds its submodules to
-  overlay modules where needed. Both are empty for a module that is not a
-  driver. The driver's own submodule requests, which hold the user's
-  bindings, are not changed. Copying the driver, *e.g.*, with
-  ``ModuleManager::copy_module``, does not copy the overlay modules, so the
-  copy resolves its wiring requests again when it is locked.
-- **Running.** An overlay module is a ``Module``, so the driver calls it through
-  its submodule request like any other, and it runs through the usual
-  ``Module::run``. No submodule request needs to know about a separate node.
-- **Nested drivers.** A nested driver whose inputs an enclosing driver sets,
-  or below which the enclosing driver made an overlay module, gets an overlay
-  module like any other module. When it is locked, its wiring requests are
-  resolved with its overlaid inputs, on top of the enclosing driver's overlay
-  modules, and its overlay modules are owned by it. Since the resolved changes
-  live in modules, any call graph that reaches a driver reuses its overlays,
-  which is what lets a driver stand for its whole subgraph (see
-  :ref:`driver_design`).
-- **Locking.** Locking a driver locks the overlay modules and the originals
-  they point to, so neither can change while the driver uses them. This is
-  today's rule, under which running a module locks the modules below it.
+The CallGraph
+=============
 
-Implementing the Overlay PIMPL
-------------------------------
+Resolving a module merges its ``ModuleGraph`` with the graphs it links to into a
+``CallGraph``, applies the drivers' requests, and checks that the result is
+ready to run. A node of the ``CallGraph`` holds the settings of one module, from
+sources 2 to 5, and reads source 1 from the ``ModuleBase``. Values are shared
+between the ``ModuleGraph`` and the ``CallGraph`` until one of them sets a new
+value, so nothing is copied by resolving. This follows the
+`copy-on-write <https://nwchemex.github.io/author/idioms/copy_on_write/>`__
+idiom, and is safe because a value is never changed in place.
 
-``ModulePIMPL`` is not polymorphic today. ``OverlayPIMPL`` needs it to be,
-with a virtual destructor and a virtual ``clone``, so that copying a
-``Module`` copies the right kind of PIMPL. Three parts of today's code shape
-``OverlayPIMPL``:
+- **Sharing.** Two edges that link to the same ``ModuleGraph`` lead to one node.
+  A driver does not change the nodes below it: when it runs, it copies them
+  and applies its requests to the copies, so a node used both below a driver
+  and outside it is still one node.
+- **Drivers.** A driver is a node like any other. Its requests become links
+  from its inputs and submodules to their targets, and rules that pick a
+  branch of each conditional chain. They change the nodes of the ``CallGraph``,
+  never the ``ModuleGraph`` objects.
+- **Unlocked.** A ``CallGraph`` is unlocked until it runs, so the user may
+  configure it.
 
-#. **The accessors return whole maps.** ``ModulePIMPL::inputs()`` and
-   ``ModulePIMPL::submods()`` return references to complete maps, as do
-   ``Module::inputs()`` and ``Module::submods()``, and running a module merges
-   its inputs with that map. Copying a ``ModuleInput`` copies its value, since
-   ``AnyField`` copies what it wraps, so a complete input map built by copying
-   would copy every input of the original, including large ones.
+The Materialized Modules
+========================
 
-   The proposal is to add a virtual ``cref_clone()`` to ``AnyFieldBase``.
-   ``AnyFieldWrapper<T>`` can already hold a ``const T&``, which is how
-   ``ModuleInput`` stores inputs declared as const references, and each
-   wrapper knows its ``T``, so it can make a wrapper of a ``const T&`` to its
-   own value. ``OverlayPIMPL`` then builds a complete input map in which each
-   input it does not change refers to the original's value, and only the
-   inputs it changes hold values of their own. ``Module::inputs()`` keeps its
-   signature, and nothing is copied. This is safe because the original is
-   locked, so its values can not change, and the overlay keeps it alive.
+Locking a ``CallGraph`` makes one locked ``Module`` for each active node, and
+for each copy a driver needs, a *materialized* module. Its ``ModulePIMPL``
+holds the node's resolved inputs, with a copy's driver requests applied, and
+the submodule requests bound to the materialized modules of the node's
+children. It shares the node's ``ModuleBase`` and the cache of the module the
+node came from. These are the modules a ``run_`` gets as its submodules, and
+the modules that run.
 
-   The submodule map has no such problem: a submodule request holds a
-   ``std::shared_ptr`` to its module, so copying it copies no module.
-#. **Overlays of drivers.** The overlay of a driver must still be a driver.
-   Being a driver is a property of the implementation, which the overlay
-   shares with the original, so ``is_driver()`` and the developer's request
-   come for free. The overlay copies the original's user request, which is
-   small, so it can resolve the requests itself.
-#. **Lifetime and locking.** The overlay holds a ``std::shared_ptr`` to the
-   original ``Module``, so the original lives as long as the overlay. Locking
-   an overlay locks the original too.
-
-With these, ``OverlayPIMPL`` adds little to ``ModulePIMPL``: the pointer to the
-original, and which inputs and submodules it changed. It is therefore not a
-class of its own. A ``ModulePIMPL`` holds an optional ``OverlayState``, with the
-pointer to the original and the inputs, submodules, and memoization setting
-the overlay changes, and ``ModulePIMPL::make_overlay`` makes overlay modules.
-Two details were settled when it was implemented:
-
-- **Rebuilding the maps.** An overlay builds its complete input and submodule
-  maps from the original settings plus the changes. The build happens when the
-  overlay is made, when it is changed, and when it is locked. A driver whose
-  requests are resolved but which is not yet locked, *e.g.*, after a run that
-  failed because the driver was not
-  ready, rebuilds the maps of its overlays before it uses them. The original
-  is not locked until the driver is, so the user may have changed it, and an
-  input that refers to a value the original replaced would dangle.
-- **Locking the original.** The original may not be ready on its own, *e.g.*,
-  if the overlay binds a submodule the original leaves unset, so it can not
-  always be locked like a module about to run. Locking an overlay locks the
-  original, and the original's submodules that are ready.
+Materialized modules are ordinary ``Module`` objects, so ``Module::run``,
+``Module::run_as``, and a module's ``run_`` need no changes. They are locked,
+and so is the ``CallGraph`` that made them, so nothing a run reads can change.
 
 Bookkeeping
 ===========
@@ -312,45 +223,46 @@ Bookkeeping
      - Lives in
      - Notes
    * - Lock flag
-     - ``ModulePIMPL``
-     - Overlay modules are locked when made.
+     - The ``CallGraph``, and each materialized module
+     - The ``ModuleManager``'s modules and their graphs are never locked.
    * - Memoization on/off
-     - ``ModulePIMPL``
-     - The driver's memoization policy is resolved into the overlay modules.
+     - A setting of each node, with its source
+     - A driver's memoization policy is applied to the ``CallGraph``'s nodes.
    * - Module cache
      - ``ModuleManager`` caches, pointed to by ``ModulePIMPL``
-     - An overlay module shares its original's cache.
+     - A materialized module shares the cache of the module its node came
+       from.
    * - Memoization key
      - Computed by ``ModulePIMPL`` when run
      - Must include the state below the module, see `Memoization`_.
    * - Timer
      - ``ModulePIMPL``
-     - An overlay module has its own, so a run below a driver is timed
-       separately from the original.
+     - Each materialized module has its own, so the ``CallGraph`` can report
+       the time of each node.
    * - Internal cache, runtime, UUID
      - ``ModuleBase``
-     - Shared by every module of the type, overlay or not.
+     - Shared by every module of the type.
    * - Inactive settings
-     - The driver's ``ModulePIMPL``
-     - Recorded when the driver's wiring requests are resolved, and returned
-       by ``Module::inactive_settings()``.
+     - The ``CallGraph``
+     - Recorded when it is resolved, configured, and locked, and returned by
+       ``CallGraph::inactive_settings()``.
    * - Fingerprint
-     - ``ModulePIMPL``
-     - Computed when the module is locked, see `Memoization`_.
+     - ``ModulePIMPL`` of a materialized module
+     - Computed when the ``CallGraph`` is locked, see `Memoization`_.
 
 Memoization
 ===========
 
-Today a memoization key is a module's inputs plus the UUIDs of its submodules'
-implementations. Modules of the same type share a ``ModuleBase``, and so a
-UUID, so two modules with different state below them can have the same key. An
-overlay module shares its original's cache, and its children share their
-originals' UUIDs, so it would find the original's results. This is not
-specific to drivers: modules of the same type with different submodules have
-the same problem today.
+A memoization key used to be a module's inputs plus the UUIDs of its
+submodules' implementations. Modules of the same type share a ``ModuleBase``,
+and so a UUID, so two modules with different state below them could have the
+same key. Materialized modules make this more common: the materialized modules
+of two ``CallGraph`` objects share the caches of the ``ModuleManager``'s
+modules, whatever settings their nodes have.
 
 The key must instead identify the state of everything below the module. Each
-module, overlay or not, gets a *fingerprint* when it is locked, computed from:
+materialized module gets a *fingerprint* when the ``CallGraph`` is locked,
+computed from:
 
 - the UUID of the module's implementation,
 - the module's bound inputs,
@@ -360,59 +272,71 @@ module, overlay or not, gets a *fingerprint* when it is locked, computed from:
 
 Two modules have the same fingerprint exactly when they and everything below
 them would run with the same state. The memoization key of a call is the
-merged inputs plus the fingerprints of the submodules, replacing today's
-submodule UUIDs. This removes the false matches, and lets an overlay share
-results with the original, or with another driver's overlay, when they really
-are the same, so drivers need no caches of their own.
+merged inputs plus the fingerprints of the submodules. This removes the false
+matches, and lets modules share results when they really are the same,
+*e.g.*, a driver's copy of a module and the module itself when the driver's
+requests leave its settings as they were, or the modules of the ``CallGraph``
+of a second ``Module::run_as`` with the same settings.
 
 The fingerprint must be cheap to compare and to store in many keys, so it is
 an interned ID: a ``FingerprintTable`` maps the full description of a module,
 *i.e.*, the four items above, to an ID. A fingerprint is a string, so the map
 from submodule keys to fingerprints has the type the submodule UUIDs had, and
-the cache and its databases are unchanged. Each ``ModuleManager`` owns a table
-and gives it to its modules when it attaches them. A module that is not in a
-``ModuleManager`` uses a table of its own. The table must not outlive the
-``ModuleManager``, since it holds Python objects among the inputs it has seen.
-A table shared by the whole process was tried and crashed when it was
+the cache and its databases are unchanged. Each ``ModuleManager`` owns a table,
+and its ``CallGraph`` objects share it. A ``CallGraph`` resolved from a module
+outside a ``ModuleManager`` uses a table of its own. The table must not outlive
+the Python interpreter, since it holds Python objects among the inputs it has
+seen. A table shared by the whole process was tried and crashed when it was
 destroyed after the Python interpreter.
 
-*****************************
-Comparison With CallGraphNode
-*****************************
+**********************************
+Comparison With Overlay Modules
+**********************************
 
-An earlier design, :ref:`call_graph_class_design` before it was cut back,
-made the call graph explicit with a ``CallGraphNode`` for every module, and
-ran modules as nodes. ``CallGraphNode`` and an overlay module hold the same
-thing: a pointer to a module plus the values a driver changed. The differences
-are:
+The previous design kept layers 1 and 2, *i.e.*, the developer's and the
+user's settings, in the modules: ``ModulePIMPL`` copied the inputs and
+submodule requests of the ``ModuleBase``, and ``change_input`` changed the copy.
+A driver's requests were resolved, when the driver was locked, into *overlay
+modules*: ``Module`` objects that pointed to the original module and stored
+only what the driver changed. The driver owned its overlays, and running it
+locked the overlays and the originals.
 
-- An overlay module is a ``Module``, so no new public class is needed, and the
-  usual ``Module`` functions, *e.g.*, ``inputs()``, ``submods()``, and
-  ``profile_info()``, inspect it.
-- Submodule requests bind to overlay modules as they bind to any module, so
-  they need no node pointer, and ``Module::run`` needs no node overload.
-- The earlier ``CallGraph`` built a node for every module in the graph, driver
-  or not. An overlay module is made only for a module below a driver whose
-  state, or the state below it, changes. The cost is that a module above a
-  changed module is overlaid too, although only its submodule binding
-  differs.
+Overlay modules and the nodes of a ``CallGraph`` hold the same thing, a module
+plus the settings a driver changed. The differences are:
+
+- **Provenance.** An overlay stored the driver's changes on top of a module
+  whose own settings had no sources. A node stores every source.
+- **Nested drivers.** Each driver resolved its own overlays, and a nested
+  driver's overlays were made on top of the enclosing driver's, with rules for
+  which driver wins. A ``CallGraph`` applies every driver's requests to one set
+  of nodes, innermost first, so the rules are the precedence rule.
+- **One place to configure.** The settings of an overlay could only be
+  reached through the driver that made it. A ``CallGraph`` lists every free
+  setting in it.
+- **Locking.** Running a driver locked the ``ModuleManager``'s modules below
+  it. Running a ``CallGraph`` locks only the ``CallGraph`` and its materialized
+  modules.
+- **Inputs by reference.** An overlay referred to the original's input values
+  with ``AnyField::cref_clone``, which was only safe while the original was
+  locked, and had to be rebuilt when the original changed before the driver
+  was locked. The nodes share immutable values instead, so they can not
+  dangle.
+
+An earlier design still, :ref:`call_graph_class_design` before it was cut
+back, made the call graph explicit with a ``CallGraphNode`` for every module,
+and ran modules as nodes. Its nodes did not hold settings, and running needed a
+``Module::run`` overload for nodes. Materialized modules keep a module's
+``run_`` unchanged.
 
 **********************
 Further Considerations
 **********************
 
-- **Layer 2 as changes.** ``ModulePIMPL`` could store layer 2 as changes to
-  layer 1, as an overlay module stores changes to its original. Nothing needs
-  this yet.
-- **The CallGraph class.** A read-only ``CallGraph``, to inspect what a module
-  will run, including the overlays a driver made and the settings that would
-  be inactive, is left for later (see :ref:`call_graph_class_design`).
-- **Inspection API.** How a user tells an overlay module from an original, and
-  sees which values a driver changed, *e.g.*, ``Module::is_overlay()`` and
-  ``Module::overrides()``, is left open.
+- **Implementation.** None of this is implemented. The code still copies the
+  settings into ``ModulePIMPL`` and resolves drivers into overlay modules.
 - **Copies in the fingerprint table.** The ``FingerprintTable`` copies the
-  inputs of each description it stores. It could hold ``cref_clone`` copies
-  instead, but only if the modules they refer to outlive the table, which an
-  overlay of a copied or destroyed driver does not. This is left for later.
-- **Python.** Overlay modules are ``Module`` objects, so the Python bindings of
-  ``Module`` cover them.
+  inputs of each description it stores. Since the values of a ``CallGraph`` are
+  shared and immutable, it could share them instead.
+- **Python.** Materialized modules are ``Module`` objects, so the Python
+  bindings of ``Module`` cover them. ``ModuleGraph`` and ``CallGraph`` need
+  bindings of their own.

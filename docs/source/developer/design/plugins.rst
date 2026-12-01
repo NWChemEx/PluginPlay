@@ -186,7 +186,10 @@ write any wiring logic.
   plugins' hand-written ``set_defaults`` functions behave today.
 
 Wiring of the plugins is done when the user calls ``wire_defaults`` (see
-:ref:`pp_initialization_design`).
+:ref:`pp_initialization_design`). The submodules it sets are recorded in the
+modules' ``ModuleGraph`` objects as the plugin's settings, so a user's later
+``change_submod`` overrides them without erasing them (see
+:ref:`call_graph_class_design`).
 
 The Class
 ---------
@@ -296,6 +299,12 @@ type as the current ``ModuleManager::module_map``. ``ModuleMap`` provides:
   with a tighter threshold.
 - ``add_module(key, Module)``, which stores an already-created module, *e.g.*,
   a copy of a module.
+
+The settings ``ModuleMap`` makes, *i.e.*, with ``change_input``,
+``change_submod``, and ``default_submod``, are recorded in the modules'
+``ModuleGraph`` objects as settings of the plugin that owns the map, rather
+than of the user. ``ModuleMap::add_module`` makes the ``ModuleGraph`` of the
+new module (see :ref:`call_graph_class_design`).
 
 ``ModuleMap`` enforces that module keys are unique within the map, which
 means they are unique within a plugin. Uniqueness across plugins is the

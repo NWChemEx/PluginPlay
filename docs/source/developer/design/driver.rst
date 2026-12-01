@@ -18,17 +18,24 @@
 Designing Drivers
 #################
 
-This page describes the design of drivers. A driver is a module that owns and
+This page describes the design of drivers. A driver is a module that
 configures the call graph below it. It replaces the convention that a "driver
 module" is simply a module whose ``run_`` mostly calls submodules.
+
+.. note::
+
+   This page describes drivers in terms of the ``ModuleGraph`` and
+   ``CallGraph`` classes of :ref:`call_graph_class_design`. That design is not
+   implemented yet. The current implementation resolves drivers into overlay
+   modules, which is described under `Overlay Modules`_.
 
 *****************
 What is a Driver?
 *****************
 
-Drivers are modules that manage the entire call graph below them. They need the
-ability to set inputs/submodules non-locally. Drivers are essential for hiding
-the complexity of a call graph from the user, and for allowing multiple
+Drivers are modules that configure the entire call graph below them. They need
+the ability to set inputs/submodules non-locally. Drivers are essential for
+hiding the complexity of a call graph from the user, and for allowing multiple
 configurations of the same call graph to easily be used in the same session.
 
 ***********************
@@ -113,11 +120,11 @@ its call graph, while a module can only manage its own inputs and submodules.
 
 To facilitate setting non-local inputs/submodules, a driver has a
 ``CallGraphRequest``: a list of *wiring requests*, each naming an input or
-submodule of a module below the driver and the value it should have. When the
-driver is locked, the ``ModuleManager`` resolves the requests into *overlay
-modules*, which point to the modules below the driver and store only what the
-driver changed (see :ref:`call_graph_state_design`). The modules the overlays
-point to are not changed.
+submodule of a module below the driver and the value it should have. When a
+module whose call graph contains the driver is resolved into a ``CallGraph``,
+the requests are applied to the nodes of the ``CallGraph`` (see
+:ref:`call_graph_class_design`). The ``ModuleManager``'s modules are not
+changed.
 
 *********************
 Driver Considerations
@@ -141,12 +148,13 @@ Driver Considerations
 
    - There is one concept, not two. A driver is written, configured, run,
      memoized, and used as a submodule like any other module.
-   - The one exception: the ``ModuleManager`` resolves a driver's wiring
-     requests, so a driver must be run through the ``ModuleManager``, *i.e.*,
-     with ``ModuleManager::run_as`` or as a submodule of a module that was.
-     Running a driver with ``Module::run`` directly throws, unless it has
-     already run through the ``ModuleManager``, which resolved its requests.
-   - Users do not learn a new API. Settings are module inputs and submodules.
+   - The one exception: a driver's requests name modules by key, so they are
+     resolved with the help of the ``ModuleManager`` that holds the driver.
+     A driver outside a ``ModuleManager`` can only be run if every module its
+     requests name is already in its call graph.
+   - Users do not learn a new API for drivers. A driver's settings are its
+     inputs and submodules, which are settings of the ``CallGraph`` like
+     those of any other module.
    - Existing modules are unaffected unless they opt in by deriving from
      ``DriverBase``.
    - Whether a module is a driver follows from its type, not from what its
@@ -160,13 +168,15 @@ Driver Considerations
      forwarded to the inputs/submodules of the modules below it. The driver's
      author picks the default, and the user can change it.
    - A driver never sets a value the user can not see or change. Fixed values
-     appear only in conditional wiring, where an input of the driver chooses
-     between them.
+     appear only in conditional wiring, where a setting the user can change
+     chooses between them.
 
 #. One place for the user
 
-   - Users see the settings as attached to the driver and don't need to know
-     where these settings are used.
+   - Users see a driver's settings as settings of the ``CallGraph``, and don't
+     need to know where these settings are used.
+   - The settings of a nested driver are settings of the same ``CallGraph``,
+     so an enclosing driver does not need to declare them again.
 
 #. Settings are targeted.
 
@@ -196,27 +206,27 @@ Driver Considerations
 
 #. Drivers do not change the ModuleManager's modules
 
-   - A driver's settings live in overlay modules, which the driver owns. The
-     inputs and submodules of the modules the overlays point to are not
+   - A driver's settings are applied to the nodes of a ``CallGraph``. The
+     ``ModuleManager``'s modules, and their ``ModuleGraph`` objects, are not
      changed, and those modules can still be used directly.
-   - Two drivers that differ only in their settings can be used side by side.
-   - Running a driver locks the modules in its call graph, including modules
-     it wired in, as running any module locks the modules below it.
+   - Two ``CallGraph`` objects of the same driver with different settings can
+     be used side by side.
+   - Running a ``CallGraph`` locks the ``CallGraph``, not the modules.
 
 #. The call graph preserves sharing
 
-   - A module that is used in more than one place below a driver gets one
-     overlay from that driver.
-   - Any number of drivers can share a module, as long as they configure it,
-     and everything below it, the same way. Drivers that configure it
-     differently each get their own overlay of it.
+   - A module that is used in more than one place below a driver is one node.
+   - Any number of drivers can share a module. A driver's changes stay below
+     it: when it runs, it copies the modules below it and applies its
+     requests to the copies.
 
-#. Wiring happens once
+#. Wiring is applied when resolving
 
-   - A driver is wired when it is locked, *i.e.*, when its wiring requests are
-     resolved. Calls after the first reuse the overlays.
-   - To use other settings after a driver is locked, the user copies the
-     driver, as for any other locked module.
+   - A driver's requests are applied when the ``CallGraph`` is resolved. A
+     conditional chain picks its branch again whenever the user changes the
+     input it tests.
+   - To use other settings after a ``CallGraph`` has run, the user configures
+     an unlocked copy of it.
 
 #. Wiring may be conditional
 
@@ -227,11 +237,12 @@ Driver Considerations
 
    - A driver can be used inside another driver. The enclosing driver
      configures the nested driver through the nested driver's inputs and
-     submodules.
-   - An enclosing driver may also configure modules below a nested driver
-     directly. For example, an uncertainty-quantified SCF driver wraps an
-     ordinary SCF driver, which chooses the Fock operator, and sets the
-     integrals the SCF driver's modules use.
+     submodules, or the modules below it directly. For example, an
+     uncertainty-quantified SCF driver wraps an ordinary SCF driver, which
+     chooses the Fock operator, and sets the integrals the SCF driver's
+     modules use.
+   - Settings of the nested driver that the enclosing driver does not set are
+     still settings of the ``CallGraph``, so the user can set them directly.
 
 #. Python
 
@@ -377,9 +388,9 @@ one input of a module to inputs of other modules:
 - This changes the ``ModuleManager``'s modules in place, so it has the third
   problem from `A Motivating Example`_.
 
-Wired inputs are promoted inputs whose targets are overlays of the
-``ModuleManager``'s modules rather than the modules themselves. Applying them
-to overlays removes the reason promoted inputs were rejected.
+Wired inputs are promoted inputs whose targets are nodes of a ``CallGraph``
+rather than the ``ModuleManager``'s modules. Applying them to a ``CallGraph``
+removes the reason promoted inputs were rejected.
 
 A wiring function
 =================
@@ -390,6 +401,26 @@ Each application, or one shared package, provides a function such as
 - This is how QCUP-SCF was first implemented. The settings were not first-
   class, and the ``ModuleManager``'s modules were changed in place (see
   `A Motivating Example`_).
+
+Overlay Modules
+===============
+
+The previous version of this design resolved a driver's requests when the
+driver was locked, into *overlay modules*: ``Module`` objects that pointed to
+the ``ModuleManager``'s modules and stored only what the driver changed. The
+driver owned its overlays. That design is what is implemented today, and
+:ref:`call_graph_state_design` compares it with the ``CallGraph``. It was
+replaced because:
+
+- the user configured a driver through its inputs and submodules, so every
+  setting of a nested driver that a user might want had to be declared again,
+  and forwarded, by every driver around it, *e.g.*, the QCUP SCF driver's
+  ``"DFT Functional"``;
+- letting an enclosing driver set modules below a nested driver needed rules
+  for reaching through nested drivers and for which driver wins, applied
+  inside each driver's resolution;
+- the user's requests and typos were checked only when the driver ran; and
+- running a driver locked the ``ModuleManager``'s modules below it.
 
 ***************
 Driver Strategy
@@ -403,10 +434,10 @@ The design adds two classes:
   developer's ``CallGraphRequest`` and the functions that fill it.
 
 There is no ``Driver`` class derived from ``Module``, and no ``DriverPIMPL``.
-A user overrides a driver's choices through ``Module``, and the user's
-requests are stored in ``ModulePIMPL``, as the user's inputs are. When a driver
-is locked, the ``ModuleManager`` resolves its requests into overlay modules,
-which the driver owns (see :ref:`call_graph_state_design`).
+A user configures a driver's settings like any other module's, through the
+``ModuleManager`` or the ``CallGraph``. When a module whose call graph contains
+the driver is resolved, the driver's requests are applied to the
+``CallGraph`` (see `Resolving a Driver`_).
 
 The CallGraphRequest Class
 ==========================
@@ -419,14 +450,6 @@ targets by key and resolves nothing itself. A sketch:
 
    class CallGraphRequest {
    public:
-       // Set a target to a fixed value
-       template<typename T>
-       WiringRequest& set_input(type::key module_key, type::key input_key,
-                                T value);
-       WiringRequest& set_submod(type::key module_key,
-                                 type::key callback_key,
-                                 type::key submod_key);
-
        // Read-only views, in the order the requests were made
        const request_list_type& requests() const noexcept;
        const chain_list_type& conditional_wiring() const noexcept;
@@ -448,15 +471,16 @@ targets by key and resolves nothing itself. A sketch:
 
        // Conditional wiring and memoization
        template<typename T>
-       ConditionalWiring& when(type::key input_key, T value);
+       ConditionalWiring& when(address_type setting, T value);
        void wire_memoization(bool on, std::vector<type::key> except = {});
    };
 
-The public functions are the ones a user may call on the user's request. The
-private ones are reached only through ``DriverBase``, *i.e.*, from a driver's
-constructor: forwarding through ``set_target`` (see `Declaring a Driver`_),
-chains through ``when`` (see `Conditional Wiring`_), and the memoization
-policy through ``wire_memoization``.
+The public functions are read-only, so that PluginPlay and users can inspect
+a driver's requests. The private ones are reached only through
+``DriverBase``, *i.e.*, from a driver's constructor: forwarding through
+``set_target`` (see `Declaring a Driver`_), chains through ``when`` (see
+`Conditional Wiring`_), and the memoization policy through
+``wire_memoization``. Fixed values are set only in the branches of a chain.
 
 A ``WiringRequest`` names one target, *i.e.*, an input or submodule of a module
 below the driver, and what it should be set to. Every target is strictly below
@@ -464,14 +488,10 @@ the driver. A driver's own inputs and submodules are set the usual way, by its
 developer's declarations and the user's ``change_input`` and
 ``change_submod``.
 
-A driver has two requests, which parallel a module's inputs:
-
-- the developer's request, held by ``DriverBase`` and filled in the driver's
-  constructor; and
-- the user's request, held by the driver's ``ModulePIMPL`` and filled before
-  the driver is locked (see `Overriding a Driver's Choices`_). The user's
-  request is locked with the driver, so changing it through a reference held
-  from before the driver was locked throws, rather than being ignored.
+A driver has one request, the developer's, held by ``DriverBase`` and filled
+in the driver's constructor. Users do not add requests. They change the
+settings of the ``CallGraph`` instead, and their settings override the
+driver's (see `Overriding a Driver's Choices`_).
 
 The DriverBase Class
 ====================
@@ -511,7 +531,7 @@ A sketch of the class:
 
        // Conditional wiring and memoization
        template<typename T>
-       ConditionalWiring& when(type::key input_key, T value);
+       ConditionalWiring& when(address_type setting, T value);
        void wire_memoization(bool on, std::vector<type::key> except = {});
 
    private:
@@ -588,27 +608,28 @@ to the modules below the driver with ``set_target``:
   conditional chains (see `Conditional Wiring`_).
 - **Several targets.** ``set_target`` may be called several times on one input
   or submodule, once per target.
-- **Other declarations.** ``when(input_key, value)`` starts a conditional
+- **Other declarations.** ``when(setting, value)`` starts a conditional
   chain, and ``wire_memoization(on, except)`` requests whether the modules
   below the driver memoize, except for the modules whose keys are in
   ``except``.
 
 A driver's submodule can not be bound in its constructor, since modules are
 found by key. The default named with ``DriverSubmodule::set_default`` is
-therefore recorded in the request, and the ``ModuleManager`` uses it when it
-resolves the driver's requests, if the submodule is still unbound. The user
-changes it with ``change_submod``, as for any submodule. The default should be
-a module of the driver's own plugin (see `Drivers and Plugins`_).
+therefore recorded in the request, and resolving uses it if the submodule is
+still unbound. The user changes it with ``change_submod`` on the
+``ModuleManager``, as for any submodule. The default should be a module of the
+driver's own plugin (see `Drivers and Plugins`_).
 
 Module keys may be qualified keys, as for ``ModuleManager::at``, *e.g.*,
 ``{"integrals", "ERI4"}``.
 
 A wired input must not be an input of a property type the driver satisfies.
 Property-type inputs are passed on every call, but the requests, and so the
-wired value, are resolved once, before the first call. Property-type inputs
-are added by ``satisfies_property_type``, not by ``add_input``, so they have no
-``set_target``. Wired inputs are set with ``change_input`` before the driver is
-locked.
+wired value, are applied to the ``CallGraph`` before the first call.
+Property-type inputs are added by ``satisfies_property_type``, not by
+``add_input``, so they have no ``set_target``. Wired inputs are set with
+``change_input``, on the ``ModuleManager`` or on the ``CallGraph``, before the
+``CallGraph`` runs.
 
 A wired input or submodule is still an ordinary input or submodule of the
 driver, and the driver's ``run_`` may use it too.
@@ -618,25 +639,24 @@ Overriding a Driver's Choices
 
 Most of a driver's choices are its inputs and submodules, which the user
 changes with ``change_input`` and ``change_submod``. For the rest, *e.g.*, a
-choice the driver does not expose, the user adds fixed values to the call graph
-request, through ``Module``:
+choice the driver does not expose, the user sets the target directly:
 
 .. code-block:: c++
 
-   auto& request = mm.at("My driver").call_graph_request();
-   request.set_submod("Module A", "Submodule", "My module");
+   // A submodule, before resolving
+   mm.change_submod("Module A", "Submodule", "My module");
 
-``Module::call_graph_request()`` returns the current call graph request, which
-is stored in the driver's ``ModulePIMPL``. It throws if the
-module is not a driver, since only drivers resolve requests, or if the module
-is locked. The request exposes only ``set_input`` and ``set_submod``
-requests.
+   // An input, before or after resolving
+   auto cg = mm.resolve("My driver");
+   cg.change_input("Module A/Tolerance", 1.0e-10);
 
-The user's requests are applied after the developer's, so they win (see
-`Locking a Driver`_). Changing the ``ModuleManager``'s module instead, *e.g.*,
-with ``mm.change_submod("Module A", ...)``, changes the module the driver's
-overlay points to. A driver that targets the same input or submodule
-overrules that change in its overlay.
+A user's setting always wins over a driver's, whether it is made on the
+``ModuleManager``'s module or on the ``CallGraph`` (see
+:ref:`call_graph_state_design`). A setting the driver links to its own input
+or submodule is a *linked* setting of the ``CallGraph``. Setting it breaks the
+link, and ``CallGraph::inactive_settings()`` reports that the user overrode
+the driver. If the driver marked the request ``required()``, resolving, or
+locking, fails instead, and names both.
 
 Conditional Wiring
 ==================
@@ -645,9 +665,11 @@ Some settings change several things at once. ``set_target`` can not express
 this, since it passes a value through unchanged. Other settings only matter
 for one choice, *e.g.*, a threshold that only a screened method reads.
 
-``when(input_key, value)`` starts a *chain* of branches. ``otherwise(input_key,
-value)`` starts a further branch with its own condition, and ``otherwise()``
-starts a final branch that applies if no condition holds. A branch holds:
+``when(setting, value)`` starts a *chain* of branches. Its condition holds if
+the setting, *e.g.*, an input of the driver, has the value (see `What a
+Condition Tests`_). ``otherwise(setting, value)`` starts a further branch with
+its own condition, and ``otherwise()`` starts a final branch that applies if
+no condition holds. A branch holds:
 
 - fixed values, set with ``set_input(module_key, input_key, value)`` and
   ``set_submod(module_key, callback_key, submod_key)``; and
@@ -674,8 +696,9 @@ For example:
 "Feature tolerance" only matters when "Enable feature" is true, so it is
 forwarded in that branch rather than with ``set_target``.
 
-- **First match.** The conditions are tested, when the driver is locked, in
-  the order the branches were declared. Only the first branch whose condition
+- **First match.** The conditions are tested, when the ``CallGraph`` is
+  resolved and whenever a setting they test changes, in the order the
+  branches were declared. Only the first branch whose condition
   holds is applied. If none holds and there is no ``otherwise()``, nothing in
   the chain is applied.
 - **One owner per target.** Within the developer's request, a target is set by
@@ -683,9 +706,9 @@ forwarded in that branch rather than with ``set_target``.
   may all set or forward to the same target, which is the point of a chain.
   Breaking this rule throws, so a driver's own settings never compete and need
   no precedence rule. The rule is checked on the keys in the driver's
-  constructor, and again on the modules when the requests are
-  resolved, which catches two keys for the same module, *e.g.*, ``"X"`` and
-  ``{"plugin", "X"}``. The user's requests are exempt, since overriding the
+  constructor, and again on the nodes when the requests are applied, which
+  catches two keys for the same module, *e.g.*, ``"X"`` and
+  ``{"plugin", "X"}``. The user's settings are exempt, since overriding the
   developer's is their purpose.
 - **Readable.** Everything one input changes is written in one place, so a
   reader, and PluginPlay, can answer "what does the input change?"
@@ -703,20 +726,73 @@ forwarded in that branch rather than with ``set_target``.
   is taken are reported like any other (see `Missing Targets`_), and
   ``required()`` on a branch marks every wiring request in it as required.
   Requests in branches that are not taken are not checked. The user's
-  requests are applied after the chains, so users can still override them.
-- **Same restriction on inputs.** A condition's input must not be an input of
-  a property type the driver satisfies, for the same reason as wired inputs.
+  settings win over the chains, so users can still override them.
 
 Because a chain is data rather than code, it is exported to Python as is,
 *e.g.*, ``self.when("Density fitting", True).set_submod(...)``, and it can be
 recorded with the driver's results. It also tells a reader, and PluginPlay,
-which of the driver's inputs and submodules matter for which choice.
+which settings matter for which choice.
+
+What a Condition Tests
+----------------------
+
+A driver reconfigures the ``CallGraph`` below it, so a condition may test any
+setting of that ``CallGraph`` the driver can see, not only the driver's own
+inputs. In particular, an enclosing driver can test an input of a driver
+nested in it, and need not declare and forward the input only to test it (see
+`Nested Drivers`_). For example:
+
+.. code-block:: c++
+
+   add_submodule<simde::AOEnergy>("SCF").set_default("SCF Driver");
+
+   when({"SCF", "DFT Functional"}, "SVWN3")
+       .set_submod("XC error", "Grid", "SVWN3 reference grid")
+       .otherwise()
+       .set_submod("XC error", "Grid", "Default reference grid");
+
+The rules are:
+
+- **Addresses start at the driver.** A condition's address is anchored at the
+  driver: a single key names an input of the driver, and a longer address
+  starts with the key of one of the driver's submodules, *e.g.*,
+  ``{"SCF", "DFT Functional"}``. Suffixes are not used, so what a condition
+  tests can not change with what the user binds elsewhere in the graph.
+- **A condition sees the CallGraph as the driver runs.** The value tested is
+  the setting's value when the driver runs, *i.e.*, the value set by the
+  developer, a plugin, the user, or an enclosing driver, which runs first
+  (see `Resolving a Driver`_). A driver nested in this one has not run yet,
+  so its changes are not seen.
+- **No settings the driver or a nested driver sets.** A condition must not
+  test a setting that the driver's own requests set, or that a driver nested
+  in it sets with ``set_target`` or in any branch of a chain. The condition
+  would see the value from before that driver runs, not the value the module
+  runs with. Resolving throws, and the message names the nested driver's input
+  to test instead. Since the check uses every branch, not only the branch
+  taken, it does not depend on the other settings.
+- **No property-type inputs.** A condition must not test an input of a
+  property type, of the driver or of any module below it, for the same reason
+  as wired inputs. This also keeps a driver's branch fixed while the
+  ``CallGraph`` runs.
+- **Missing settings.** If the address leads to a module that is not in the
+  driver's region, *e.g.*, because the user bound a different module to the
+  submodule it starts with, the condition does not hold, and this is reported
+  as an inactive setting. A key that does not exist on a module that is in
+  the region, *e.g.*, a misspelled input key, is an error, as for wiring
+  requests (see `Missing Targets`_).
+
+Letting a condition also see the changes of nested drivers was considered.
+It would let an enclosing driver react to a choice a nested driver made, but
+the enclosing driver's requests may change the nested driver's inputs, and
+so its choice, and so what the enclosing driver tested. Resolving would then
+need to find a fixed point. Testing the CallGraph as the driver runs avoids
+the cycle, and matches the order in which drivers run.
 
 Complicated Choices
 -------------------
 
-A condition tests one input against one value. A choice that depends on
-several inputs, or that needs other logic, belongs in a driver of its own:
+A condition tests one setting against one value. A choice that depends on
+several settings, or that needs other logic, belongs in a driver of its own:
 
 - If the affected modules share a parent that can be swapped, write a driver
   for each configuration of that parent. The outer driver wires a submodule
@@ -730,76 +806,73 @@ To enable arbitrary logic we would need to support lambdas, which are opaque
 to PluginPlay. Turning the logic into a driver makes it visible so that it can
 be read, tested, and reused by PluginPlay.
 
-Locking a Driver
-================
+Resolving a Driver
+==================
 
-A driver is locked when it is first run through the ``ModuleManager``. As for
-any module, locking a driver locks the modules below it. Before that, the
-``ModuleManager`` resolves the driver's requests (see
-:ref:`call_graph_state_design` for where the results live):
+A driver's requests are applied when a module whose call graph contains the
+driver is resolved, *e.g.*, with ``mm.resolve("My driver")`` (see
+:ref:`call_graph_class_design`):
 
-#. **Find the region.** The driver's *region* is the set of modules reachable
-   from it. Nested drivers, and the modules below them, are in the region.
-   Below a nested driver, the region follows the nested driver's submodules
-   and their defaults, but not the requests the nested driver has yet to
-   resolve.
-#. **Bind defaults.** Each submodule of the driver that has a default from
-   ``DriverSubmodule::set_default``, and that is still unbound, is bound to its
-   default module in the submodule map the driver runs with. The driver's own
-   submodule requests are not changed.
-#. **Apply the requests** to overlays of the modules in the region, in this
-   order:
+#. **Merge.** The ``ModuleGraph`` of the module being resolved, and the graphs
+   it links to, are merged into the nodes of a ``CallGraph``. For each driver,
+   the modules its requests name by key are merged too: the defaults of its
+   submodules, and the modules of ``set_submod`` requests in every branch of
+   every chain, taken or not. Finding a module by key is done through the
+   ``ModuleManager`` that holds the driver, so a driver does not need a way
+   to find modules itself.
+#. **Bind defaults.** Each submodule of a driver that has a default from
+   ``DriverSubmodule::set_default``, and that is still unbound, is bound to
+   its default, with the driver source.
+#. **Pick the branches**, **outermost driver first**. A driver's chains are
+   tested once every driver around it has picked its branches, so the values
+   those drivers set are known, as they are when the drivers run (see `What a
+   Condition Tests`_). A condition never tests what a nested driver sets, so
+   a nested driver's choice can not change an enclosing driver's, and one
+   pass is enough.
+#. **Apply the requests** of each driver to the nodes in its *region*, *i.e.*,
+   the nodes reachable from it, nested drivers and the nodes below them
+   included. Drivers are applied **innermost first**, so that an enclosing
+   driver's request wins over a nested driver's for the same target (see
+   `Nested Drivers`_). For each driver, in this order:
 
-   #. the developer's ``set_target`` requests, and the
-      branch of each chain whose condition holds (see `Conditional Wiring`_),
-      in the order they were declared. These never set the same target, so
-      their order does not matter;
-   #. the user's requests, in the order they were added; and
-   #. the memoization policy.
+   #. its ``set_target`` requests, and the requests of the branch each of its
+      chains picked, in the order they were declared. These never set the
+      same target, so their order does not matter; and
+   #. its memoization policy.
 
-   Within the first two, the requests that set submodules are applied before
-   the requests that set inputs, since they decide which modules are in the
-   region. Requests of either kind are applied in the order above. A request
-   whose target a later request removes from the region is reported as
-   inactive.
+   Within the first, the requests that set submodules are applied before the
+   requests that set inputs, since they decide which nodes are in the region.
+   A request whose target a later request removes from the region is reported
+   as inactive.
 
-   A module whose input or submodule changes gets an overlay, and so does
-   every module between it and the driver, since their submodules must be
-   bound to the overlays. A module bound in several places gets one overlay.
-   A request which sets a target to the value it already has changes nothing,
-   so it makes no overlay. Targets that are missing are handled as described
-   in `Missing Targets`_.
-#. **Resolve nested drivers.** Each nested driver in the region resolves its
-   own requests in the same way, with the inputs the enclosing driver gave it,
-   and on top of the overlays the enclosing driver made below it (see
-   `Nested Drivers`_).
-#. **Lock** every module the driver reaches, overlays and originals, then the
-   driver. Locking computes each module's fingerprint for memoization (see
-   :ref:`call_graph_state_design`).
+   A request is a link, not a copy: the target's value is the value of the
+   driver's input or submodule, with the driver source, and follows it when
+   the user changes it. The requests are recorded on the ``CallGraph``, but
+   the nodes are not changed: when the driver runs, it copies the modules
+   below it and applies its requests to the copies, so a module that is also
+   used outside the driver is not changed there (see
+   :ref:`call_graph_class_design`).
+#. **Check** that the ``CallGraph`` is ready to run. Targets that are missing
+   are handled as described in `Missing Targets`_.
 
-A ``set_submod`` request, a submodule default, or the module bound to a
-wired submodule may be a module that was not reachable from the driver
-before. That module and everything below it become part of the region.
-Finding a module by key is done by the ``ModuleManager``, so a driver does not
-need a way to find modules itself.
-
-When the driver runs, its ``run_`` gets the submodule map that binds its
-submodules to the overlays, so the changes are seen at every level below the
-driver. The overlays are ordinary ``Module`` objects, so they run through the
-usual ``Module::run``.
+When the ``CallGraph`` runs, it is locked, and each node, and each copy a
+driver needs, is materialized into a locked ``Module``. The driver's ``run_``
+gets the materialized modules as its submodules, so the changes are seen at
+every level below the driver, and the modules run through the usual
+``Module::run``.
 
 Missing Targets
 ---------------
 
 Consider a driver written with the left graph of
 :numref:`fig_switching_modules` in mind, which sets inputs of module "D".
-Before running the driver, the user swaps module "C" for a module "F" that
-does not call "D". When the driver is locked, "D" is not in its region, and
+Before resolving the driver, the user swaps module "C" for a module "F" that
+does not call "D". When the driver is resolved, "D" is not in its region, and
 the settings that target "D" have nothing to change.
 
 Making this an error would forbid the very changes drivers are meant to
 support. Ignoring it silently would hide typos and modules that a newer version
-of a plugin renamed. Locking therefore tells the cases apart:
+of a plugin renamed. Resolving therefore tells the cases apart:
 
 #. **The key is unknown.** The ``ModuleManager`` has no module with the
    target's key. This is an error. The message names the driver, the wiring
@@ -807,11 +880,11 @@ of a plugin renamed. Locking therefore tells the cases apart:
    loaded, which is treated as the next case (see `Drivers and Plugins`_).
 #. **The module exists but is not in the region.** This includes a module that
    an earlier setting cut off from the driver, *e.g.*, by rebinding the
-   submodule that called it. The setting is inactive and is skipped. Locking
-   logs one message per inactive setting through the runtime's logger, *e.g.*,
-   ``"My configurable driver": "Tolerance" has no effect because "A helper"
-   is not in the call graph``. A target field that does not exist on a module
-   that is in the region, *e.g.*, a misspelled input key, is an error.
+   submodule that called it. The setting is inactive and is skipped. It is
+   recorded, *e.g.*, ``"My configurable driver": "Tolerance" has no effect
+   because "A helper" is not in the call graph``. A target field that does
+   not exist on a module that is in the region, *e.g.*, a misspelled input
+   key, is an error.
 #. **The setting belongs to a branch that is not taken.** The requests of the
    branch are not checked at all. The driver's inputs and submodules that only
    that branch forwards are reported as inactive only if the user changed them
@@ -823,15 +896,17 @@ driver. Forwarding it in the branch that makes that choice, rather than with
 ``set_target``, keeps the default configuration free of such reports.
 
 A wiring request marked ``required()`` must take effect. If it would be
-inactive, locking throws, with the same message that would have been logged.
-Driver authors use this for settings where doing nothing would give wrong
-results, rather than results the setting does not apply to.
+inactive, or a user's setting overrides it, resolving throws, with the same
+message that would have been recorded. Since changing an input of a driver can
+switch branches, locking the ``CallGraph`` checks again. Driver authors use
+``required()`` for settings where doing nothing would give wrong results,
+rather than results the setting does not apply to.
 
-The inactive settings are stored on the driver's ``ModulePIMPL`` when its
-requests are resolved, and ``Module::inactive_settings()`` returns them. It
-returns an empty list for modules that are not drivers. Seeing which settings
-would be inactive before locking, without paying for a calculation, is left to
-the read-only ``CallGraph`` (see :ref:`call_graph_class_design`).
+``CallGraph::inactive_settings()`` returns the inactive settings, and is
+up to date after every change to the ``CallGraph``, so a user can see which
+settings would have no effect before paying for a calculation. The user's own
+settings are checked when they are made, so a typo in a user's setting is an
+error at once.
 
 A setting that targets "D" still applies if "D" is reachable some other way,
 *e.g.*, if "F" also calls "D". Targets name modules, not places in the call
@@ -841,70 +916,94 @@ Identifying Modules in the Call Graph
 -------------------------------------
 
 A target is identified by the key of the module in the ``ModuleManager``, and
-refers to that module's overlay in the driver's region. The ``ModuleManager``
-finds the module by key, and keeps a map from each module to its overlay while
-it resolves the driver's requests.
+refers to the node of that module in the driver's region. The key is found
+when the driver is resolved, and every node remembers the key of the module
+it came from. Users address settings differently, by name or by path (see
+:ref:`call_graph_class_design`), since a user sees the graph, while a driver's
+developer knows only the keys of the modules the driver assumes.
 
-Copying a Locked Driver
------------------------
+Trying Other Settings
+---------------------
 
-A driver's settings are applied to overlays, never to the driver, so a locked
-driver still has the bindings, inputs, and user's requests the user gave it.
-``unlocked_copy``, and therefore ``ModuleManager::copy_module``, gives a
-driver with those, and no overlays. The copy resolves its requests again when
-it is locked. To use other settings after a driver is locked, the user copies
-it:
+A driver's settings are applied to a ``CallGraph``, never to the driver or to
+the ``ModuleManager``'s modules, and the ``ModuleManager``'s modules are never
+locked. To try other settings, the user either configures the module again
+and resolves it again, or configures an unlocked copy of a ``CallGraph``:
 
 .. code-block:: c++
 
-   mm.copy_module("QCUP SCF", "QCUP SCF taylor");
-   mm.change_input("QCUP SCF taylor", "UQ Type", "taylor model");
+   auto cg = mm.resolve("QCUP SCF");
+   auto e0 = cg.run_as<simde::AOEnergy>(aos, sys);
 
-Because the requests are resolved when the driver is locked, rather than when
-the driver is added, changes the user makes to the ``ModuleManager``'s modules
-beforehand, *e.g.*, a basis-set threshold, are picked up by the driver.
+   auto cg2 = cg.unlocked_copy();
+   cg2.change_input("UQ Type", "interval");
+   auto e1 = cg2.run_as<simde::AOEnergy>(aos, sys);
+
+The results of nodes whose state did not change are reused through
+memoization (see :ref:`call_graph_state_design`). To keep a configuration in
+the ``ModuleManager``, the user copies the driver with ``copy_module`` and
+changes the copy.
+
+Because the requests are applied when resolving, changes the user makes to the
+``ModuleManager``'s modules beforehand, *e.g.*, a basis-set threshold, are
+picked up by the driver.
 
 Nested Drivers
 ==============
 
-A driver's region may contain other drivers. The rules are:
+A driver's region may contain other drivers. Every driver in a ``CallGraph`` is
+applied to the same nodes, so nesting needs few rules:
 
-- **Reaching through.** An enclosing driver may target any module in its
-  region, including modules below a nested driver. It configures a nested
-  driver through the nested driver's inputs and submodules, or sets the
-  modules below the nested driver directly. Its overlays are bound everywhere
-  in its region, below nested drivers too, so a module the enclosing driver
-  changes runs with that change wherever it is called.
-- **Outermost first.** Requests are resolved from the outermost driver
-  inward. A nested driver's wiring uses the values the enclosing driver gave
-  it, and is applied on top of the overlays the enclosing driver made, *i.e.*,
-  a nested driver's overlay of a module may point to the enclosing driver's
-  overlay of it.
-- **The enclosing driver wins.** If a nested driver's request sets a target
-  that an enclosing driver already set, the nested driver's request has no
-  effect and is reported as inactive. If the request is required, resolving
-  the nested driver throws. The same holds for the memoization setting of a
-  module. Binding a submodule to an overlay of the module already bound to it,
-  which the enclosing driver does above every module it changes, does not set
-  the submodule. This mirrors how the user's requests override the developer's: the
-  enclosing driver is the user of the nested driver. The user's own requests
-  on a nested driver still override its developer's requests.
-- **Overlays of nested drivers.** A nested driver whose inputs or submodules
-  the enclosing driver sets, or below which the enclosing driver made an
-  overlay, gets an overlay, like any other module. The overlay resolves the
-  nested driver's requests with those values, and owns the overlays it makes.
+- **Reaching through.** An enclosing driver may target any node in its region,
+  including nodes below a nested driver. It configures a nested driver
+  through the nested driver's inputs and submodules, or sets the nodes below
+  the nested driver directly.
+- **Innermost first, so the enclosing driver wins.** A nested driver is
+  applied before the drivers around it. If an enclosing driver sets a target
+  that a nested driver already set, the enclosing driver's value wins, and
+  the nested driver's request is reported as overridden. If the nested
+  driver's request is required, resolving throws. This mirrors how the user's
+  settings override every driver's: the enclosing driver is a user of the
+  nested driver, and is closer to the real user. The same holds when the
+  drivers run: the nested driver copies the copies its enclosing driver made,
+  and the enclosing driver's settings on them still win.
+- **Everything is a setting of the CallGraph.** An input of a nested driver
+  that the enclosing driver forwards to is linked, and so is listed under the
+  enclosing driver's input. Every other input of the nested driver is free,
+  and is listed by the ``CallGraph`` like the enclosing driver's. An
+  enclosing driver therefore declares only the settings it does something
+  with. It does not declare a setting only to pass it on, or only to test it,
+  since its conditions can test a nested driver's inputs directly (see `What
+  a Condition Tests`_).
 
-The enclosing driver sees the call graph below a nested driver as the nested
-driver's submodules and their defaults bind it. A module that only a request
-of the nested driver brings into the call graph is not in the enclosing
-driver's region, so the enclosing driver can not target it.
+For example, the QCUP SCF driver wraps the SCF driver, which has a ``"DFT
+Functional"`` input. The QCUP SCF driver picks how it estimates the error of
+the exchange-correlation grid from the functional, so one of its chains tests
+``{"SCF", "DFT Functional"}``, the SCF driver's input. It declares no
+``"DFT Functional"`` of its own. The SCF driver's input is free, the user sees
+one ``"DFT Functional"``, and both drivers see the same value:
+
+.. code-block:: c++
+
+   auto cg = mm.resolve("QCUP SCF");
+   cg.change_input("DFT Functional", "SVWN3");  // the SCF driver's input
+
+An enclosing driver still declares an input of its own when it sets the
+nested driver's input from something else, *e.g.*, from a choice of method
+that sets several settings at once.
+
+The modules that a nested driver binds by key are merged when the
+``CallGraph`` is resolved, so they are in the enclosing driver's region too,
+and the enclosing driver can target them.
 
 An earlier version of this design forbade targeting modules below a nested
 driver, so that nested drivers were opaque. That ruled out a driver which
 adds uncertainty quantification to the SCF driver: the SCF driver chooses,
 *e.g.*, the Fock operator, while the enclosing driver must set the integrals
 and the diagonalizer below it. Exposing every such setting as an input of the
-SCF driver would have merged the two drivers.
+SCF driver would have merged the two drivers. A later version allowed it, but
+applied each driver separately, outermost first, and needed rules to stop a
+nested driver from undoing its enclosing driver's settings.
 
 Drivers and Plugins
 ===================
@@ -934,9 +1033,9 @@ targets.
 
 - **Missing providers leave the driver not ready.** If no preferred provider
   for a submodule is loaded, the submodule stays unset, and the driver is not
-  ready, like any other module with an unset submodule. Running it fails with
-  the list of unset submodules, so the user knows which modules to load or
-  supply.
+  ready, like any other module with an unset submodule. Resolving it fails
+  with the list of unset submodules, so the user knows which modules to load
+  or supply.
 - **Defaults in the constructor only name the plugin's own modules.** The
   default of a driver's submodule and the module of ``set_submod`` are named
   directly and have no fallback when a provider is not loaded, so they should
@@ -950,11 +1049,12 @@ targets.
   `Missing Targets`_). The user may have supplied a replacement from another
   plugin on purpose.
 - **Defaults are applied before requests are resolved.** The
-  ``ModuleManager`` applies defaults in ``wire_defaults``, and a driver's
-  requests are resolved when the driver is locked, which is after
-  ``wire_defaults``. The resolution therefore sees every default that the
-  loaded plugins set, both for the driver's own submodules and for the modules
-  below it.
+  ``ModuleManager`` applies defaults in ``wire_defaults``, with the plugin
+  source, and a driver's requests are applied when a ``CallGraph`` is
+  resolved, which is after ``wire_defaults``. The resolution therefore sees
+  every default that the loaded plugins set, both for the driver's own
+  submodules and for the modules below it, and the driver's requests
+  override them.
 
 Python
 ======
@@ -965,14 +1065,12 @@ from ``pluginplay.DriverBase``, which is exported with a trampoline class like
 ``add_submodule``, which return the Python bindings of ``DriverInput`` and
 ``DriverSubmodule``, *e.g.*,
 ``self.add_input("Tolerance").set_default(1e-8).set_target("My step",
-"Tolerance")``, and ``when`` and ``wire_memoization``. ``CallGraphRequest`` and
-``Module.call_graph_request()`` are exported, so Python users override a
-driver's choices as C++ users do. No new ownership rules are needed, since
-drivers are modules and overlays are ``Module`` objects. Both the C++
-``ModuleManager::run_as`` and the Python ``ModuleManager.run_as`` call
-``ModuleManager::resolve_drivers``, which resolves the requests of every driver
-reachable from the module about to run, so both run drivers with their
-settings.
+"Tolerance")``, and ``when`` and ``wire_memoization``. ``CallGraphRequest`` is
+exported read-only, so Python users can inspect a driver's requests, and
+``CallGraph`` is exported, so they configure a driver's settings as C++ users
+do. No new ownership rules are needed, since drivers are modules. Both the
+C++ ``ModuleManager::run_as`` and the Python ``ModuleManager.run_as`` resolve
+a ``CallGraph`` and run it, so both run drivers with their settings.
 
 **********************
 Further Considerations
@@ -980,32 +1078,28 @@ Further Considerations
 
 - **A Driver class.** An earlier version of this design had a ``Driver`` class,
   derived from ``Module``, for the user's API, and a ``DriverPIMPL`` for the
-  user's requests. Both were dropped. The user's API is one function on
-  ``Module``, ``call_graph_request()``, and the user's requests live in
-  ``ModulePIMPL`` next to the user's inputs.
-- **Inspecting a resolved driver.** A read-only ``CallGraph``, to list what a
-  driver will run and which settings would be inactive before it is locked,
-  is left for later (see :ref:`call_graph_class_design`).
-- **Memoization.** An overlay reuses results of the module it points to
-  exactly when its state, and the state of everything below it, is the same.
-  This relies on the fingerprints of :ref:`call_graph_state_design`, which
-  replace submodule UUIDs in memoization keys.
-- **Running a driver outside the ModuleManager.** ``Module::run`` on a driver
-  that has not run through the ``ModuleManager`` throws, since the driver's
-  requests name modules by key. Most requests name modules that are already
-  reachable from the driver, and each module's name is its key, so they could
-  be resolved without the ``ModuleManager``. Only a module named by
-  ``set_submod`` or a submodule default, that is not already reachable,
-  truly needs it. This is left for later, since names are only unique within
-  a plugin.
+  user's requests. Both were dropped. A later version had user requests,
+  added through ``Module::call_graph_request()`` and stored in
+  ``ModulePIMPL``. They were dropped too: users now set the targets directly,
+  as settings of the ``CallGraph`` or of the ``ModuleManager``'s modules.
+- **Memoization.** A node reuses results of another node, or of a previous
+  ``CallGraph``, exactly when its state, and the state of everything below
+  it, is the same. This relies on the fingerprints of
+  :ref:`call_graph_state_design`, which replace submodule UUIDs in
+  memoization keys.
+- **Running a driver outside the ModuleManager.** A driver's requests name
+  modules by key, so a driver whose ``ModuleGraph`` is not held by a
+  ``ModuleManager`` can only be resolved if every module its requests name is
+  already linked. Most requests name modules that are already reachable from
+  the driver. Only a module named by ``set_submod`` or a submodule default,
+  that is not already reachable, truly needs the ``ModuleManager``.
 - **Fixed wiring.** Earlier versions of this design had fixed wiring at the
   top level of the constructor, which set a target to a value the user could
   not see. It was removed because every such value is better as an input or
   submodule of the driver, with the value as its default. Fixed wiring
   protected nothing, since users could overrule it anyway, and it competed
   with conditional wiring for the same targets, which needed a precedence
-  rule. Fixed values remain only in conditional chains and the user's
-  requests.
+  rule. Fixed values remain only in conditional chains.
 - **Wiring functions.** Earlier versions of this design wired a driver's
   inputs with ``wire_input(module_key, target_input_key, input_key)``, plus an
   overload taking a default value that also added the input. The two forms
@@ -1025,9 +1119,10 @@ Further Considerations
   dispatch drivers (see `Complicated Choices`_), since a callback can not be
   inspected without running it. It can be added later if dispatch drivers
   prove cumbersome.
-- **Paths.** Targets refer to a module by key. Paths such as
-  ``"Loop/Fock matrix builder/J builder"`` may be useful to target one place
-  in the call graph and are left for later.
+- **Paths.** Targets refer to a module by key. Users address settings by
+  name or path (see :ref:`call_graph_class_design`). Letting a driver's
+  targets use paths, *e.g.*, ``"Loop/Fock matrix builder/J builder"``, to
+  target one place in the call graph is left for later.
 - **Existing driver modules.** Modules like ``"SCF Driver"`` keep working
   unchanged. They become drivers in this sense only if their class is changed
   to derive from ``DriverBase``, *e.g.*, by switching from ``DECLARE_MODULE``
