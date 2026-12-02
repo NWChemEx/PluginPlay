@@ -22,6 +22,7 @@
 #include <optional>
 #include <pluginplay/cache/module_cache.hpp>
 #include <pluginplay/cache/module_manager_cache.hpp>
+#include <pluginplay/call_graph/call_graph_class.hpp>
 #include <pluginplay/driver/driver_base.hpp>
 #include <pluginplay/module/module_base.hpp>
 #include <pluginplay/types.hpp>
@@ -126,6 +127,8 @@ public:
      *
      *  This ctor will make a deep copy of @p rhs. The resulting ModulePIMPL
      *  instance will have the same state. Of note this includes locked-ness.
+     *  The CallGraph of the last run of @p rhs (see set_last_run) is not
+     *  copied.
      *
      *  @param[in] rhs The instance to deep copy.
      *
@@ -421,6 +424,38 @@ public:
      */
     void change_submod(const type::key& key, module_ptr submod, Source source);
 
+    /** @brief Binds submodule @p key to @p submod without recording it.
+     *
+     *  Used to bind the submodules of a module materialized for a CallGraph
+     *  node to the modules materialized for its children. The records of the
+     *  binding are not changed, so they still name the modules that were
+     *  resolved.
+     *
+     *  @param[in] key The key of the submodule.
+     *  @param[in] submod The materialized module to bind.
+     *
+     *  @throw std::out_of_range if *this has no submodule @p key. Strong
+     *                           throw guarantee.
+     *  @throw std::runtime_error if @p submod does not satisfy the property
+     *                            type of the submodule. Strong throw
+     *                            guarantee.
+     */
+    void bind_materialized(const type::key& key, module_ptr submod);
+
+    /** @brief Keeps the CallGraph of the last run of *this.
+     *
+     *  A module that is not locked runs through a temporary CallGraph (see
+     *  Module::run). Keeping it lets profile_info report the timing of the
+     *  run.
+     *
+     *  @param[in] call_graph The CallGraph the module was last run with.
+     *
+     *  @throw None No throw guarantee.
+     */
+    void set_last_run(std::shared_ptr<const CallGraph> call_graph) noexcept {
+        m_last_run_ = std::move(call_graph);
+    }
+
     /** @brief The ModuleGraph holding the settings of the module.
      *
      *  @return The ModuleGraph of the module.
@@ -529,7 +564,8 @@ public:
      *  pluginplay overhead) is recorded. This also occurs for all calls to
      * submodules' run members. This function creates a formatted string with
      * this module's timing data, including the breakdown in terms of submodule
-     * calls.
+     * calls. If *this was last run through a CallGraph (see set_last_run),
+     * the timing data are that CallGraph's.
      *
      *  @return All timing data collected for this module and its submodules as
      *          a formatted string.
@@ -899,6 +935,24 @@ public:
      */
     fingerprint_type fingerprint() const;
 
+    /** @brief The table *this assigns fingerprints with.
+     *
+     *  A module given no table by a ModuleManager makes its own the first
+     *  time it needs one. Copies of a module share its table, so a table is
+     *  made before a module is copied for a CallGraph: copies with the same
+     *  state then get the same fingerprint, and share memoized results.
+     *
+     *  @return The table, made if *this did not have one.
+     *
+     *  @throw std::bad_alloc if there is a problem making the table. Strong
+     *                        throw guarantee.
+     */
+    const fingerprint_table_ptr& fingerprint_table() const {
+        if(!m_fingerprints_)
+            m_fingerprints_ = std::make_shared<FingerprintTable>();
+        return m_fingerprints_;
+    }
+
 private:
     /// What an overlay module stores, on top of a ModulePIMPL
     struct OverlayState {
@@ -1026,6 +1080,9 @@ private:
 
     /// The fingerprint, once it can no longer change
     mutable std::optional<fingerprint_type> m_fingerprint_;
+
+    /// The CallGraph *this was last run with, if it was run through one
+    std::shared_ptr<const CallGraph> m_last_run_;
 }; // class ModulePIMPL
 
 } // namespace pluginplay::detail_

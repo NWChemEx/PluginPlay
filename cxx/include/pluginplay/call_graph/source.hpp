@@ -29,8 +29,9 @@ namespace pluginplay {
  *
  *  - developer: the module's developer, in the module's constructor;
  *  - plugin: a plugin, named by the plugin's name;
- *  - driver: a driver, named by its path in the call graph; and
- *  - user: the user.
+ *  - driver: a driver, named by its path in the call graph;
+ *  - user: the user, through a module, a ModuleMap, or the ModuleManager; and
+ *  - call_graph: the user, through a CallGraph, *i.e.*, for one calculation.
  *
  *  The value of a setting is the value of the source with the highest
  *  precedence. Values from sources of the same kind are ranked by when they
@@ -39,7 +40,7 @@ namespace pluginplay {
 class Source {
 public:
     /// The kinds of sources, from lowest to highest precedence
-    enum class kind_type { developer, plugin, driver, user };
+    enum class kind_type { developer, plugin, driver, user, call_graph };
 
     /// Type used for the name of a source
     using name_type = std::string;
@@ -71,13 +72,18 @@ public:
     /// The user. No throw guarantee.
     static Source user() noexcept { return Source(kind_type::user); }
 
+    /// The user, through a CallGraph. No throw guarantee.
+    static Source call_graph() noexcept {
+        return Source(kind_type::call_graph);
+    }
+
     /// The kind of source *this is. No throw guarantee.
     kind_type kind() const noexcept { return m_kind_; }
 
     /** @brief The name of the source.
      *
      *  @return The name of the plugin or the path of the driver. Empty for the
-     *          developer and the user.
+     *          other kinds of sources.
      *
      *  @throw None No throw guarantee.
      */
@@ -98,6 +104,7 @@ public:
             case kind_type::plugin: rv = "plugin"; break;
             case kind_type::driver: rv = "driver"; break;
             case kind_type::user: rv = "user"; break;
+            case kind_type::call_graph: rv = "call graph"; break;
         }
         if(!m_name_.empty()) rv += " \"" + m_name_ + "\"";
         return rv;

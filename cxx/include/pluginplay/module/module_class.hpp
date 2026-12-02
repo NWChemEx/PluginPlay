@@ -30,9 +30,11 @@ namespace pluginplay {
 class SubmoduleRequest;
 class ModuleBase;
 class CallGraphRequest;
+class CallGraph;
 class ModuleMap;
 
 namespace detail_ {
+class CallGraphPIMPL;
 class ModulePIMPL;
 struct ModuleManagerPIMPL;
 } // namespace detail_
@@ -185,6 +187,10 @@ public:
      *  The copy ctor copies all aspects of the module including lockedness. If
      *  you want to change the state of a locked module you need to make an
      *  unlocked copy. This function will do that for you.
+     *
+     *  @deprecated Running a module no longer locks it (see run), so this is
+     *              only needed for modules locked by lock, or for the locked
+     *              modules a module's run_ is given as its submodules.
      *
      *  @return An unlocked deep copy of this module.
      *
@@ -394,6 +400,9 @@ public:
      *  for this module.
      *
      *  This call also locks all submodules
+     *
+     *  @deprecated Running a module no longer locks it (see run). The state of
+     *              a run is held, and locked, by a CallGraph.
      *
      *  @throws std;:runtime_error if a submodule is not ready. Strong throw
      *                             guarantee.
@@ -698,7 +707,7 @@ public:
      *  When a user runs a module they typically go through this API. The input
      *  to this API are the property type to run the module as and the inputs
      *  defined by the property type. The results are the results defined by the
-     *  property type.
+     *  property type. The module is run with run, so it is not locked.
      *
      * @tparam property_type The class codifying the property type that the
      *                       module should be run as. An error will be raised if
@@ -762,6 +771,14 @@ public:
      *  the accrual of technical debt resulting from code coupling. The
      *  technical debt can be avoided by creating/modifying a property type so
      *  that it takes/returns the additional inputs/results.
+     *
+     *  A module that is not locked is run by resolving it into a temporary
+     *  CallGraph and running that, so the module, and the modules below it,
+     *  are not locked and can be changed and run again. A locked module,
+     * *e.g.*, a submodule given to a module's run_, is run directly.
+     *
+     *  @note Until drivers are supported by CallGraph, a module whose call
+     *        graph has a driver is run directly, which locks it.
      *
      * @param[in] ps A list of inputs and the values to bind to them.
      *
@@ -837,6 +854,12 @@ private:
 
     /// Lets a plugin's ModuleMap record the plugin as the source of a setting
     friend class ModuleMap;
+
+    /// Lets a CallGraph record changes as its own, and materialize modules
+    friend class CallGraph;
+
+    /// Lets a CallGraph record changes as its own, and materialize modules
+    friend class detail_::CallGraphPIMPL;
 
     /** @brief Unlocks a locked module
      *

@@ -16,13 +16,29 @@
 
 #include "detail_/module_pimpl.hpp"
 #include <algorithm>
+#include <pluginplay/call_graph/call_graph_class.hpp>
 #include <pluginplay/call_graph/call_graph_request.hpp>
 #include <pluginplay/module/module_class.hpp>
+#include <set>
 #include <utilities/printing/demangler.hpp>
 #include <utility>
 
 namespace pluginplay {
 using pimpl = detail_::ModulePIMPL;
+
+namespace {
+
+/// Is @p mod, or a module below it, a driver?
+bool reaches_driver(const Module& mod, std::set<const Module*>& visited) {
+    if(!visited.insert(&mod).second) return false;
+    if(mod.is_driver()) return true;
+    for(const auto& [key, request] : mod.submods())
+        if(request.has_module() && reaches_driver(request.value(), visited))
+            return true;
+    return false;
+}
+
+} // namespace
 
 //-----------------------Ctors and Dtor-----------------------------------------
 
@@ -138,7 +154,15 @@ const std::set<std::string>& Module::python_property_types() const {
 }
 
 type::result_map Module::run(type::input_map ps) {
-    return m_pimpl_->run(std::move(ps));
+    std::set<const Module*> visited;
+    // TODO: Run drivers through the CallGraph too, once it supports them
+    if(!has_module() || locked() || reaches_driver(*this, visited))
+        return m_pimpl_->run(std::move(ps));
+
+    auto call_graph = std::make_shared<CallGraph>(*this);
+    auto rv         = call_graph->run(std::move(ps));
+    m_pimpl_->set_last_run(std::move(call_graph));
+    return rv;
 }
 
 bool Module::operator==(const Module& rhs) const {

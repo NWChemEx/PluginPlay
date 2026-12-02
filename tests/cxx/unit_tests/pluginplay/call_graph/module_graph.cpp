@@ -52,6 +52,7 @@ TEST_CASE("Source") {
         REQUIRE(Source::driver("/SCF").name() == "/SCF");
         REQUIRE(Source::user().kind() == Source::kind_type::user);
         REQUIRE(Source::user().name().empty());
+        REQUIRE(Source::call_graph().kind() == Source::kind_type::call_graph);
     }
 
     SECTION("Kinds are ordered by precedence") {
@@ -59,12 +60,14 @@ TEST_CASE("Source") {
         REQUIRE(kind::developer < kind::plugin);
         REQUIRE(kind::plugin < kind::driver);
         REQUIRE(kind::driver < kind::user);
+        REQUIRE(kind::user < kind::call_graph);
     }
 
     SECTION("to_string") {
         REQUIRE(Source::developer().to_string() == "developer");
         REQUIRE(Source::plugin("scf").to_string() == "plugin \"scf\"");
         REQUIRE(Source::user().to_string() == "user");
+        REQUIRE(Source::call_graph().to_string() == "call graph");
     }
 
     SECTION("Comparisons") {

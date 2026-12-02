@@ -110,6 +110,14 @@ inline void ModulePIMPL::change_submod(const type::key& key, module_ptr submod,
     graph_().change_submod(key, std::move(submod), std::move(source));
 }
 
+inline void ModulePIMPL::bind_materialized(const type::key& key,
+                                           module_ptr submod) {
+    assert_mod_();
+    auto& request = graph_().m_submods.at(key);
+    request.change(std::move(submod));
+    m_fingerprint_.reset();
+}
+
 inline const ModuleGraph& ModulePIMPL::graph() const {
     assert_mod_();
     return *m_graph_;
@@ -198,6 +206,7 @@ inline void ModulePIMPL::turn_on_memoization(Source source) {
 }
 
 inline std::string ModulePIMPL::profile_info() const {
+    if(m_last_run_) return m_last_run_->profile_info();
     std::stringstream ss;
     ss << m_timer_;
     std::string tab("  ");
@@ -583,8 +592,7 @@ inline ModulePIMPL::fingerprint_type ModulePIMPL::fingerprint_(
         is_final = is_final && child_is_final;
     }
 
-    if(!m_fingerprints_) m_fingerprints_ = std::make_shared<FingerprintTable>();
-    auto rv = m_fingerprints_->intern(std::move(key), inputs());
+    auto rv = fingerprint_table()->intern(std::move(key), inputs());
     if(is_final) m_fingerprint_ = rv;
     return rv;
 }

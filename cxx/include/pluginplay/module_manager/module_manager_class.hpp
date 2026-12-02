@@ -18,6 +18,7 @@
 #include <memory>
 #include <parallelzone/runtime/runtime_view.hpp>
 #include <pluginplay/cache/module_manager_cache.hpp>
+#include <pluginplay/call_graph/call_graph_class.hpp>
 #include <pluginplay/module/module_base.hpp>
 #include <pluginplay/module/module_class.hpp>
 #include <pluginplay/module_manager/module_map.hpp>
@@ -372,10 +373,33 @@ public:
      */
     void resolve_drivers(const qualified_key& key);
 
+    /** @brief Resolves the call graph of a module.
+     *
+     *  The CallGraph holds a copy of the settings of the module and of every
+     *  module below it. It is configured and run without changing the modules
+     *  of *this, which can still be changed, resolved, and run afterwards.
+     *
+     *  @param[in] key The key of the module to resolve.
+     *
+     *  @return The resolved call graph.
+     *
+     *  @throw std::out_of_range if @p key does not refer to a module. Strong
+     *                           throw guarantee.
+     *  @throw std::invalid_argument if @p key is key-only and more than one
+     *                               map has the key. Strong throw guarantee.
+     *  @throw std::runtime_error if the module can not be resolved, see
+     *                            CallGraph::CallGraph. Strong throw
+     *                            guarantee.
+     */
+    CallGraph resolve(const qualified_key& key) const;
+
     /** @brief Runs a given module
      *
      *  Resolves the requests of the drivers reachable from the module (see
      *  resolve_drivers), and then runs the module as the property type @p T.
+     *  Running the module runs a temporary CallGraph (see Module::run), so
+     *  the modules of *this are not locked, unless the call graph has a
+     *  driver.
      *
      *  @tparam T The property type to run the module as.
      *  @tparam Args The types of the inputs of @p T.

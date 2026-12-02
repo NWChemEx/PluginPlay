@@ -59,6 +59,9 @@ class TestSource(unittest.TestCase):
         self.assertEqual(pp.Source.plugin().name(), "")
         self.assertEqual(pp.Source.driver("/SCF").name(), "/SCF")
         self.assertEqual(pp.Source.user().kind(), pp.Source.kind_type.user)
+        self.assertEqual(
+            pp.Source.call_graph().kind(), pp.Source.kind_type.call_graph
+        )
 
     def test_str(self):
         self.assertEqual(str(pp.Source.plugin("scf")), 'plugin "scf"')

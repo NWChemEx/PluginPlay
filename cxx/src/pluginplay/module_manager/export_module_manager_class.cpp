@@ -101,6 +101,7 @@ void export_module_manager_class(py_module_reference m) {
                self.attr("resolve_drivers")(key);
                return self.attr("at")(key).attr("run_as")(pt, *args);
            })
+      .def("resolve", &ModuleManager::resolve)
       .def("resolve_drivers", &ModuleManager::resolve_drivers)
       .def("set_runtime",
            [](ModuleManager& mm, runtime_type rv) {

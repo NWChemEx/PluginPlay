@@ -577,11 +577,13 @@ one place differently, the user splits the node first:
 
 .. code-block:: c++
 
-   cg.split("/Guess/Fock builder");  // Guess gets its own Fock builder
+   cg.split("/Guess/Fock builder");            // Guess gets its own Fock builder
+   cg.split("/Guess/Fock builder/J builder");  // and its own J builder
    cg.change_input("/Guess/Fock builder/J builder/Threshold", 1.0e-6);
 
 ``split`` gives the place a copy of the node, with its settings and sources.
-The copy's children are still shared, until they are split too.
+The copy's children are still shared, until they are split too, so the
+``J builder`` is split as well.
 
 Configuring
 -----------

@@ -55,11 +55,13 @@ void export_module_graph(py_module_reference m) {
       .value("developer", kind_type::developer)
       .value("plugin", kind_type::plugin)
       .value("driver", kind_type::driver)
-      .value("user", kind_type::user);
+      .value("user", kind_type::user)
+      .value("call_graph", kind_type::call_graph);
     source.def_static("developer", &Source::developer)
       .def_static("plugin", &Source::plugin, py::arg("name") = "")
       .def_static("driver", &Source::driver, py::arg("path") = "")
       .def_static("user", &Source::user)
+      .def_static("call_graph", &Source::call_graph)
       .def("kind", &Source::kind)
       .def("name", &Source::name)
       .def("to_string", &Source::to_string)
