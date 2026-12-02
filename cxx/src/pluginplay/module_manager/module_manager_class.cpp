@@ -91,10 +91,6 @@ CallGraph ModuleManager::resolve(const qualified_key& key) const {
     return CallGraph(at(key));
 }
 
-void ModuleManager::resolve_drivers(const qualified_key& key) {
-    pimpl_->resolve_drivers(*pimpl_->at(key));
-}
-
 void ModuleManager::set_runtime(runtime_ptr runtime) noexcept {
     pimpl_->set_runtime(runtime);
 };

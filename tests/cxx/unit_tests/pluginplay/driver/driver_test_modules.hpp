@@ -239,8 +239,8 @@ inline DRIVER_CTOR(RebindDriver) {
 }
 DRIVER_RUNS_ROOT(RebindDriver)
 
-/** Sets "Leaf"'s "x" below the nested "Rebind driver". "Adder"'s "a" is then
- *  bound to the overlay of "Leaf", which does not set "a".
+/** Sets "Leaf"'s "x" below the nested "Rebind driver", which binds "Adder"'s
+ *  "a" to "Other leaf", so "Leaf" is not in the call graph.
  */
 DECLARE_DRIVER(OuterRebindDriver);
 inline DRIVER_CTOR(OuterRebindDriver) {
@@ -265,9 +265,30 @@ inline DRIVER_CTOR(SameModuleDriver) {
     satisfies_property_type<Value>();
     add_submodule<Value>("root").set_default("Wrapper");
     add_input<int>("x").set_default(1).set_target("Leaf", "x");
-    add_input<int>("y").set_default(2).set_target({"", "Leaf"}, "x");
+    add_input<int>("y").set_default(2).set_target({"drivers", "Leaf"}, "x");
 }
 DRIVER_RUNS_ROOT(SameModuleDriver)
+
+/// Sets "x" of a module from a plugin which is not loaded
+DECLARE_DRIVER(NotLoadedDriver);
+inline DRIVER_CTOR(NotLoadedDriver) {
+    satisfies_property_type<Value>();
+    add_submodule<Value>("root").set_default("Wrapper");
+    add_input<int>("x").set_default(3).set_target({"Not loaded", "Leaf"}, "x");
+}
+DRIVER_RUNS_ROOT(NotLoadedDriver)
+
+/// Binds "Wrapper"'s "inner" to "Leaf", which removes "Adder" from the call
+/// graph, so setting "Adder"'s "offset" has no effect
+DECLARE_DRIVER(CutOffDriver);
+inline DRIVER_CTOR(CutOffDriver) {
+    satisfies_property_type<Value>();
+    add_submodule<Value>("root").set_default("Wrapper");
+    add_input<int>("offset").set_default(5).set_target("Adder", "offset");
+    add_input<bool>("cut").set_default(true);
+    when("cut", true).set_submod("Wrapper", "inner", "Leaf");
+}
+DRIVER_RUNS_ROOT(CutOffDriver)
 
 /// Forwards its submodule "b" to "Adder"'s "b", only if "swap" is true
 DECLARE_DRIVER(BranchSubmodDriver);
@@ -324,19 +345,31 @@ DRIVER_RUNS_ROOT(PtrDriver)
 
 #undef DRIVER_RUNS_ROOT
 
+/** @brief The plugin "drivers", which provides the call graph above.
+ *
+ *  The call graph is set up by a plugin, so that the drivers' requests win
+ *  over its submodule bindings. The user's would win over the drivers'.
+ */
+struct DriverTestPlugin : pluginplay::Plugin {
+    DriverTestPlugin() {
+        set_name("drivers");
+        add_module<Leaf>("Leaf");
+        add_module<OtherLeaf>("Other leaf");
+        add_module<Adder>("Adder");
+        change_submod("Adder", "a", "Leaf");
+        change_submod("Adder", "b", "Other leaf");
+        add_module<Wrapper>("Wrapper");
+        change_submod("Wrapper", "inner", "Adder");
+    }
+};
+
 /// Makes the call graph above, plus the drivers
 inline pluginplay::ModuleManager make_mm() {
     Leaf::calls      = 0;
     OtherLeaf::calls = 0;
 
     pluginplay::ModuleManager mm(nullptr);
-    mm.add_module<Leaf>("Leaf");
-    mm.add_module<OtherLeaf>("Other leaf");
-    mm.add_module<Adder>("Adder");
-    mm.change_submod("Adder", "a", "Leaf");
-    mm.change_submod("Adder", "b", "Other leaf");
-    mm.add_module<Wrapper>("Wrapper");
-    mm.change_submod("Wrapper", "inner", "Adder");
+    mm.load_plugin<DriverTestPlugin>();
 
     mm.add_module<XDriver>("X driver");
     mm.add_module<RequiredXDriver>("Required X driver");
@@ -354,6 +387,8 @@ inline pluginplay::ModuleManager make_mm() {
     mm.add_module<OuterMemoDriver>("Outer memo driver");
     mm.add_module<SameModuleDriver>("Same module driver");
     mm.add_module<BranchSubmodDriver>("Branch submod driver");
+    mm.add_module<NotLoadedDriver>("Not loaded driver");
+    mm.add_module<CutOffDriver>("Cut-off driver");
     return mm;
 }
 

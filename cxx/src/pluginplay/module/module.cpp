@@ -17,28 +17,12 @@
 #include "detail_/module_pimpl.hpp"
 #include <algorithm>
 #include <pluginplay/call_graph/call_graph_class.hpp>
-#include <pluginplay/call_graph/call_graph_request.hpp>
 #include <pluginplay/module/module_class.hpp>
-#include <set>
 #include <utilities/printing/demangler.hpp>
 #include <utility>
 
 namespace pluginplay {
 using pimpl = detail_::ModulePIMPL;
-
-namespace {
-
-/// Is @p mod, or a module below it, a driver?
-bool reaches_driver(const Module& mod, std::set<const Module*>& visited) {
-    if(!visited.insert(&mod).second) return false;
-    if(mod.is_driver()) return true;
-    for(const auto& [key, request] : mod.submods())
-        if(request.has_module() && reaches_driver(request.value(), visited))
-            return true;
-    return false;
-}
-
-} // namespace
 
 //-----------------------Ctors and Dtor-----------------------------------------
 
@@ -97,26 +81,6 @@ void Module::lock() { m_pimpl_->lock(); }
 
 bool Module::is_driver() const { return m_pimpl_->is_driver(); }
 
-CallGraphRequest& Module::call_graph_request() {
-    const auto& rv = std::as_const(*this).call_graph_request();
-    assert_not_locked_();
-    return const_cast<CallGraphRequest&>(rv);
-}
-
-const CallGraphRequest& Module::call_graph_request() const {
-    if(!is_driver()) {
-        std::string msg = " is not a driver, so it has no call graph request";
-        throw std::runtime_error(
-          (has_name() ? "Module \"" + get_name() + "\"" : "Unnamed module") +
-          msg);
-    }
-    return m_pimpl_->user_request();
-}
-
-typename Module::inactive_list Module::inactive_settings() const {
-    return m_pimpl_->inactive_settings();
-}
-
 void Module::change_submod(type::key key, std::shared_ptr<Module> new_module) {
     change_submod_(std::move(key), std::move(new_module), Source::user());
 }
@@ -154,10 +118,7 @@ const std::set<std::string>& Module::python_property_types() const {
 }
 
 type::result_map Module::run(type::input_map ps) {
-    std::set<const Module*> visited;
-    // TODO: Run drivers through the CallGraph too, once it supports them
-    if(!has_module() || locked() || reaches_driver(*this, visited))
-        return m_pimpl_->run(std::move(ps));
+    if(!has_module() || locked()) return m_pimpl_->run(std::move(ps));
 
     auto call_graph = std::make_shared<CallGraph>(*this);
     auto rv         = call_graph->run(std::move(ps));

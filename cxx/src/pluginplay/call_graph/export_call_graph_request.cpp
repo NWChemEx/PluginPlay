@@ -119,16 +119,6 @@ void export_call_graph_request(py_module_reference m) {
 
     py_class_type<CallGraphRequest>(m, "CallGraphRequest")
       .def(py::init<>())
-      .def(
-        "set_input",
-        [](CallGraphRequest& self, qualified_key module_key, key_type input_key,
-           py::object value) -> WiringRequest& {
-            return self.set_input(std::move(module_key), std::move(input_key),
-                                  wrap(std::move(value)));
-        },
-        reference::reference_internal)
-      .def("set_submod", &CallGraphRequest::set_submod,
-           reference::reference_internal)
       // N.B. The elements are views of *this, which they keep alive, so
       // changing them changes *this
       .def("requests",

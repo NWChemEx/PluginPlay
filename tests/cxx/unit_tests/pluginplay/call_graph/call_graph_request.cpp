@@ -115,21 +115,6 @@ TEST_CASE("CallGraphRequest") {
     CallGraphRequest request;
     REQUIRE(request.empty());
 
-    SECTION("The user's API") {
-        request.set_input("A", "x", "a string");
-        request.set_submod({"plugin", "A"}, "s", "B").required();
-        REQUIRE_FALSE(request.empty());
-        REQUIRE(request.requests().size() == 2);
-        // C-strings are stored as std::string
-        REQUIRE(request.requests()[0].value() ==
-                any::make_any_field<std::string>("a string"));
-        REQUIRE(request.requests()[1].module_key() ==
-                QualifiedKey("plugin", "A"));
-        REQUIRE(request.requests()[1].is_required());
-        // The user's requests may set the same target twice
-        REQUIRE_NOTHROW(request.set_input("A", "x", 2));
-    }
-
     SECTION("Copies and comparisons") {
         TestDriver driver;
         const auto& dev = driver.call_graph_request();

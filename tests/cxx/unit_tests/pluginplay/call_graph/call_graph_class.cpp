@@ -15,7 +15,6 @@
  */
 
 #include "../catch.hpp"
-#include "../driver/driver_test_modules.hpp"
 #include "../test_common.hpp"
 #include <pluginplay/call_graph/call_graph_class.hpp>
 #include <pluginplay/module_manager/module_manager.hpp>
@@ -220,11 +219,6 @@ TEST_CASE("CallGraph") {
         mm.change_submod("Fock", "J builder", "Guess");
         REQUIRE_THROWS_AS(mm.resolve("SCF"), std::runtime_error);
         REQUIRE_THROWS_AS(mm.run_as<OneOut>("SCF"), std::runtime_error);
-    }
-
-    SECTION("Drivers are not supported yet") {
-        mm.add_module<testing::drivers::XDriver>("Driver");
-        REQUIRE_THROWS_AS(mm.resolve("Driver"), std::runtime_error);
     }
 
     SECTION("Addressing") {

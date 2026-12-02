@@ -31,7 +31,8 @@ namespace pluginplay {
  *  (with set_target on the objects add_input and add_submodule return),
  *  conditional chains (with when), and a memoization policy (with
  *  wire_memoization). These are recorded in the driver's CallGraphRequest,
- *  which the ModuleManager resolves when the driver is locked.
+ *  which is applied when a CallGraph holding the driver is resolved (see
+ *  CallGraph).
  *
  *  A module is a driver exactly when its implementation derives from
  *  DriverBase. See Module::is_driver.

@@ -71,6 +71,7 @@ void export_call_graph_class(py_module_reference m) {
         py::arg("address") = root)
       .def("split", [](CallGraph& self,
                        py::object address) { self.split(to_address(address)); })
+      .def("inactive_settings", &CallGraph::inactive_settings)
       .def("nodes", &CallGraph::nodes)
       .def("lock", &CallGraph::lock)
       .def("locked", &CallGraph::locked)

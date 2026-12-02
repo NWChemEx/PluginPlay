@@ -38,21 +38,29 @@ class CallGraphPIMPL;
  *  are shared, not copied. The modules resolved are not changed by anything
  *  done to the CallGraph.
  *
+ *  Resolving also applies the requests of the drivers in the call graph (see
+ *  DriverBase). A driver's requests apply only below it: when a driver runs,
+ *  the modules below it run with its requests, and the same modules elsewhere
+ *  run without them. Requests are recorded with the source Source::driver,
+ *  named by the path of the driver. When drivers are nested, the outermost
+ *  driver's request wins. The modules a driver may bind, *e.g.*, in a branch
+ *  that is not taken, are resolved too, so changing an input of a driver
+ *  switches its branches at once.
+ *
  *  The settings of a CallGraph are the inputs of its nodes that are not inputs
  *  of a property type the node's module satisfies. They are named by
- *  addresses (see Address). Settings changed through the CallGraph are
- *  recorded with the source Source::call_graph(), which wins over every other
- *  source. Submodule bindings can be read, but not changed: they are changed
- *  before resolving.
+ *  addresses (see Address). A setting is *linked* if a driver sets it wherever
+ *  its node runs, and *free* otherwise; settings lists the free ones, and an
+ *  address is matched against the free settings first. Settings changed
+ *  through the CallGraph are recorded with the source Source::call_graph(),
+ *  which wins over every other source, including drivers. Submodule bindings
+ *  can be read, but not changed: they are changed before resolving.
  *
- *  Running a CallGraph locks it. Locking makes one locked Module for each node
- *  (the node's *materialized* module), whose submodules are bound to the
- *  materialized modules of the node's children. Those modules are what runs,
- *  so modules run as they always have. A locked CallGraph can not be changed;
- *  unlocked_copy makes a copy that can.
- *
- *  @note Resolving a module whose call graph has a driver is not supported
- *        yet.
+ *  Running a CallGraph locks it. Locking locks one Module for each node and
+ *  enclosing drivers (the *materialized* modules), whose submodules are bound
+ *  to the materialized modules of the node's children. Those modules are what
+ *  runs, so modules run as they always have. A locked CallGraph can not be
+ *  changed; unlocked_copy makes a copy that can.
  */
 class CallGraph {
 public:
@@ -83,9 +91,18 @@ public:
      *
      *  @throw std::runtime_error if @p root has no implementation, is not
      *                            ready to run (other than the inputs of its
-     *                            property types), has a cycle in its call
-     *                            graph, or has a driver in its call graph.
+     *                            property types), or has a cycle in its call
+     *                            graph, or if a driver's required request has
+     *                            no effect, or a driver is not in a
+     *                            ModuleManager but names modules by key.
      *                            Strong throw guarantee.
+     *  @throw std::out_of_range if a driver's request names a module, or a
+     *                           field of a module, which does not exist.
+     *                           Strong throw guarantee.
+     *  @throw std::invalid_argument if a driver's request names an ambiguous
+     *                               key, sets a value of the wrong type, or
+     *                               sets a target another of its requests
+     *                               sets. Strong throw guarantee.
      *  @throw std::bad_alloc if there is a problem copying the settings.
      *                        Strong throw guarantee.
      */
@@ -174,11 +191,28 @@ public:
      */
     memoization_setting memoization(const address_type& address = {}) const;
 
+    /** @brief The settings which have no effect.
+     *
+     *  A driver's request has no effect if its target is not below the
+     *  driver, or if another setting overrides it, *e.g.*, the user's, or an
+     *  enclosing driver's. An input a driver forwards only in branches that
+     *  are not taken has no effect if the user changed it. Such settings are
+     *  also logged as warnings when *this is locked.
+     *
+     *  @return One message per setting with no effect.
+     *
+     *  @throw std::bad_alloc if there is a problem copying the messages.
+     *                        Strong throw guarantee.
+     */
+    name_list inactive_settings() const;
+
     /** @brief Sets the input at @p address to @p value.
      *
      *  The address is resolved when this function is called, so an address
      *  that matches no setting, or several, throws at once. The value is
-     *  recorded with the source Source::call_graph().
+     *  recorded with the source Source::call_graph(). The requests of the
+     *  drivers are applied again, so changing an input of a driver switches
+     *  its branches at once.
      *
      *  @tparam T The type of @p value. Must be convertible to the type of the
      *            input.
@@ -192,6 +226,8 @@ public:
      *  @throw std::invalid_argument if @p address matches several settings,
      *                               or @p value fails the input's checks.
      *                               Strong throw guarantee.
+     *  @throw ??? if applying the requests of the drivers throws, see
+     *             CallGraph(const Module&). Strong throw guarantee.
      */
     template<typename T>
     void change_input(const address_type& address, T&& value);
@@ -337,6 +373,9 @@ private:
     /// The module of the node holding the input at @p address, and its key
     std::pair<Module*, type::key> find_input_(const address_type& address);
 
+    /// Applies the drivers' requests again, restoring @p changed on failure
+    void replan_(Module& changed, const Module& saved);
+
     /// The state of *this
     pimpl_pointer m_pimpl_;
 };
@@ -348,7 +387,9 @@ private:
 template<typename T>
 void CallGraph::change_input(const address_type& address, T&& value) {
     auto [mod, key] = find_input_(address);
+    Module saved(*mod);
     mod->change_input_(key, std::forward<T>(value), Source::call_graph());
+    replan_(*mod, saved);
 }
 
 } // namespace pluginplay

@@ -34,7 +34,8 @@ class CallGraphRequest;
  *  started with otherwise(input_key, value), and a final branch, which applies
  *  if no condition holds, with otherwise().
  *
- *  When the driver is locked, the conditions are tested in the order the
+ *  When the CallGraph holding the driver is resolved, and whenever one of its
+ *  settings changes, the conditions are tested in the order the
  *  branches were declared, and only the requests of the first branch whose
  *  condition holds are applied. A condition holds if the driver's input
  *  `input_key` equals `value`.

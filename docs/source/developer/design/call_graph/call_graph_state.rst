@@ -332,8 +332,9 @@ and ran modules as nodes. Its nodes did not hold settings, and running needed a
 Further Considerations
 **********************
 
-- **Implementation.** None of this is implemented. The code still copies the
-  settings into ``ModulePIMPL`` and resolves drivers into overlay modules.
+- **Implementation.** This is implemented by ``ModuleGraph`` and
+  ``CallGraph`` (see :ref:`call_graph_class_design`). Overlay modules were
+  removed.
 - **Copies in the fingerprint table.** The ``FingerprintTable`` copies the
   inputs of each description it stores. Since the values of a ``CallGraph`` are
   shared and immutable, it could share them instead.

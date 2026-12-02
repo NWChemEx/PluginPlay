@@ -110,16 +110,26 @@ class ChainDriver(pp.DriverBase):
         return run_root(self, submods)
 
 
+class DriverTestPlugin(pp.Plugin):
+    """Provides the call graph above. A plugin's bindings lose to the
+    drivers', while the user's would win over them."""
+
+    def __init__(self):
+        pp.Plugin.__init__(self)
+        self.set_name("drivers")
+        self.add_module("Leaf", Leaf())
+        self.add_module("Other leaf", Leaf())
+        self.add_module("Adder", Adder())
+        self.change_submod("Adder", "a", "Leaf")
+        self.change_submod("Adder", "b", "Other leaf")
+        self.add_module("Wrapper", Wrapper())
+        self.change_submod("Wrapper", "inner", "Adder")
+
+
 class TestDriverBase(unittest.TestCase):
     def setUp(self):
         self.mm = pp.ModuleManager()
-        self.mm.add_module("Leaf", Leaf())
-        self.mm.add_module("Other leaf", Leaf())
-        self.mm.add_module("Adder", Adder())
-        self.mm.change_submod("Adder", "a", "Leaf")
-        self.mm.change_submod("Adder", "b", "Other leaf")
-        self.mm.add_module("Wrapper", Wrapper())
-        self.mm.change_submod("Wrapper", "inner", "Adder")
+        self.mm.load_plugin(DriverTestPlugin())
         self.mm.add_module("X driver", XDriver())
         self.mm.add_module("Chain driver", ChainDriver())
         self.pt = test_pp.OneOut()
@@ -157,17 +167,11 @@ class TestDriverBase(unittest.TestCase):
     def test_module_api(self):
         self.assertTrue(self.mm.at("X driver").is_driver())
         self.assertFalse(self.mm.at("Wrapper").is_driver())
-        self.assertEqual(self.mm.at("X driver").inactive_settings(), [])
-        self.assertTrue(self.mm.at("X driver").call_graph_request().empty())
-        self.assertRaises(
-            RuntimeError, self.mm.at("Wrapper").call_graph_request
-        )
+        self.assertEqual(self.mm.resolve("X driver").inactive_settings(), [])
 
-    def test_must_run_through_module_manager(self):
-        driver = self.mm.at("X driver")
-        self.assertRaises(RuntimeError, driver.run_as, self.pt)
+    def test_running(self):
         self.assertEqual(self.run_as("X driver"), 2)
-        self.assertEqual(driver.run_as(self.pt), 2)
+        self.assertEqual(self.mm.at("X driver").run_as(self.pt), 2)
 
     def test_forwarding(self):
         self.mm.change_input("X driver", "x", 5)
@@ -175,24 +179,26 @@ class TestDriverBase(unittest.TestCase):
         # The ModuleManager's modules are not changed
         self.assertEqual(self.mm.at("Leaf").inputs()["x"].value(), 1)
         self.assertEqual(self.run_as("Wrapper"), 2)
-        self.assertTrue(self.mm.at("Leaf").locked())
+        self.assertFalse(self.mm.at("Leaf").locked())
+        x = self.mm.resolve("X driver").input("a/x")
+        self.assertEqual(x.source(), pp.Source.driver("/"))
 
-    def test_user_requests(self):
+    def test_call_graph_settings(self):
         self.mm.change_input("X driver", "x", 5)
-        request = self.mm.at("X driver").call_graph_request()
-        request.set_input("Leaf", "x", 20)
-        request.set_input("Adder", "offset", 3).required()
-        self.assertTrue(request.requests()[1].is_required())
-        self.assertEqual(self.run_as("X driver"), 24)
-        self.assertRaises(
-            RuntimeError, self.mm.at("X driver").call_graph_request
-        )
+        cg = self.mm.resolve("X driver")
+        self.assertEqual(cg.settings(), ["/x", "offset", "b/x"])
+        # The user's values win over the driver's
+        cg.change_input("a/x", 20)
+        cg.change_input("offset", 3)
+        self.assertEqual(cg.run_as(self.pt), 24)
+        self.assertEqual(len(cg.inactive_settings()), 1)
 
     def test_inactive_settings(self):
         self.mm.change_submod("X driver", "root", "Other leaf")
-        self.assertEqual(self.run_as("X driver"), 1)
+        cg = self.mm.resolve("X driver")
+        self.assertEqual(cg.run_as(self.pt), 1)
         self.assertEqual(
-            self.mm.at("X driver").inactive_settings(),
+            cg.inactive_settings(),
             [
                 '"X driver": forwarding input "x" to "Leaf"\'s input "x" '
                 'has no effect because "Leaf" is not in the call graph'
@@ -215,7 +221,7 @@ class TestDriverBase(unittest.TestCase):
         self.mm.change_input("Plain", "offset", 10)
         self.assertEqual(self.run_as("Plain"), 2)
         self.assertEqual(
-            self.mm.at("Plain").inactive_settings(),
+            self.mm.resolve("Plain").inactive_settings(),
             [
                 '"Plain": "offset" has no effect because no branch that '
                 "forwards it was taken"
@@ -250,16 +256,6 @@ class TestDriverBase(unittest.TestCase):
         self.assertEqual(x.value(), 1)
         self.assertFalse(submod.has_module())
 
-    def test_held_request_is_locked_with_the_driver(self):
-        request = self.mm.at("X driver").call_graph_request()
-        held = request.set_input("Leaf", "x", 20)
-        self.assertEqual(self.run_as("X driver"), 21)
-        self.assertRaises(
-            RuntimeError, request.set_input, "Adder", "offset", 3
-        )
-        self.assertRaises(RuntimeError, held.required)
-        self.assertEqual(len(request.requests()), 1)
-
     def test_cxx_driver_with_python_inputs(self):
         test_pp.add_flag_driver(self.mm, "Flag driver")
         self.assertEqual(self.run_as("Flag driver"), 2)
@@ -269,10 +265,10 @@ class TestDriverBase(unittest.TestCase):
         self.mm.change_input("Flagged", "flag", True)
         self.mm.change_input("Flagged", "x", 5)
         self.assertEqual(self.run_as("Flagged"), 16)
-        self.assertEqual(self.mm.at("Flagged").inactive_settings(), [])
+        self.assertEqual(self.mm.resolve("Flagged").inactive_settings(), [])
 
         # An input set from Python to its C++ default is not a change
         self.mm.copy_module("Flag driver", "Default x")
         self.mm.change_input("Default x", "x", 1)
         self.assertEqual(self.run_as("Default x"), 2)
-        self.assertEqual(self.mm.at("Default x").inactive_settings(), [])
+        self.assertEqual(self.mm.resolve("Default x").inactive_settings(), [])

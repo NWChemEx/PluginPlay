@@ -37,8 +37,9 @@ namespace pluginplay::detail_ {
  *  or to the developer's default, rather than copying it. The records are
  *  immutable, and are only released after m_inputs stops referring to them.
  *
- *  The maps are public so that ModulePIMPL can read them, and so that overlay
- *  modules, whose values are not from records, can set them directly.
+ *  The maps are public so that ModulePIMPL can read them, and so that the
+ *  modules materialized for a CallGraph can bind their submodules to other
+ *  materialized modules directly.
  */
 class ModuleGraphPIMPL {
 public:

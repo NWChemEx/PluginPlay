@@ -25,9 +25,10 @@ module" is simply a module whose ``run_`` mostly calls submodules.
 .. note::
 
    This page describes drivers in terms of the ``ModuleGraph`` and
-   ``CallGraph`` classes of :ref:`call_graph_class_design`. That design is not
-   implemented yet. The current implementation resolves drivers into overlay
-   modules, which is described under `Overlay Modules`_.
+   ``CallGraph`` classes of :ref:`call_graph_class_design`, which are
+   implemented, except that a condition can only test the driver's own inputs
+   so far. The previous implementation resolved drivers into overlay modules,
+   which is described under `Overlay Modules`_.
 
 *****************
 What is a Driver?
@@ -408,8 +409,8 @@ Overlay Modules
 The previous version of this design resolved a driver's requests when the
 driver was locked, into *overlay modules*: ``Module`` objects that pointed to
 the ``ModuleManager``'s modules and stored only what the driver changed. The
-driver owned its overlays. That design is what is implemented today, and
-:ref:`call_graph_state_design` compares it with the ``CallGraph``. It was
+driver owned its overlays. That design was implemented before the
+``CallGraph``, and :ref:`call_graph_state_design` compares the two. It was
 replaced because:
 
 - the user configured a driver through its inputs and submodules, so every
