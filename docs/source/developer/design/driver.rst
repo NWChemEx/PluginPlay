@@ -26,8 +26,8 @@ module" is simply a module whose ``run_`` mostly calls submodules.
 
    This page describes drivers in terms of the ``ModuleGraph`` and
    ``CallGraph`` classes of :ref:`call_graph_class_design`, which are
-   implemented, except that a condition can only test the driver's own inputs
-   so far. The previous implementation resolved drivers into overlay modules,
+   implemented. The previous implementation resolved drivers into overlay
+   modules,
    which is described under `Overlay Modules`_.
 
 *****************
@@ -775,12 +775,14 @@ The rules are:
   property type, of the driver or of any module below it, for the same reason
   as wired inputs. This also keeps a driver's branch fixed while the
   ``CallGraph`` runs.
-- **Missing settings.** If the address leads to a module that is not in the
-  driver's region, *e.g.*, because the user bound a different module to the
-  submodule it starts with, the condition does not hold, and this is reported
-  as an inactive setting. A key that does not exist on a module that is in
-  the region, *e.g.*, a misspelled input key, is an error, as for wiring
-  requests (see `Missing Targets`_).
+- **Missing settings.** If the address can not be followed, *e.g.*, because
+  the user bound a module without the input to the submodule it starts with,
+  the condition does not hold, and this is reported as an inactive setting.
+  The keys after the first name settings of whatever modules are bound, so a
+  misspelled key can not be told from a module without the setting, and is
+  reported the same way rather than being an error. The first key names an
+  input or submodule of the driver itself, so it is checked when the driver
+  is constructed, and a misspelled first key is an error.
 
 Letting a condition also see the changes of nested drivers was considered.
 It would let an enclosing driver react to a choice a nested driver made, but

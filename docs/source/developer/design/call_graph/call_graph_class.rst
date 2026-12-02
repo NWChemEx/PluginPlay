@@ -25,8 +25,7 @@ where a user configures and runs a calculation.
 
 .. note::
 
-   This design is implemented, except that a condition of a driver can only
-   test the driver's own inputs so far (see :ref:`driver_design`).
+   This design is implemented.
 
 ****************************************
 What are the ModuleGraph and CallGraph?
@@ -749,9 +748,6 @@ that branch.
 Further Considerations
 **********************
 
-- **Implementation.** A condition of a driver can only test the driver's own
-  inputs so far. The plan is to let it test any setting of the ``CallGraph``
-  next.
 - **Recording a CallGraph.** A ``CallGraph`` holds every setting of a
   calculation with its source, so it is a natural record of provenance to save
   with the results.

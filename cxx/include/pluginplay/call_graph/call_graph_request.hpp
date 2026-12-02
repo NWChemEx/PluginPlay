@@ -160,8 +160,8 @@ private:
                                   key_type target_callback_key,
                                   key_type callback_key);
 
-    /// Starts a chain whose first branch applies if @p input_key == @p value
-    ConditionalWiring& when(key_type input_key, type::any value);
+    /// Starts a chain whose first branch applies if @p setting == @p value
+    ConditionalWiring& when(Address setting, type::any value);
 
     /// Requests whether the modules below the driver memoize
     void wire_memoization(bool on, std::vector<qualified_key> except = {});
@@ -177,6 +177,9 @@ private:
 
     /// Throws if the driver has no submodule @p key
     void assert_driver_submod_(const key_type& key) const;
+
+    /// Throws if @p setting can not be the address of a condition
+    void assert_condition_(const Address& setting) const;
 
     /// Records that @p owner sets the target of @p request, or throws
     void claim_(const WiringRequest& request, std::size_t owner);

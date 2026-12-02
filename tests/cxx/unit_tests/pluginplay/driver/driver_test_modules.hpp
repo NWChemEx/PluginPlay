@@ -343,6 +343,84 @@ inline DRIVER_CTOR(PtrDriver) {
 }
 DRIVER_RUNS_ROOT(PtrDriver)
 
+/** Tests the "mode" of the nested "Chain driver", which it does not declare
+ *  itself. Sets "Leaf"'s "x" to 50 if the mode is "double", and to 20
+ *  otherwise.
+ */
+DECLARE_DRIVER(ModeTestDriver);
+inline DRIVER_CTOR(ModeTestDriver) {
+    satisfies_property_type<Value>();
+    add_submodule<Value>("root").set_default("Chain driver");
+    when({"root", "mode"}, std::string("double"))
+      .set_input("Leaf", "x", 50)
+      .otherwise()
+      .set_input("Leaf", "x", 20);
+}
+DRIVER_RUNS_ROOT(ModeTestDriver)
+
+/// Sets the "mode" of "Chain driver", which the nested "Mode test driver"
+/// tests
+DECLARE_DRIVER(OuterModeDriver);
+inline DRIVER_CTOR(OuterModeDriver) {
+    satisfies_property_type<Value>();
+    add_submodule<Value>("root").set_default("Mode test driver");
+    add_input<std::string>("mode")
+      .set_default(std::string("double"))
+      .set_target("Chain driver", "mode");
+}
+DRIVER_RUNS_ROOT(OuterModeDriver)
+
+/// Returns its input "x", which is passed on each call
+DECLARE_MODULE(PTLeaf);
+inline MODULE_CTOR(PTLeaf) { satisfies_property_type<ValueOfX>(); }
+inline MODULE_RUN(PTLeaf) {
+    auto rv = results();
+    return ValueOfX::wrap_results(rv, inputs.at("x").value<int>());
+}
+
+/** @brief The settings the drivers ConditionDriver<N> test.
+ *
+ *  Each address starts at a ConditionDriver, whose submodule "root" defaults
+ *  to "Chain driver", and "pt" to "PT leaf".
+ */
+inline pluginplay::Address condition_setting(int n) {
+    switch(n) {
+        // "Adder"'s "offset", which the nested "Chain driver" sets
+        case 0: return {"root", "root", "inner", "offset"};
+        // "Adder"'s submodule "b", which the nested "Chain driver" binds, is
+        // on the way
+        case 1: return {"root", "root", "inner", "b", "x"};
+        // "Leaf"'s "x", which the driver itself sets
+        case 2: return {"root", "root", "inner", "a", "x"};
+        // An input of a property type
+        case 3: return {"pt", "x"};
+        // An input "Wrapper" does not have
+        case 4: return {"root", "root", "Not an input"};
+        // A submodule "Wrapper" does not have
+        default: return {"root", "root", "Not a submodule", "x"};
+    }
+}
+
+/** A driver whose chain tests condition_setting(N), and sets "Other leaf"'s
+ *  "x" to 5 if it is 0. Also sets "Leaf"'s "x" to its input "x".
+ */
+template<int N>
+struct ConditionDriver : pluginplay::DriverBase {
+    ConditionDriver() : pluginplay::DriverBase(this) {
+        satisfies_property_type<Value>();
+        add_submodule<Value>("root").set_default("Chain driver");
+        add_submodule<ValueOfX>("pt").set_default("PT leaf");
+        add_input<int>("x").set_default(1).set_target("Leaf", "x");
+        when(condition_setting(N), 0).set_input("Other leaf", "x", 5);
+    }
+    pluginplay::type::result_map run_(
+      pluginplay::type::input_map,
+      pluginplay::type::submodule_map submods) const override {
+        auto rv = results();
+        return Value::wrap_results(rv, submods.at("root").run_as<Value>());
+    }
+};
+
 #undef DRIVER_RUNS_ROOT
 
 /** @brief The plugin "drivers", which provides the call graph above.
@@ -389,6 +467,15 @@ inline pluginplay::ModuleManager make_mm() {
     mm.add_module<BranchSubmodDriver>("Branch submod driver");
     mm.add_module<NotLoadedDriver>("Not loaded driver");
     mm.add_module<CutOffDriver>("Cut-off driver");
+    mm.add_module<ModeTestDriver>("Mode test driver");
+    mm.add_module<OuterModeDriver>("Outer mode driver");
+    mm.add_module<PTLeaf>("PT leaf");
+    mm.add_module<ConditionDriver<0>>("Condition driver 0");
+    mm.add_module<ConditionDriver<1>>("Condition driver 1");
+    mm.add_module<ConditionDriver<2>>("Condition driver 2");
+    mm.add_module<ConditionDriver<3>>("Condition driver 3");
+    mm.add_module<ConditionDriver<4>>("Condition driver 4");
+    mm.add_module<ConditionDriver<5>>("Condition driver 5");
     return mm;
 }
 

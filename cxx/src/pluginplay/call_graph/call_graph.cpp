@@ -35,10 +35,16 @@ using utilities::strings::tolower_string;
 /// Quotes @p str for messages
 std::string quote(const std::string& str) { return "\"" + str + "\""; }
 
-/// How a module is described in error messages
+/// How a module is described at the start of error messages
 std::string describe(const Module& mod) {
     return mod.has_name() ? "Module " + quote(mod.get_name()) :
                             "An unnamed module";
+}
+
+/// How a module is described in the middle of messages
+std::string named(const Module& mod) {
+    return mod.has_name() ? "module " + quote(mod.get_name()) :
+                            "an unnamed module";
 }
 
 /// The module @p key names in @p mm, or null if there is none
@@ -68,6 +74,10 @@ std::shared_ptr<Module> lookup(const ModuleManagerPIMPL* mm,
  *  which value wins: the user's over the drivers', and the outermost driver's
  *  over the others, since requests are recorded innermost first. Locking locks
  *  the modules of the plan.
+ *
+ *  A driver's requests are made when the walk reaches it, so the drivers
+ *  enclosing it have made theirs, and its conditions see the settings they
+ *  leave, as the driver does when it runs.
  */
 class CallGraphPIMPL {
 public:
@@ -175,6 +185,11 @@ public:
         /// The place bound to each submodule
         utilities::CaseInsensitiveMap<std::size_t> children;
     };
+
+    /// The settings a condition must not test: the module, whether an input
+    /// is set, and the lowercase key, mapped to the reason, see setters_
+    using setter_map =
+      std::map<std::tuple<const Module*, bool, std::string>, std::string>;
 
     /// What runs, see the class documentation
     struct Plan {
@@ -513,47 +528,28 @@ private:
         ++plan.n_places[index];
         for(const auto& key : driven) ++plan.n_driven[{index, key}];
 
-        // Submodules: the user's binding, else the outermost driver's, else
-        // the plugin's or developer's, else, for a driver, the default
+        // Submodules, see child_
         utilities::CaseInsensitiveMap<index_type> bound;
         for(const auto& [key, request] : node.module->submods()) {
-            std::vector<std::pair<std::size_t, std::size_t>> effects;
-            for(auto f : context) {
-                auto& frame = plan.frames[f];
-                for(std::size_t i = 0; i < frame.effects.size(); ++i) {
-                    auto& e = frame.effects[i];
-                    if(e.target != node.original || e.is_input) continue;
-                    if(!case_insensitive_equal(e.key, key)) continue;
-                    e.applied = true;
-                    effects.emplace_back(f, i);
-                }
-            }
-            const auto own = mod->module_graph().submod(key);
-            const bool user =
-              own.has_value() && own.source().kind() >= Source::kind_type::user;
+            const auto effects = submod_effects_(plan, index, context, key);
+            const bool user    = user_bound_(index, key);
             for(std::size_t j = 0; j < effects.size(); ++j) {
+                auto& frame = plan.frames[effects[j].first];
+                auto& e     = frame.effects[effects[j].second];
+                e.applied   = true;
                 if(!user && j == 0) continue;
-                const auto& frame = plan.frames[effects[j].first];
-                overridden_(plan, frame, frame.effects[effects[j].second],
+                overridden_(plan, frame, e,
                             user ? Source::kind_type::user :
                                    Source::kind_type::driver);
             }
-
-            if(user)
-                bound.emplace(key, node.children.at(key));
-            else if(!effects.empty())
-                bound.emplace(key, plan.frames[effects.front().first]
-                                     .effects[effects.front().second]
-                                     .child);
-            else if(node.children.count(key))
-                bound.emplace(key, node.children.at(key));
-            else if(node.defaults.count(key))
-                bound.emplace(key, node.defaults.at(key));
+            if(auto child = child_(plan, index, context, key))
+                bound.emplace(key, *child);
         }
 
         auto child_context = context;
         if(pimpl.is_driver())
-            child_context.push_back(frame_(plan, index, *mod, bound, path));
+            child_context.push_back(
+              frame_(plan, index, context, *mod, bound, path));
 
         utilities::CaseInsensitiveMap<std::size_t> children;
         for(const auto& [key, child] : bound) {
@@ -577,8 +573,10 @@ private:
         return plan.places.size() - 1;
     }
 
-    /// Records the requests of the driver @p mod, at node @p index
-    std::size_t frame_(Plan& plan, index_type index, const Module& mod,
+    /// Records the requests of the driver @p mod, at node @p index below the
+    /// drivers @p context
+    std::size_t frame_(Plan& plan, index_type index,
+                       const context_type& context, const Module& mod,
                        const utilities::CaseInsensitiveMap<index_type>& bound,
                        const path_type& path) const {
         Frame frame{index,
@@ -592,16 +590,44 @@ private:
         const auto* mm      = mod.m_pimpl_->module_manager();
         check_property_type_inputs_(frame, mod);
 
+        // Every condition is followed, so the errors do not depend on which
+        // branches are taken
+        const auto& chains = request.conditional_wiring();
+        const auto setters = chains.empty() ? setter_map{} : setters_(index);
+        std::vector<std::vector<std::pair<const ModuleInput*, std::string>>>
+          tested(chains.size());
+        for(std::size_t i = 0; i < chains.size(); ++i)
+            for(const auto& branch : chains[i].branches()) {
+                std::string why;
+                const ModuleInput* input = nullptr;
+                if(branch.has_condition())
+                    input = follow_(plan, frame, index, context, branch,
+                                    setters, why);
+                tested[i].emplace_back(input, std::move(why));
+            }
+
         // The first branch of each chain whose condition holds
         std::vector<std::pair<const ConditionalWiring::Branch*, std::size_t>>
           taken;
-        const auto& chains = request.conditional_wiring();
-        for(std::size_t i = 0; i < chains.size(); ++i)
-            for(const auto& branch : chains[i].branches())
-                if(holds_(mod, branch)) {
-                    taken.emplace_back(&branch, request.requests().size() + i);
-                    break;
+        for(std::size_t i = 0; i < chains.size(); ++i) {
+            const auto& branches = chains[i].branches();
+            for(std::size_t j = 0; j < branches.size(); ++j) {
+                const auto& branch       = branches[j];
+                const auto& [input, why] = tested[i][j];
+                if(branch.has_condition() && input == nullptr) {
+                    add_inactive_(plan, frame.name + ": the condition " +
+                                          branch.condition_string() +
+                                          " does not hold because " + why);
+                    continue;
                 }
+                if(branch.has_condition() &&
+                   !(input->has_value() &&
+                     input->value<type::any>() == branch.value()))
+                    continue;
+                taken.emplace_back(&branch, request.requests().size() + i);
+                break;
+            }
+        }
 
         // The requests, with the set_target or chain which made them
         std::vector<std::pair<const WiringRequest*, std::size_t>> items;
@@ -790,7 +816,7 @@ private:
     // -- Helpers for planning
     // -------------------------------------------------------------------------
 
-    /// Throws if the driver forwards, or tests, an input of a property type
+    /// Throws if the driver forwards an input of a property type
     static void check_property_type_inputs_(const Frame& frame,
                                             const Module& mod) {
         // N.B. DriverBase checks this as the requests are made, but a driver
@@ -810,22 +836,223 @@ private:
         const auto& request = mod.m_pimpl_->developer_request();
         for(const auto& wiring : request.requests()) check_request(wiring);
         for(const auto& chain : request.conditional_wiring())
-            for(const auto& branch : chain.branches()) {
-                if(branch.has_condition())
-                    check(branch.input_key(),
-                          "testing whether " + branch.condition_string());
+            for(const auto& branch : chain.branches())
                 for(const auto& wiring : branch.requests())
                     check_request(wiring);
-            }
     }
 
-    /// Does the condition of @p branch hold for the driver @p mod?
-    static bool holds_(const Module& mod,
-                       const ConditionalWiring::Branch& branch) {
-        if(!branch.has_condition()) return true;
-        const auto& input = mod.inputs().at(branch.input_key());
-        if(!input.has_value()) return false;
-        return input.value<type::any>() == branch.value();
+    /** @brief The input the condition of @p branch tests.
+     *
+     *  The address is followed from the driver at node @p index, through the
+     *  submodules as the drivers @p context bind them, see child_, and the
+     *  input has the value those drivers leave, see input_.
+     *
+     *  @return The input, or null if the address can not be followed, in
+     *          which case @p why says why.
+     *
+     *  @throw std::invalid_argument if the input is an input of a property
+     *                               type, or if the driver, or a driver below
+     *                               it, sets the input or a submodule on the
+     *                               way (see setters_).
+     */
+    const ModuleInput* follow_(const Plan& plan, const Frame& frame,
+                               index_type index, const context_type& context,
+                               const ConditionalWiring::Branch& branch,
+                               const setter_map& setters,
+                               std::string& why) const {
+        const auto what  = "testing whether " + branch.condition_string();
+        const auto check = [&](index_type node, bool is_input,
+                               const key_type& key) {
+            auto itr = setters.find(
+              {m_nodes[node].original, is_input, tolower_string(key)});
+            if(itr != setters.end())
+                throw std::invalid_argument(fail_(frame, what, itr->second));
+        };
+
+        const auto& keys = branch.setting().keys();
+        auto current     = index;
+        for(std::size_t i = 0; i + 1 < keys.size(); ++i) {
+            const auto& mod = *m_nodes[current].module;
+            if(!mod.submods().count(keys[i])) {
+                why = named(mod) + " has no submodule " + quote(keys[i]);
+                return nullptr;
+            }
+            check(current, false, keys[i]);
+            auto child = child_(plan, current, context, keys[i]);
+            if(!child) {
+                why = "submodule " + quote(keys[i]) + " of " + named(mod) +
+                      " is not set";
+                return nullptr;
+            }
+            current = *child;
+        }
+
+        const auto& mod = *m_nodes[current].module;
+        const auto& key = keys.back();
+        if(!mod.inputs().count(key)) {
+            why = named(mod) + " has no input " + quote(key);
+            return nullptr;
+        }
+        if(mod.m_pimpl_->property_type_inputs().count(key))
+            throw std::invalid_argument(fail_(
+              frame, what,
+              quote(key) + " is an input of a property type, so it is passed "
+                           "on each call, after the requests are resolved"));
+        check(current, true, key);
+        return &input_(plan, current, context, key);
+    }
+
+    /** @brief The settings which the driver at node @p index, or a driver
+     *         below it, sets in any branch.
+     *
+     *  A condition must not test these, since it would not see the value the
+     *  module runs with. The drivers below are found through the bindings of
+     *  the nodes, the defaults of the drivers' submodules, and the modules the
+     *  drivers bind in any branch, so the result does not depend on the
+     *  settings.
+     */
+    setter_map setters_(index_type index) const {
+        setter_map rv;
+        std::vector<index_type> order{index};
+        std::set<index_type> seen{index};
+        // The keys leading from the driver to a node, if it is reached that way
+        std::map<index_type, path_type> path_to{{index, {}}};
+        const auto visit = [&](index_type from, index_type to,
+                               const key_type* key) {
+            if(!seen.insert(to).second) return;
+            order.push_back(to);
+            auto itr = path_to.find(from);
+            if(key == nullptr || itr == path_to.end()) return;
+            auto keys = itr->second;
+            keys.push_back(*key);
+            path_to.emplace(to, std::move(keys));
+        };
+
+        using kind = WiringRequest::kind_type;
+        for(std::size_t n = 0; n < order.size(); ++n) {
+            const auto current = order[n];
+            const auto& node   = m_nodes[current];
+            for(const auto& [key, child] : node.children)
+                visit(current, child, &key);
+            for(const auto& [key, child] : node.defaults)
+                visit(current, child, &key);
+            if(!node.module->is_driver()) continue;
+
+            const auto& mod   = *node.module;
+            const auto* mm    = mod.m_pimpl_->module_manager();
+            const auto who    = current == index ? std::string("the driver") :
+                                mod.has_name()   ? quote(mod.get_name()) :
+                                                   std::string("a driver");
+            const auto record = [&](const WiringRequest& wiring) {
+                if(wiring.kind() == kind::set_submod)
+                    if(auto submod = lookup(mm, wiring.submod_key()))
+                        if(auto itr = m_index_of.find(submod.get());
+                           itr != m_index_of.end())
+                            visit(current, itr->second, nullptr);
+                auto target = lookup(mm, wiring.module_key());
+                if(!target) return;
+                const auto& key = wiring.target_key();
+                auto why =
+                  who +
+                  (wiring.sets_input() ? " sets input " : " binds submodule ") +
+                  quote(key) + " of " + named(*target);
+                if(wiring.kind() == kind::forward_input)
+                    why += " to its input " + quote(wiring.source_key());
+                else if(wiring.kind() == kind::forward_submod)
+                    why += " to its submodule " + quote(wiring.source_key());
+                why += " after the condition is tested";
+                auto itr = path_to.find(current);
+                if(wiring.kind() == kind::forward_input &&
+                   itr != path_to.end()) {
+                    auto keys = itr->second;
+                    keys.push_back(wiring.source_key());
+                    why += ", so test " + quote(Address(keys).to_string()) +
+                           " instead";
+                }
+                rv.emplace(std::make_tuple(target.get(), wiring.sets_input(),
+                                           tolower_string(key)),
+                           std::move(why));
+            };
+            const auto& request = mod.m_pimpl_->developer_request();
+            for(const auto& wiring : request.requests()) record(wiring);
+            for(const auto& chain : request.conditional_wiring())
+                for(const auto& branch : chain.branches())
+                    for(const auto& wiring : branch.requests()) record(wiring);
+        }
+        return rv;
+    }
+
+    /// The requests of the drivers @p context for submodule @p key of node
+    /// @p index, outermost driver first, as (frame, effect) indices
+    std::vector<std::pair<std::size_t, std::size_t>> submod_effects_(
+      const Plan& plan, index_type index, const context_type& context,
+      const key_type& key) const {
+        std::vector<std::pair<std::size_t, std::size_t>> rv;
+        const auto* original = m_nodes[index].original;
+        for(auto f : context) {
+            const auto& effects = plan.frames[f].effects;
+            for(std::size_t i = 0; i < effects.size(); ++i) {
+                const auto& e = effects[i];
+                if(e.target != original || e.is_input) continue;
+                if(case_insensitive_equal(e.key, key)) rv.emplace_back(f, i);
+            }
+        }
+        return rv;
+    }
+
+    /// Did the user bind submodule @p key of node @p index?
+    bool user_bound_(index_type index, const key_type& key) const {
+        const auto own = m_nodes[index].module->module_graph().submod(key);
+        return own.has_value() &&
+               own.source().kind() >= Source::kind_type::user;
+    }
+
+    /** @brief The node bound to submodule @p key of node @p index below the
+     *         drivers @p context.
+     *
+     *  The user's binding, else the outermost driver's, else the plugin's or
+     *  developer's, else, for a driver, the default of the submodule.
+     *
+     *  @return The node, or nothing if the submodule is not bound.
+     */
+    std::optional<index_type> child_(const Plan& plan, index_type index,
+                                     const context_type& context,
+                                     const key_type& key) const {
+        const auto& node = m_nodes[index];
+        if(!user_bound_(index, key)) {
+            auto effects = submod_effects_(plan, index, context, key);
+            if(!effects.empty())
+                return plan.frames[effects.front().first]
+                  .effects[effects.front().second]
+                  .child;
+        }
+        if(auto itr = node.children.find(key); itr != node.children.end())
+            return itr->second;
+        if(auto itr = node.defaults.find(key); itr != node.defaults.end())
+            return itr->second;
+        return std::nullopt;
+    }
+
+    /** @brief Input @p key of node @p index, as the drivers @p context leave
+     *         it.
+     *
+     *  The user's value, else the outermost driver's, else the plugin's or
+     *  developer's. This is the precedence of the records place_ makes.
+     */
+    const ModuleInput& input_(const Plan& plan, index_type index,
+                              const context_type& context,
+                              const key_type& key) const {
+        const auto& node = m_nodes[index];
+        const auto& own  = node.module->inputs().at(key);
+        const auto mine  = node.module->module_graph().input(key);
+        if(mine.has_value() && mine.source().kind() >= Source::kind_type::user)
+            return own;
+        for(auto f : context)
+            for(const auto& e : plan.frames[f].effects)
+                if(e.target == node.original && e.is_input &&
+                   case_insensitive_equal(e.key, key))
+                    return *e.input;
+        return own;
     }
 
     /** @brief Finds the module named @p key for a request of a driver.
@@ -926,9 +1153,7 @@ private:
     static std::string cycle_(const Module& root, const Module& mod) {
         return describe(root) +
                " can not be resolved: its call graph has a cycle through " +
-               (mod.has_name() ? "module " + quote(mod.get_name()) :
-                                 std::string("an unnamed module")) +
-               ".";
+               named(mod) + ".";
     }
 
     /// Throws unless @p mod is ready, except for its property types' inputs

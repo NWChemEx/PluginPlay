@@ -141,24 +141,28 @@ const ConditionalWiring::value_type& ConditionalWiring::Branch::value() const {
 
 std::string ConditionalWiring::Branch::condition_string() const {
     if(!has_condition()) return "no other condition holds";
-    return quote(*m_input_key_) + " is " + value_string(m_value_);
+    return quote(m_setting_->to_string()) + " is " + value_string(m_value_);
 }
 
 bool ConditionalWiring::Branch::operator==(const Branch& rhs) const noexcept {
     using utilities::strings::case_insensitive_equal;
     if(has_condition() != rhs.has_condition()) return false;
-    if(has_condition() &&
-       !case_insensitive_equal(*m_input_key_, *rhs.m_input_key_))
-        return false;
+    if(has_condition()) {
+        const auto& lhs_keys = m_setting_->keys();
+        const auto& rhs_keys = rhs.m_setting_->keys();
+        if(lhs_keys.size() != rhs_keys.size()) return false;
+        for(std::size_t i = 0; i < lhs_keys.size(); ++i)
+            if(!case_insensitive_equal(lhs_keys[i], rhs_keys[i])) return false;
+    }
     return m_value_ == rhs.m_value_ && m_requests_ == rhs.m_requests_ &&
            m_required_ == rhs.m_required_;
 }
 
 ConditionalWiring::ConditionalWiring(CallGraphRequest& owner,
-                                     std::size_t owner_id, key_type input_key,
+                                     std::size_t owner_id, address_type setting,
                                      value_type value) :
   m_owner_(&owner), m_owner_id_(owner_id) {
-    add_branch_(std::move(input_key), std::move(value));
+    add_branch_(std::move(setting), std::move(value));
 }
 
 ConditionalWiring& ConditionalWiring::set_submod(qualified_key module_key,
@@ -208,14 +212,14 @@ ConditionalWiring& ConditionalWiring::add_(WiringRequest request) {
     return *this;
 }
 
-ConditionalWiring& ConditionalWiring::add_branch_(key_type input_key,
+ConditionalWiring& ConditionalWiring::add_branch_(address_type setting,
                                                   value_type value) {
     if(!m_branches_.empty() && !m_branches_.back().has_condition())
         throw std::logic_error(
           "A branch can not follow the final branch of a chain");
-    m_owner_->assert_driver_input_(input_key);
+    m_owner_->assert_condition_(setting);
     Branch branch;
-    branch.m_input_key_.emplace(std::move(input_key));
+    branch.m_setting_.emplace(std::move(setting));
     branch.m_value_ = std::move(value);
     m_branches_.push_back(std::move(branch));
     return *this;
@@ -292,9 +296,9 @@ WiringRequest& CallGraphRequest::forward_submod(qualified_key module_key,
     return add_(std::move(request));
 }
 
-ConditionalWiring& CallGraphRequest::when(key_type input_key, type::any value) {
+ConditionalWiring& CallGraphRequest::when(Address setting, type::any value) {
     m_chains_.push_back(ConditionalWiring(
-      *this, m_next_owner_++, std::move(input_key), std::move(value)));
+      *this, m_next_owner_++, std::move(setting), std::move(value)));
     return m_chains_.back();
 }
 
@@ -332,6 +336,22 @@ void CallGraphRequest::assert_driver_submod_(const key_type& key) const {
     if(m_driver_ == nullptr || m_driver_->submods().count(key)) return;
     throw std::out_of_range("The driver has no submodule " + quote(key) +
                             ". Add it with add_submodule first.");
+}
+
+void CallGraphRequest::assert_condition_(const Address& setting) const {
+    if(setting.empty())
+        throw std::invalid_argument("A condition must name a setting to test");
+    if(setting.anchored())
+        throw std::invalid_argument(
+          "The address " + quote(setting.to_string()) +
+          " of a condition starts with \"/\", but the address of a condition "
+          "always starts at the driver. Remove the \"/\".");
+    const auto& keys = setting.keys();
+    // The other keys name settings of modules found when the driver resolves
+    if(keys.size() == 1)
+        assert_driver_input_(keys.front());
+    else
+        assert_driver_submod_(keys.front());
 }
 
 void CallGraphRequest::claim_(const WiringRequest& request, std::size_t owner) {

@@ -16,6 +16,7 @@
 
 #include "../catch.hpp"
 #include "driver_test_modules.hpp"
+#include <algorithm>
 
 using namespace testing::drivers;
 using pluginplay::QualifiedKey;
@@ -457,6 +458,106 @@ TEST_CASE("Drivers: reaching through nested drivers") {
         REQUIRE(run(mm, "Wrapper") == 6);
         REQUIRE(run(mm, "Chain driver") == 6);
         REQUIRE(run(mm, "X driver") == 6);
+    }
+}
+
+TEST_CASE("Drivers: conditions on any setting") {
+    auto mm = make_mm();
+
+    SECTION("A condition tests an input of a nested driver") {
+        // "Chain driver" is in "plain" mode, so "Leaf"'s "x" is 20
+        auto cg = mm.resolve("Mode test driver");
+        REQUIRE(cg.run_as<Value>() == 21);
+        REQUIRE(cg.inactive_settings().empty());
+    }
+
+    SECTION("The user sets the nested driver's input once") {
+        mm.change_input("Chain driver", "mode", std::string("double"));
+        REQUIRE(run(mm, "Mode test driver") == 100);
+    }
+
+    SECTION("The tested input is one free setting of the call graph") {
+        auto cg             = mm.resolve("Mode test driver");
+        const auto settings = cg.settings();
+        REQUIRE(std::count(settings.begin(), settings.end(), "mode") == 1);
+        REQUIRE(cg.input("mode").source().kind() ==
+                Source::kind_type::developer);
+    }
+
+    SECTION("Changing the tested input switches the branch at once") {
+        auto cg = mm.resolve("Mode test driver");
+        cg.change_input("mode", std::string("double"));
+        REQUIRE(cg.run_as<Value>() == 100);
+    }
+
+    SECTION("A condition sees the settings of the enclosing drivers") {
+        // "Outer mode driver" sets the mode to "double" before "Mode test
+        // driver" tests it
+        REQUIRE(run(mm, "Outer mode driver") == 100);
+    }
+
+    SECTION("A module without the input: the condition does not hold") {
+        mm.change_submod("Mode test driver", "root", "Wrapper");
+        auto cg = mm.resolve("Mode test driver");
+        REQUIRE(cg.run_as<Value>() == 21);
+        REQUIRE(cg.inactive_settings() ==
+                name_list{"\"Mode test driver\": the condition \"root/mode\" "
+                          "is double does not hold because module "
+                          "\"Wrapper\" has no input \"mode\""});
+    }
+
+    SECTION("An address which can not be followed") {
+        auto cg = mm.resolve("Condition driver 4");
+        REQUIRE(cg.run_as<Value>() == 2);
+        REQUIRE(cg.inactive_settings() ==
+                name_list{"\"Condition driver 4\": the condition "
+                          "\"root/root/Not an input\" is 0 does not hold "
+                          "because module \"Wrapper\" has no input \"Not an "
+                          "input\""});
+
+        cg = mm.resolve("Condition driver 5");
+        REQUIRE(cg.inactive_settings() ==
+                name_list{"\"Condition driver 5\": the condition "
+                          "\"root/root/Not a submodule/x\" is 0 does not "
+                          "hold because module \"Wrapper\" has no submodule "
+                          "\"Not a submodule\""});
+    }
+
+    SECTION("A setting a nested driver sets, in any branch") {
+        // Only the second branch of "Chain driver" forwards "offset", and the
+        // chain is in "plain" mode
+        REQUIRE_THROWS_WITH(
+          mm.resolve("Condition driver 0"),
+          "\"Condition driver 0\": testing whether "
+          "\"root/root/inner/offset\" is 0 failed: \"Chain driver\" sets "
+          "input \"offset\" of module \"Adder\" to its input \"offset\" after "
+          "the condition is tested, so test \"root/offset\" instead");
+    }
+
+    SECTION("A submodule on the way which a nested driver binds") {
+        REQUIRE_THROWS_WITH(
+          mm.resolve("Condition driver 1"),
+          "\"Condition driver 1\": testing whether "
+          "\"root/root/inner/b/x\" is 0 failed: \"Chain driver\" binds "
+          "submodule \"b\" of module \"Adder\" after the condition is "
+          "tested");
+    }
+
+    SECTION("A setting the driver sets itself") {
+        REQUIRE_THROWS_WITH(
+          mm.resolve("Condition driver 2"),
+          "\"Condition driver 2\": testing whether "
+          "\"root/root/inner/a/x\" is 0 failed: the driver sets input \"x\" "
+          "of module \"Leaf\" to its input \"x\" after the condition is "
+          "tested, so test \"x\" instead");
+    }
+
+    SECTION("An input of a property type") {
+        REQUIRE_THROWS_WITH(
+          mm.resolve("Condition driver 3"),
+          "\"Condition driver 3\": testing whether \"pt/x\" is 0 failed: "
+          "\"x\" is an input of a property type, so it is passed on each "
+          "call, after the requests are resolved");
     }
 }
 

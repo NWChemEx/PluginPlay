@@ -110,6 +110,58 @@ class ChainDriver(pp.DriverBase):
         return run_root(self, submods)
 
 
+class ModeTestDriver(pp.DriverBase):
+    """Tests the "mode" of the nested "Chain driver", which it does not
+    declare itself. Sets "Leaf"'s "x" to 50 if the mode is "double", and to 20
+    otherwise."""
+
+    def __init__(self):
+        pp.DriverBase.__init__(self)
+        self.satisfies_property_type(test_pp.OneOut())
+        self.add_submodule(test_pp.OneOut(), "root").set_default(
+            "Chain driver"
+        )
+        self.when(["root", "mode"], "double").set_input(
+            "Leaf", "x", 50
+        ).otherwise().set_input("Leaf", "x", 20)
+
+    def run_(self, inputs, submods):
+        return run_root(self, submods)
+
+
+class OuterModeDriver(pp.DriverBase):
+    """Sets the "mode" of "Chain driver", which the nested "Mode test driver"
+    tests"""
+
+    def __init__(self):
+        pp.DriverBase.__init__(self)
+        self.satisfies_property_type(test_pp.OneOut())
+        self.add_submodule(test_pp.OneOut(), "root").set_default(
+            "Mode test driver"
+        )
+        self.add_input("mode").set_default("double").set_target(
+            "Chain driver", "mode"
+        )
+
+    def run_(self, inputs, submods):
+        return run_root(self, submods)
+
+
+class NestedSetDriver(pp.DriverBase):
+    """Tests "Adder"'s "offset", which the nested "Chain driver" sets"""
+
+    def __init__(self):
+        pp.DriverBase.__init__(self)
+        self.satisfies_property_type(test_pp.OneOut())
+        self.add_submodule(test_pp.OneOut(), "root").set_default(
+            "Chain driver"
+        )
+        self.when("root/root/inner/offset", 0).set_input("Leaf", "x", 5)
+
+    def run_(self, inputs, submods):
+        return run_root(self, submods)
+
+
 class DriverTestPlugin(pp.Plugin):
     """Provides the call graph above. A plugin's bindings lose to the
     drivers', while the user's would win over them."""
@@ -159,7 +211,7 @@ class TestDriverBase(unittest.TestCase):
         self.assertEqual(len(chains), 1)
         branches = chains[0].branches()
         self.assertEqual(len(branches), 3)
-        self.assertEqual(branches[0].input_key(), "mode")
+        self.assertEqual(branches[0].setting(), "mode")
         self.assertEqual(branches[0].value(), "plain")
         self.assertFalse(branches[2].has_condition())
         self.assertEqual(branches[2].requests()[0].value(), 100)
@@ -227,6 +279,40 @@ class TestDriverBase(unittest.TestCase):
                 "forwards it was taken"
             ],
         )
+
+    def test_conditions_on_any_setting(self):
+        self.mm.add_module("Mode test driver", ModeTestDriver())
+        self.mm.add_module("Outer mode driver", OuterModeDriver())
+        chains = ModeTestDriver().call_graph_request().conditional_wiring()
+        self.assertEqual(chains[0].branches()[0].setting(), "root/mode")
+
+        # "Chain driver" is in "plain" mode, so "Leaf"'s "x" is 20
+        self.assertEqual(self.run_as("Mode test driver"), 21)
+
+        # The user sets the nested driver's input once
+        cg = self.mm.resolve("Mode test driver")
+        cg.change_input("mode", "double")
+        self.assertEqual(cg.run_as(self.pt), 100)
+
+        # The condition sees what the enclosing driver sets
+        self.assertEqual(self.run_as("Outer mode driver"), 100)
+
+    def test_condition_errors(self):
+        # A condition must not test a setting a nested driver sets
+        self.mm.add_module("Nested set driver", NestedSetDriver())
+        with self.assertRaises(ValueError) as error:
+            self.mm.resolve("Nested set driver")
+        self.assertIn('so test "root/offset" instead', str(error.exception))
+
+        # The address of a condition starts at the driver
+        class Anchored(pp.DriverBase):
+            def __init__(self):
+                pp.DriverBase.__init__(self)
+                self.add_input("x")
+                self.when("/x", 1)
+
+        with self.assertRaises(ValueError):
+            Anchored()
 
     def test_chains_are_views(self):
         driver = ChainDriver()

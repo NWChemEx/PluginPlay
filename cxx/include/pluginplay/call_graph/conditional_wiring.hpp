@@ -17,6 +17,7 @@
 #pragma once
 #include <cstddef>
 #include <optional>
+#include <pluginplay/call_graph/address.hpp>
 #include <pluginplay/call_graph/wiring_request.hpp>
 #include <vector>
 
@@ -27,18 +28,31 @@ class CallGraphRequest;
 /** @brief A chain of branches, the first of which whose condition holds is
  *         applied.
  *
- *  A chain is started by DriverBase::when(input_key, value), which starts its
+ *  A chain is started by DriverBase::when(setting, value), which starts its
  *  first branch. Each branch holds wiring requests: fixed values, set with
  *  set_input and set_submod, and inputs and submodules of the driver, which
  *  are forwarded with forward_input and forward_submod. Further branches are
- *  started with otherwise(input_key, value), and a final branch, which applies
+ *  started with otherwise(setting, value), and a final branch, which applies
  *  if no condition holds, with otherwise().
  *
  *  When the CallGraph holding the driver is resolved, and whenever one of its
  *  settings changes, the conditions are tested in the order the
  *  branches were declared, and only the requests of the first branch whose
- *  condition holds are applied. A condition holds if the driver's input
- *  `input_key` equals `value`.
+ *  condition holds are applied. A condition holds if the input at the address
+ *  `setting` equals `value`.
+ *
+ *  The address of a condition starts at the driver. A single key names an
+ *  input of the driver, *e.g.*, `"Screen"`. A longer address starts with the
+ *  key of one of the driver's submodules, and names an input of a module below
+ *  the driver, *e.g.*, `{"SCF", "DFT Functional"}` is the input
+ *  "DFT Functional" of the module bound to the driver's submodule "SCF". The
+ *  value tested is the one the input has when the driver runs, *i.e.*, after
+ *  the drivers enclosing it apply their requests, and before the driver and
+ *  the drivers below it apply theirs. A condition therefore must not test a
+ *  setting which the driver, or a driver below it, sets. If the address can
+ *  not be followed, *e.g.*, because the module bound to a submodule on the way
+ *  has no such input, the condition does not hold, which
+ *  CallGraph::inactive_settings reports.
  *
  *  The functions which add requests act on the most recently started branch.
  */
@@ -53,6 +67,9 @@ public:
     /// Type used for the value a condition tests for
     using value_type = WiringRequest::value_type;
 
+    /// Type used for the address of the setting a condition tests
+    using address_type = Address;
+
     /// Type of the container holding a branch's requests
     using request_list_type = std::vector<WiringRequest>;
 
@@ -60,10 +77,11 @@ public:
     class Branch {
     public:
         /// Does the branch have a condition? False for otherwise()
-        bool has_condition() const noexcept { return m_input_key_.has_value(); }
+        bool has_condition() const noexcept { return m_setting_.has_value(); }
 
-        /// The driver's input the condition tests. Throws if no condition
-        const key_type& input_key() const { return m_input_key_.value(); }
+        /// The address of the setting the condition tests. Throws if no
+        /// condition
+        const address_type& setting() const { return m_setting_.value(); }
 
         /// The value the input must have. Throws if no condition
         const value_type& value() const;
@@ -76,7 +94,7 @@ public:
         /// Are the requests of the branch required to take effect?
         bool is_required() const noexcept { return m_required_; }
 
-        /// Describes the condition, e.g., `"screen" is true`, for messages
+        /// Describes the condition, e.g., `"SCF/screen" is true`, for messages
         std::string condition_string() const;
 
         /// Two branches are equal if their conditions and requests are
@@ -85,8 +103,8 @@ public:
     private:
         friend class ConditionalWiring;
 
-        /// The driver's input the condition tests (none for otherwise())
-        std::optional<key_type> m_input_key_;
+        /// The setting the condition tests (none for otherwise())
+        std::optional<address_type> m_setting_;
 
         /// The value the input must have
         value_type m_value_;
@@ -182,27 +200,31 @@ public:
                                       key_type target_callback_key,
                                       key_type callback_key);
 
-    /** @brief Starts a branch which applies if the driver's input
-     *         @p input_key equals @p value, and no earlier branch applies.
+    /** @brief Starts a branch which applies if the input at @p setting
+     *         equals @p value, and no earlier branch applies.
      *
      *  @tparam T The type of the value.
      *
-     *  @param[in] input_key The driver's input to test.
+     *  @param[in] setting The address of the input to test, which starts at
+     *                     the driver. See the class documentation.
      *  @param[in] value The value the input must have.
      *
      *  @return *this, to support chaining.
      *
-     *  @throw std::out_of_range if the driver has no input @p input_key.
-     *                           Strong throw guarantee.
-     *  @throw std::invalid_argument if @p input_key is an input of a property
-     *                               type the driver satisfies. Strong throw
-     *                               guarantee.
+     *  @throw std::out_of_range if @p setting is one key and the driver has
+     *                           no input of that key, or if @p setting is
+     *                           longer and the driver has no submodule of its
+     *                           first key. Strong throw guarantee.
+     *  @throw std::invalid_argument if @p setting is empty or starts with
+     *                               "/", or if it names an input of a
+     *                               property type the driver satisfies.
+     *                               Strong throw guarantee.
      *  @throw std::logic_error if otherwise() was already called. Strong
      *                          throw guarantee.
      */
     template<typename T>
-    ConditionalWiring& otherwise(key_type input_key, T&& value) {
-        return add_branch_(std::move(input_key),
+    ConditionalWiring& otherwise(address_type setting, T&& value) {
+        return add_branch_(std::move(setting),
                            detail_::make_wiring_value(std::forward<T>(value)));
     }
 
@@ -244,20 +266,20 @@ private:
     /// Only CallGraphRequest starts chains
     friend class CallGraphRequest;
 
-    /** @brief Starts a chain with the branch for @p input_key == @p value.
+    /** @brief Starts a chain with the branch for @p setting == @p value.
      *
      *  @param[in] owner The request the chain belongs to. Used to check the
      *                   keys of the driver and the targets of the chain.
      *  @param[in] owner_id The ID the chain claims its targets with.
      */
     ConditionalWiring(CallGraphRequest& owner, std::size_t owner_id,
-                      key_type input_key, value_type value);
+                      address_type setting, value_type value);
 
     /// Adds @p request to the current branch
     ConditionalWiring& add_(WiringRequest request);
 
     /// Starts a branch with a condition
-    ConditionalWiring& add_branch_(key_type input_key, value_type value);
+    ConditionalWiring& add_branch_(address_type setting, value_type value);
 
     /// The request this chain belongs to
     CallGraphRequest* m_owner_;

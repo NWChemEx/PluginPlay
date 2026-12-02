@@ -78,7 +78,8 @@ void export_call_graph_request(py_module_reference m) {
     py_class_type<ConditionalWiring> chain(m, "ConditionalWiring");
     py_class_type<branch_type>(chain, "Branch")
       .def("has_condition", &branch_type::has_condition)
-      .def("input_key", &branch_type::input_key)
+      .def("setting",
+           [](const branch_type& self) { return self.setting().to_string(); })
       .def("value",
            [](const branch_type& self) { return unwrap(self.value()); })
       .def("requests", &branch_type::requests)
@@ -100,9 +101,9 @@ void export_call_graph_request(py_module_reference m) {
            reference::reference)
       .def(
         "otherwise",
-        [](ConditionalWiring& self, key_type input_key,
+        [](ConditionalWiring& self, py::object setting,
            py::object value) -> ConditionalWiring& {
-            return self.otherwise(std::move(input_key), wrap(std::move(value)));
+            return self.otherwise(to_address(setting), wrap(std::move(value)));
         },
         reference::reference)
       .def(

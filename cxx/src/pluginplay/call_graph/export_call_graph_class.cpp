@@ -21,16 +21,6 @@
 #include <pybind11/stl.h>
 
 namespace pluginplay {
-namespace {
-
-/// Converts @p address, a string or a list of keys, to an Address
-Address to_address(const py::object& address) {
-    if(py::isinstance<py::str>(address))
-        return Address(address.cast<std::string>());
-    return Address(address.cast<Address::key_list>());
-}
-
-} // namespace
 
 void export_call_graph_class(py_module_reference m) {
     using python::PythonWrapper;
