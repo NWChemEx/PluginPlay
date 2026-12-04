@@ -107,8 +107,10 @@ any additional inputs/results (beyond those specified by the property type),
 callback hooks used throughout, and the metadata (version, author, papers to
 cite, *etc.*). The actual state provided in the constructor is stored in the
 ``ModuleBase`` part of the object and preserved in the state provided. When
-users change inputs, or callbacks the user's requests are actually stored in
-the ``ModulePIMPL``.
+plugins or users change inputs, or callbacks, their requests are stored in the
+module's ``ModuleGraph``, with who made them, and the ``ModulePIMPL`` points to
+that graph (see :ref:`call_graph_class_design`). The ``ModuleBase`` is never
+changed after its constructor.
 
 The other half of implementing a module is done when the module developer
 overrides the ``run_()`` member. This member is assumed to be a pure function
@@ -153,4 +155,6 @@ The above design specifically addresses the stated considerations by:
 
    - ``ModuleBase`` records the hooks (property types and associated tag) for
      each call back location.
-   - ``ModulePIMPl`` holds the bound callbacks for each hook.
+   - The module's ``ModuleGraph`` holds the bound callbacks for each hook.
+     When the module runs, they are resolved into a ``CallGraph`` (see
+     :ref:`call_graph_class_design`).

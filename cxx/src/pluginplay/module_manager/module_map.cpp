@@ -16,7 +16,9 @@
 
 #include "../module/detail_/module_pimpl.hpp"
 #include <pluginplay/module_manager/module_map.hpp>
+#include <set>
 #include <stdexcept>
+#include <vector>
 
 namespace pluginplay {
 
@@ -69,7 +71,28 @@ void ModuleMap::change_submod(const key_type& module_key,
 void ModuleMap::change_submod(const key_type& module_key,
                               const key_type& callback_key,
                               module_pointer submod) {
-    at(module_key)->change_submod(callback_key, std::move(submod));
+    at(module_key)->change_submod_(callback_key, std::move(submod), m_source_);
+}
+
+void ModuleMap::set_source(source_type source) {
+    // Modules bound below the modules in *this, but no longer in *this, may
+    // have been changed through *this too
+    std::set<const Module*> visited;
+    std::vector<Module*> to_visit;
+    for(auto& [key, mod] : m_modules_)
+        if(visited.insert(mod.get()).second) to_visit.push_back(mod.get());
+    while(!to_visit.empty()) {
+        auto* mod = to_visit.back();
+        to_visit.pop_back();
+        if(!mod->has_module()) continue;
+        mod->m_pimpl_->rename_source(m_source_, source);
+        for(auto& [callback, request] : mod->m_pimpl_->submods()) {
+            if(!request.has_module()) continue;
+            auto& submod = request.value();
+            if(visited.insert(&submod).second) to_visit.push_back(&submod);
+        }
+    }
+    m_source_ = std::move(source);
 }
 
 bool ModuleMap::has_submod(const key_type& module_key,

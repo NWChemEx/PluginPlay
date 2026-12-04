@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+#include "../call_graph/export_call_graph.hpp"
 #include "export_driver.hpp"
 #include "py_driver_base.hpp"
 #include <pluginplay/any/any.hpp>
@@ -29,12 +30,12 @@ public:
     using DriverBase::wire_memoization;
 
     /// Calls the protected DriverBase::when on @p self
-    static ConditionalWiring& call_when(DriverBase& self, type::key key,
+    static ConditionalWiring& call_when(DriverBase& self, Address setting,
                                         type::any value) {
         // N.B. GCC does not grant access to a member template through a
         // using-declaration, so the pointer is formed in the scope of *this
         auto when = &DriverPublicist::template when<type::any>;
-        return (self.*when)(std::move(key), std::move(value));
+        return (self.*when)(std::move(setting), std::move(value));
     }
 };
 
@@ -94,10 +95,11 @@ void export_driver_base(py_module_reference m) {
         py::keep_alive<0, 1>())
       .def(
         "when",
-        [](DriverBase& self, std::string key,
+        [](DriverBase& self, py::object setting,
            py::object value) -> ConditionalWiring& {
             return DriverPublicist::call_when(
-              self, std::move(key), any::make_any_field<PythonWrapper>(value));
+              self, to_address(setting),
+              any::make_any_field<PythonWrapper>(value));
         },
         reference::reference_internal)
       .def(

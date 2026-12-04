@@ -66,8 +66,8 @@ type::any make_wiring_value(T&& value) {
  *  - forward_submod binds the target submodule to the module bound to one of
  *    the driver's submodules.
  *
- *  Wiring requests are data. They name modules by key, and are resolved by
- *  the ModuleManager when the driver is locked. Requests are made through
+ *  Wiring requests are data. They name modules by key, and are resolved when
+ *  a CallGraph holding the driver is resolved. Requests are made through
  *  CallGraphRequest, ConditionalWiring, DriverInput, and DriverSubmodule.
  */
 class WiringRequest {
@@ -243,24 +243,6 @@ public:
     }
 
 private:
-    // Points the requests it holds at itself
-    friend class CallGraphRequest;
-
-    /** @brief A pointer to the CallGraphRequest holding a request.
-     *
-     *  A copy of a request is not held by the CallGraphRequest of the
-     *  original, so copying (or moving) an OwnerPointer gives a null pointer,
-     *  and assigning one leaves it as is. The CallGraphRequest sets it.
-     */
-    struct OwnerPointer {
-        OwnerPointer() noexcept = default;
-        OwnerPointer(const OwnerPointer&) noexcept {}
-        OwnerPointer& operator=(const OwnerPointer&) noexcept { return *this; }
-
-        /// The CallGraphRequest, or nullptr if no CallGraphRequest holds it
-        const CallGraphRequest* value = nullptr;
-    };
-
     /// Used by the make_* functions
     WiringRequest(kind_type kind, qualified_key module_key,
                   key_type target_key) :
@@ -293,7 +275,6 @@ private:
     bool m_required_ = false;
 
     /// The CallGraphRequest which holds *this, if any
-    OwnerPointer m_owner_;
 };
 
 } // namespace pluginplay

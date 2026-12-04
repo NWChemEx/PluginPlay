@@ -107,8 +107,10 @@ public:
 
     /** @brief Same as set_target, but the request must take effect.
      *
-     *  If the target is not in the call graph when the driver is locked,
-     *  locking throws instead of reporting the setting as inactive.
+     *  If the request has no effect when the call graph holding the driver is
+     *  resolved, *e.g.*, because the target is not below the driver, or
+     *  because the user set it, resolving throws instead of reporting the
+     *  setting as inactive.
      *
      *  @param[in] module_key The module below the driver whose input is set.
      *  @param[in] target_input_key The input of @p module_key to set.

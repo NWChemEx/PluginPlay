@@ -40,20 +40,11 @@ class ModulePIMPL;
  *  WiringRequest), plus the conditional chains (see ConditionalWiring), the
  *  default modules of the driver's submodules, and the memoization policy of
  *  a driver. It is data: it names its targets by key and resolves nothing
- *  itself. The ModuleManager resolves it when the driver is locked.
+ *  itself.
  *
- *  A driver has two requests:
- *
- *  - the developer's, filled in the driver's constructor through DriverBase,
- *    DriverInput, and DriverSubmodule; and
- *  - the user's, returned by Module::call_graph_request(), to which the user
- *    may only add fixed values, with set_input and set_submod.
- *
- *  The user's requests are applied after the developer's, so they win.
- *
- *  A request is locked while the driver holding it is, i.e., once the driver
- *  has run. Changing a locked request throws, since the driver's requests are
- *  only resolved before it locks.
+ *  The request of a driver is filled in the driver's constructor through
+ *  DriverBase, DriverInput, and DriverSubmodule. It is resolved when a
+ *  CallGraph holding the driver is resolved (see CallGraph).
  */
 class CallGraphRequest {
 public:
@@ -89,7 +80,8 @@ public:
     /// Type of the (optional) memoization policy
     using memoization_policy_type = std::optional<MemoizationPolicy>;
 
-    /// Makes an empty request, e.g., the user's request of a driver
+    /// Makes an empty request, e.g., the request of a module which is not a
+    /// driver
     CallGraphRequest() = default;
 
     /// Deep copies @p rhs
@@ -106,49 +98,6 @@ public:
 
     /// Default no-throw dtor
     ~CallGraphRequest() noexcept = default;
-
-    /** @brief Requests that an input of a module below the driver is set to
-     *         @p value.
-     *
-     *  @tparam T The type of the value.
-     *
-     *  @param[in] module_key The module whose input is set.
-     *  @param[in] input_key The input of @p module_key to set.
-     *  @param[in] value The value to set the input to.
-     *
-     *  @return The new request, so that it can be marked as required.
-     *
-     *  @throw std::runtime_error if *this is locked. Strong throw guarantee.
-     *  @throw std::bad_alloc if there is a problem allocating the request.
-     *                        Strong throw guarantee.
-     */
-    template<typename T>
-    WiringRequest& set_input(qualified_key module_key, key_type input_key,
-                             T&& value) {
-        assert_unlocked_();
-        return add_(WiringRequest::make_set_input(
-          std::move(module_key), std::move(input_key),
-          detail_::make_wiring_value(std::forward<T>(value))));
-    }
-
-    /** @brief Requests that a submodule of a module below the driver is bound
-     *         to the module with the key @p submod_key.
-     *
-     *  @param[in] module_key The module whose submodule is set.
-     *  @param[in] callback_key The submodule of @p module_key to set.
-     *  @param[in] submod_key The key of the module to bind.
-     *
-     *  @return The new request, so that it can be marked as required.
-     *
-     *  @throw std::runtime_error if *this is locked. Strong throw guarantee.
-     *  @throw std::bad_alloc if there is a problem allocating the request.
-     *                        Strong throw guarantee.
-     */
-    WiringRequest& set_submod(qualified_key module_key, key_type callback_key,
-                              qualified_key submod_key);
-
-    /// Is *this locked, i.e., can it no longer be changed? No throw guarantee.
-    bool is_locked() const noexcept { return m_locked_; }
 
     /// The requests outside of chains, in the order they were made
     const request_list_type& requests() const noexcept { return m_requests_; }
@@ -198,12 +147,6 @@ private:
     friend class DriverSubmodule;
     friend class ConditionalWiring;
 
-    // Requests check whether they can be changed with assert_unlocked_
-    friend class WiringRequest;
-
-    // The module holding *this locks and unlocks it
-    friend class detail_::ModulePIMPL;
-
     /// Makes the developer's request of @p driver, whose keys are checked
     explicit CallGraphRequest(const ModuleBase& driver) noexcept :
       m_driver_(&driver) {}
@@ -217,8 +160,8 @@ private:
                                   key_type target_callback_key,
                                   key_type callback_key);
 
-    /// Starts a chain whose first branch applies if @p input_key == @p value
-    ConditionalWiring& when(key_type input_key, type::any value);
+    /// Starts a chain whose first branch applies if @p setting == @p value
+    ConditionalWiring& when(Address setting, type::any value);
 
     /// Requests whether the modules below the driver memoize
     void wire_memoization(bool on, std::vector<qualified_key> except = {});
@@ -229,25 +172,19 @@ private:
     /// Adds a request outside of any chain
     WiringRequest& add_(WiringRequest request);
 
-    /// Keeps *this from being changed, e.g., because its driver is locked
-    void lock() noexcept { m_locked_ = true; }
-
-    /// Allows *this to be changed again
-    void unlock() noexcept { m_locked_ = false; }
-
-    /// Throws if *this is locked
-    void assert_unlocked_() const;
-
     /// Throws if the driver has no input @p key
     void assert_driver_input_(const key_type& key) const;
 
     /// Throws if the driver has no submodule @p key
     void assert_driver_submod_(const key_type& key) const;
 
+    /// Throws if @p setting can not be the address of a condition
+    void assert_condition_(const Address& setting) const;
+
     /// Records that @p owner sets the target of @p request, or throws
     void claim_(const WiringRequest& request, std::size_t owner);
 
-    /// Points the requests and chains at *this, after a copy or move
+    /// Points the chains at *this, after a copy or move
     void adopt_children_() noexcept;
 
     /// One target claimed by a set_target or a chain
@@ -278,9 +215,6 @@ private:
 
     /// The ID the next set_target or chain claims its targets with
     std::size_t m_next_owner_ = 0;
-
-    /// Can *this no longer be changed?
-    bool m_locked_ = false;
 };
 
 } // namespace pluginplay
