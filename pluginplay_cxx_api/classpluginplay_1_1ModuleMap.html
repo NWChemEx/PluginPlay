@@ -92,6 +92,10 @@ Public Types</h2></td></tr>
 using&#160;</td><td class="memItemRight" valign="bottom"><b>key_type</b> = <a class="el" href="namespacepluginplay_1_1type.html#ab8a1dcc0b6da631bd76087ca325a9359">type::key</a></td></tr>
 <tr class="memdesc:a08b6528d56c8b2f7f899f59619ae3cde"><td class="mdescLeft">&#160;</td><td class="mdescRight">Type used for module keys. <br /></td></tr>
 <tr class="separator:a08b6528d56c8b2f7f899f59619ae3cde"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a8cf0123402d7da3f011c63ea43265b2f" id="r_a8cf0123402d7da3f011c63ea43265b2f"><td class="memItemLeft" align="right" valign="top"><a id="a8cf0123402d7da3f011c63ea43265b2f" name="a8cf0123402d7da3f011c63ea43265b2f"></a>
+using&#160;</td><td class="memItemRight" valign="bottom"><b>source_type</b> = <a class="el" href="classpluginplay_1_1Source.html">Source</a></td></tr>
+<tr class="memdesc:a8cf0123402d7da3f011c63ea43265b2f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Type of who changes are recorded as made by. <br /></td></tr>
+<tr class="separator:a8cf0123402d7da3f011c63ea43265b2f"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a46ed94123ce20e2e75bbd32f94874e87" id="r_a46ed94123ce20e2e75bbd32f94874e87"><td class="memItemLeft" align="right" valign="top"><a id="a46ed94123ce20e2e75bbd32f94874e87" name="a46ed94123ce20e2e75bbd32f94874e87"></a>
 using&#160;</td><td class="memItemRight" valign="bottom"><b>module_pointer</b> = std::shared_ptr&lt; <a class="el" href="classpluginplay_1_1Module.html">Module</a> &gt;</td></tr>
 <tr class="memdesc:a46ed94123ce20e2e75bbd32f94874e87"><td class="mdescLeft">&#160;</td><td class="mdescRight">Type of a pointer to a usable module. <br /></td></tr>
@@ -119,6 +123,19 @@ using&#160;</td><td class="memItemRight" valign="bottom"><b>key_container_type</
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
+<tr class="memitem:a6ae9d1c4ff300118541d5c7213c45e27" id="r_a6ae9d1c4ff300118541d5c7213c45e27"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1ModuleMap.html#a6ae9d1c4ff300118541d5c7213c45e27">ModuleMap</a> ()=default</td></tr>
+<tr class="memdesc:a6ae9d1c4ff300118541d5c7213c45e27"><td class="mdescLeft">&#160;</td><td class="mdescRight">Makes an empty map whose changes are recorded as made by a plugin with no name yet.  <br /></td></tr>
+<tr class="separator:a6ae9d1c4ff300118541d5c7213c45e27"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a7c0467ff27fd6fea19325a1961908b05" id="r_a7c0467ff27fd6fea19325a1961908b05"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1ModuleMap.html#a7c0467ff27fd6fea19325a1961908b05">ModuleMap</a> (<a class="el" href="classpluginplay_1_1ModuleMap.html#a8cf0123402d7da3f011c63ea43265b2f">source_type</a> <a class="el" href="classpluginplay_1_1ModuleMap.html#aaf4f4f58e78cd99d546953768080618c">source</a>) noexcept</td></tr>
+<tr class="memdesc:a7c0467ff27fd6fea19325a1961908b05"><td class="mdescLeft">&#160;</td><td class="mdescRight">Makes an empty map whose changes are recorded as made by <code>source</code>.  <br /></td></tr>
+<tr class="separator:a7c0467ff27fd6fea19325a1961908b05"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:aaf4f4f58e78cd99d546953768080618c" id="r_aaf4f4f58e78cd99d546953768080618c"><td class="memItemLeft" align="right" valign="top"><a id="aaf4f4f58e78cd99d546953768080618c" name="aaf4f4f58e78cd99d546953768080618c"></a>
+const <a class="el" href="classpluginplay_1_1ModuleMap.html#a8cf0123402d7da3f011c63ea43265b2f">source_type</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>source</b> () const noexcept</td></tr>
+<tr class="memdesc:aaf4f4f58e78cd99d546953768080618c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Who changes made through *this are recorded as made by. <br /></td></tr>
+<tr class="separator:aaf4f4f58e78cd99d546953768080618c"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a0cd12f24f41826f86f60b3383ad4df4c" id="r_a0cd12f24f41826f86f60b3383ad4df4c"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1ModuleMap.html#a0cd12f24f41826f86f60b3383ad4df4c">set_source</a> (<a class="el" href="classpluginplay_1_1ModuleMap.html#a8cf0123402d7da3f011c63ea43265b2f">source_type</a> <a class="el" href="classpluginplay_1_1ModuleMap.html#aaf4f4f58e78cd99d546953768080618c">source</a>)</td></tr>
+<tr class="memdesc:a0cd12f24f41826f86f60b3383ad4df4c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Changes who changes made through *this are recorded as made by.  <br /></td></tr>
+<tr class="separator:a0cd12f24f41826f86f60b3383ad4df4c"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a5a145c8422f8cb39a9ed6bea5de901d0" id="r_a5a145c8422f8cb39a9ed6bea5de901d0"><td class="memTemplParams" colspan="2">template&lt;typename T &gt; </td></tr>
 <tr class="memitem:a5a145c8422f8cb39a9ed6bea5de901d0"><td class="memTemplItemLeft" align="right" valign="top">void&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1ModuleMap.html#a5a145c8422f8cb39a9ed6bea5de901d0">add_module</a> (<a class="el" href="classpluginplay_1_1ModuleMap.html#a08b6528d56c8b2f7f899f59619ae3cde">key_type</a> key)</td></tr>
 <tr class="memdesc:a5a145c8422f8cb39a9ed6bea5de901d0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Creates a module with the default-constructed implementation <code>T</code> and stores it under <code>key</code>.  <br /></td></tr>
@@ -196,8 +213,83 @@ bool&#160;</td><td class="memItemRight" valign="bottom"><b>default_submod</b> (c
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>A container of modules, indexed by module key. </p>
 <p><a class="el" href="classpluginplay_1_1ModuleMap.html" title="A container of modules, indexed by module key.">ModuleMap</a> is a thin wrapper around a case-insensitive map from module key to module. It decouples creating modules from storing them in a <a class="el" href="classpluginplay_1_1ModuleManager.html" title="Class responsible for holding and managing modules.">ModuleManager</a>, <em>e.g.</em>, a <a class="el" href="classpluginplay_1_1Plugin.html" title="Base class for all plugins.">Plugin</a> builds a <a class="el" href="classpluginplay_1_1ModuleMap.html" title="A container of modules, indexed by module key.">ModuleMap</a> in its constructor without needing a <a class="el" href="classpluginplay_1_1ModuleManager.html" title="Class responsible for holding and managing modules.">ModuleManager</a>.</p>
-<p>Copies of a <a class="el" href="classpluginplay_1_1ModuleMap.html" title="A container of modules, indexed by module key.">ModuleMap</a> are shallow, <em>i.e.</em>, the copy and the original share the same <a class="el" href="classpluginplay_1_1Module.html" title="The public API of all modules.">Module</a> objects. </p>
-</div><h2 class="groupheader">Member Function Documentation</h2>
+<p>Copies of a <a class="el" href="classpluginplay_1_1ModuleMap.html" title="A container of modules, indexed by module key.">ModuleMap</a> are shallow, <em>i.e.</em>, the copy and the original share the same <a class="el" href="classpluginplay_1_1Module.html" title="The public API of all modules.">Module</a> objects.</p>
+<p>Changes made to modules through a <a class="el" href="classpluginplay_1_1ModuleMap.html" title="A container of modules, indexed by module key.">ModuleMap</a> are recorded as made by the map's source (see <a class="el" href="classpluginplay_1_1Source.html" title="Who set the value of a setting.">Source</a>), which is a plugin unless set otherwise. A <a class="el" href="classpluginplay_1_1Plugin.html" title="Base class for all plugins.">Plugin</a> names its map's source after itself when it sets its name. </p>
+</div><h2 class="groupheader">Constructor &amp; Destructor Documentation</h2>
+<a id="a6ae9d1c4ff300118541d5c7213c45e27" name="a6ae9d1c4ff300118541d5c7213c45e27"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6ae9d1c4ff300118541d5c7213c45e27">&#9670;&#160;</a></span>ModuleMap() <span class="overload">[1/2]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">pluginplay::ModuleMap::ModuleMap </td>
+          <td>(</td>
+          <td class="paramname"></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">default</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Makes an empty map whose changes are recorded as made by a plugin with no name yet. </p>
+<dl class="exception"><dt>Exceptions</dt><dd>
+  <table class="exception">
+    <tr><td class="paramname">None</td><td>No throw guarantee. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
+<a id="a7c0467ff27fd6fea19325a1961908b05" name="a7c0467ff27fd6fea19325a1961908b05"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7c0467ff27fd6fea19325a1961908b05">&#9670;&#160;</a></span>ModuleMap() <span class="overload">[2/2]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">pluginplay::ModuleMap::ModuleMap </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="classpluginplay_1_1ModuleMap.html#a8cf0123402d7da3f011c63ea43265b2f">source_type</a>&#160;</td>
+          <td class="paramname"><em>source</em></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span><span class="mlabel">explicit</span><span class="mlabel">noexcept</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Makes an empty map whose changes are recorded as made by <code>source</code>. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">source</td><td>Who changes made through *this are recorded as made by.</td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="exception"><dt>Exceptions</dt><dd>
+  <table class="exception">
+    <tr><td class="paramname">None</td><td>No throw guarantee. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
+<h2 class="groupheader">Member Function Documentation</h2>
 <a id="a5a145c8422f8cb39a9ed6bea5de901d0" name="a5a145c8422f8cb39a9ed6bea5de901d0"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a5a145c8422f8cb39a9ed6bea5de901d0">&#9670;&#160;</a></span>add_module() <span class="overload">[1/3]</span></h2>
 
@@ -806,6 +898,39 @@ template&lt;typename T &gt; </div>
   </dd>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>True if *this and <code>rhs</code> are equal and false otherwise. </dd></dl>
+
+</div>
+</div>
+<a id="a0cd12f24f41826f86f60b3383ad4df4c" name="a0cd12f24f41826f86f60b3383ad4df4c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0cd12f24f41826f86f60b3383ad4df4c">&#9670;&#160;</a></span>set_source()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void pluginplay::ModuleMap::set_source </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="classpluginplay_1_1ModuleMap.html#a8cf0123402d7da3f011c63ea43265b2f">source_type</a>&#160;</td>
+          <td class="paramname"><em>source</em></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Changes who changes made through *this are recorded as made by. </p>
+<p>Changes already made through *this, to the modules in *this and to the modules bound below them, are recorded as made by <code>source</code> too.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">source</td><td>Who changes are recorded as made by from now on.</td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="exception"><dt>Exceptions</dt><dd>
+  <table class="exception">
+    <tr><td class="paramname">std::bad_alloc</td><td>if there is a problem tracking the modules visited. Weak throw guarantee. </td></tr>
+  </table>
+  </dd>
+</dl>
 
 </div>
 </div>

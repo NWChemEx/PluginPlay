@@ -1,4 +1,4 @@
 var searchData=
 [
-  ['nfields_0',['nfields',['../structpluginplay_1_1detail___1_1FieldTupleTraits.html#a6ab7556577030c7ee86c3008a8fc7937',1,'pluginplay::detail_::FieldTupleTraits']]]
+  ['frames_0',['frames',['../structpluginplay_1_1detail___1_1CallGraphPIMPL_1_1Plan.html#a0261a872119e2850d5f35bd85d4433d8',1,'pluginplay::detail_::CallGraphPIMPL::Plan']]]
 ];

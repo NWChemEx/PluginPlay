@@ -116,14 +116,22 @@
              
   <section id="designing-drivers">
 <span id="driver-design"></span><h1>Designing Drivers<a class="headerlink" href="#designing-drivers" title="Link to this heading"></a></h1>
-<p>This page describes the design of drivers. A driver is a module that owns and
+<p>This page describes the design of drivers. A driver is a module that
 configures the call graph below it. It replaces the convention that a “driver
 module” is simply a module whose <code class="docutils literal notranslate"><span class="pre">run_</span></code> mostly calls submodules.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>This page describes drivers in terms of the <code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code> and
+<code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> classes of <a class="reference internal" href="call_graph/call_graph_class.html#call-graph-class-design"><span class="std std-ref">Designing the ModuleGraph and CallGraph Classes</span></a>, which are
+implemented. The previous implementation resolved drivers into overlay
+modules,
+which is described under <a class="reference internal" href="#overlay-modules">Overlay Modules</a>.</p>
+</div>
 <section id="what-is-a-driver">
 <h2>What is a Driver?<a class="headerlink" href="#what-is-a-driver" title="Link to this heading"></a></h2>
-<p>Drivers are modules that manage the entire call graph below them. They need the
-ability to set inputs/submodules non-locally. Drivers are essential for hiding
-the complexity of a call graph from the user, and for allowing multiple
+<p>Drivers are modules that configure the entire call graph below them. They need
+the ability to set inputs/submodules non-locally. Drivers are essential for
+hiding the complexity of a call graph from the user, and for allowing multiple
 configurations of the same call graph to easily be used in the same session.</p>
 </section>
 <section id="why-do-we-need-drivers">
@@ -199,11 +207,11 @@ yourself, and nothing has to be copied.</p>
 </div>
 <p>To facilitate setting non-local inputs/submodules, a driver has a
 <code class="docutils literal notranslate"><span class="pre">CallGraphRequest</span></code>: a list of <em>wiring requests</em>, each naming an input or
-submodule of a module below the driver and the value it should have. When the
-driver is locked, the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code> resolves the requests into <em>overlay
-modules</em>, which point to the modules below the driver and store only what the
-driver changed (see <a class="reference internal" href="call_graph/call_graph_state.html#call-graph-state-design"><span class="std std-ref">State of a Call Graph</span></a>). The modules the overlays
-point to are not changed.</p>
+submodule of a module below the driver and the value it should have. When a
+module whose call graph contains the driver is resolved into a <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code>,
+the requests are applied to the nodes of the <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> (see
+<a class="reference internal" href="call_graph/call_graph_class.html#call-graph-class-design"><span class="std std-ref">Designing the ModuleGraph and CallGraph Classes</span></a>). The <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>’s modules are not
+changed.</p>
 </section>
 <section id="driver-considerations">
 <h2>Driver Considerations<a class="headerlink" href="#driver-considerations" title="Link to this heading"></a></h2>
@@ -227,12 +235,13 @@ providers, so the driver works with whichever providers are loaded (see
 <ul class="simple">
 <li><p>There is one concept, not two. A driver is written, configured, run,
 memoized, and used as a submodule like any other module.</p></li>
-<li><p>The one exception: the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code> resolves a driver’s wiring
-requests, so a driver must be run through the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>, <em>i.e.</em>,
-with <code class="docutils literal notranslate"><span class="pre">ModuleManager::run_as</span></code> or as a submodule of a module that was.
-Running a driver with <code class="docutils literal notranslate"><span class="pre">Module::run</span></code> directly throws, unless it has
-already run through the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>, which resolved its requests.</p></li>
-<li><p>Users do not learn a new API. Settings are module inputs and submodules.</p></li>
+<li><p>The one exception: a driver’s requests name modules by key, so they are
+resolved with the help of the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code> that holds the driver.
+A driver outside a <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code> can only be run if every module its
+requests name is already in its call graph.</p></li>
+<li><p>Users do not learn a new API for drivers. A driver’s settings are its
+inputs and submodules, which are settings of the <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> like
+those of any other module.</p></li>
 <li><p>Existing modules are unaffected unless they opt in by deriving from
 <code class="docutils literal notranslate"><span class="pre">DriverBase</span></code>.</p></li>
 <li><p>Whether a module is a driver follows from its type, not from what its
@@ -247,14 +256,16 @@ locks them.</p></li>
 forwarded to the inputs/submodules of the modules below it. The driver’s
 author picks the default, and the user can change it.</p></li>
 <li><p>A driver never sets a value the user can not see or change. Fixed values
-appear only in conditional wiring, where an input of the driver chooses
-between them.</p></li>
+appear only in conditional wiring, where a setting the user can change
+chooses between them.</p></li>
 </ul>
 </li>
 <li><p>One place for the user</p>
 <ul class="simple">
-<li><p>Users see the settings as attached to the driver and don’t need to know
-where these settings are used.</p></li>
+<li><p>Users see a driver’s settings as settings of the <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code>, and don’t
+need to know where these settings are used.</p></li>
+<li><p>The settings of a nested driver are settings of the same <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code>,
+so an enclosing driver does not need to declare them again.</p></li>
 </ul>
 </li>
 <li><p>Settings are targeted.</p>
@@ -288,29 +299,29 @@ property type.</p></li>
 </li>
 <li><p>Drivers do not change the ModuleManager’s modules</p>
 <ul class="simple">
-<li><p>A driver’s settings live in overlay modules, which the driver owns. The
-inputs and submodules of the modules the overlays point to are not
+<li><p>A driver’s settings are applied to the nodes of a <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code>. The
+<code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>’s modules, and their <code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code> objects, are not
 changed, and those modules can still be used directly.</p></li>
-<li><p>Two drivers that differ only in their settings can be used side by side.</p></li>
-<li><p>Running a driver locks the modules in its call graph, including modules
-it wired in, as running any module locks the modules below it.</p></li>
+<li><p>Two <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> objects of the same driver with different settings can
+be used side by side.</p></li>
+<li><p>Running a <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> locks the <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code>, not the modules.</p></li>
 </ul>
 </li>
 <li><p>The call graph preserves sharing</p>
 <ul class="simple">
-<li><p>A module that is used in more than one place below a driver gets one
-overlay from that driver.</p></li>
-<li><p>Any number of drivers can share a module, as long as they configure it,
-and everything below it, the same way. Drivers that configure it
-differently each get their own overlay of it.</p></li>
+<li><p>A module that is used in more than one place below a driver is one node.</p></li>
+<li><p>Any number of drivers can share a module. A driver’s changes stay below
+it: when it runs, it copies the modules below it and applies its
+requests to the copies.</p></li>
 </ul>
 </li>
-<li><p>Wiring happens once</p>
+<li><p>Wiring is applied when resolving</p>
 <ul class="simple">
-<li><p>A driver is wired when it is locked, <em>i.e.</em>, when its wiring requests are
-resolved. Calls after the first reuse the overlays.</p></li>
-<li><p>To use other settings after a driver is locked, the user copies the
-driver, as for any other locked module.</p></li>
+<li><p>A driver’s requests are applied when the <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> is resolved. A
+conditional chain picks its branch again whenever the user changes the
+input it tests.</p></li>
+<li><p>To use other settings after a <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> has run, the user configures
+an unlocked copy of it.</p></li>
 </ul>
 </li>
 <li><p>Wiring may be conditional</p>
@@ -323,11 +334,12 @@ turning a feature on may change several modules at once.</p></li>
 <ul class="simple">
 <li><p>A driver can be used inside another driver. The enclosing driver
 configures the nested driver through the nested driver’s inputs and
-submodules.</p></li>
-<li><p>An enclosing driver may also configure modules below a nested driver
-directly. For example, an uncertainty-quantified SCF driver wraps an
-ordinary SCF driver, which chooses the Fock operator, and sets the
-integrals the SCF driver’s modules use.</p></li>
+submodules, or the modules below it directly. For example, an
+uncertainty-quantified SCF driver wraps an ordinary SCF driver, which
+chooses the Fock operator, and sets the integrals the SCF driver’s
+modules use.</p></li>
+<li><p>Settings of the nested driver that the enclosing driver does not set are
+still settings of the <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code>, so the user can set them directly.</p></li>
 </ul>
 </li>
 <li><p>Python</p>
@@ -464,9 +476,9 @@ one input of a module to inputs of other modules:</p>
 <li><p>This changes the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>’s modules in place, so it has the third
 problem from <a class="reference internal" href="#a-motivating-example">A Motivating Example</a>.</p></li>
 </ul>
-<p>Wired inputs are promoted inputs whose targets are overlays of the
-<code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>’s modules rather than the modules themselves. Applying them
-to overlays removes the reason promoted inputs were rejected.</p>
+<p>Wired inputs are promoted inputs whose targets are nodes of a <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code>
+rather than the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>’s modules. Applying them to a <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code>
+removes the reason promoted inputs were rejected.</p>
 </section>
 <section id="a-wiring-function">
 <h3>A wiring function<a class="headerlink" href="#a-wiring-function" title="Link to this heading"></a></h3>
@@ -476,6 +488,26 @@ to overlays removes the reason promoted inputs were rejected.</p>
 <li><p>This is how QCUP-SCF was first implemented. The settings were not first-
 class, and the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>’s modules were changed in place (see
 <a class="reference internal" href="#a-motivating-example">A Motivating Example</a>).</p></li>
+</ul>
+</section>
+<section id="overlay-modules">
+<h3>Overlay Modules<a class="headerlink" href="#overlay-modules" title="Link to this heading"></a></h3>
+<p>The previous version of this design resolved a driver’s requests when the
+driver was locked, into <em>overlay modules</em>: <code class="docutils literal notranslate"><span class="pre">Module</span></code> objects that pointed to
+the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>’s modules and stored only what the driver changed. The
+driver owned its overlays. That design was implemented before the
+<code class="docutils literal notranslate"><span class="pre">CallGraph</span></code>, and <a class="reference internal" href="call_graph/call_graph_state.html#call-graph-state-design"><span class="std std-ref">State of a Call Graph</span></a> compares the two. It was
+replaced because:</p>
+<ul class="simple">
+<li><p>the user configured a driver through its inputs and submodules, so every
+setting of a nested driver that a user might want had to be declared again,
+and forwarded, by every driver around it, <em>e.g.</em>, the QCUP SCF driver’s
+<code class="docutils literal notranslate"><span class="pre">&quot;DFT</span> <span class="pre">Functional&quot;</span></code>;</p></li>
+<li><p>letting an enclosing driver set modules below a nested driver needed rules
+for reaching through nested drivers and for which driver wins, applied
+inside each driver’s resolution;</p></li>
+<li><p>the user’s requests and typos were checked only when the driver ran; and</p></li>
+<li><p>running a driver locked the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>’s modules below it.</p></li>
 </ul>
 </section>
 </section>
@@ -489,10 +521,10 @@ modules below a driver.</p></li>
 developer’s <code class="docutils literal notranslate"><span class="pre">CallGraphRequest</span></code> and the functions that fill it.</p></li>
 </ul>
 <p>There is no <code class="docutils literal notranslate"><span class="pre">Driver</span></code> class derived from <code class="docutils literal notranslate"><span class="pre">Module</span></code>, and no <code class="docutils literal notranslate"><span class="pre">DriverPIMPL</span></code>.
-A user overrides a driver’s choices through <code class="docutils literal notranslate"><span class="pre">Module</span></code>, and the user’s
-requests are stored in <code class="docutils literal notranslate"><span class="pre">ModulePIMPL</span></code>, as the user’s inputs are. When a driver
-is locked, the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code> resolves its requests into overlay modules,
-which the driver owns (see <a class="reference internal" href="call_graph/call_graph_state.html#call-graph-state-design"><span class="std std-ref">State of a Call Graph</span></a>).</p>
+A user configures a driver’s settings like any other module’s, through the
+<code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code> or the <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code>. When a module whose call graph contains
+the driver is resolved, the driver’s requests are applied to the
+<code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> (see <a class="reference internal" href="#resolving-a-driver">Resolving a Driver</a>).</p>
 <section id="the-callgraphrequest-class">
 <h3>The CallGraphRequest Class<a class="headerlink" href="#the-callgraphrequest-class" title="Link to this heading"></a></h3>
 <p><code class="docutils literal notranslate"><span class="pre">CallGraphRequest</span></code> would be declared in
@@ -500,16 +532,8 @@ which the driver owns (see <a class="reference internal" href="call_graph/call_g
 targets by key and resolves nothing itself. A sketch:</p>
 <div class="highlight-c++ notranslate"><div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">CallGraphRequest</span><span class="w"> </span><span class="p">{</span>
 <span class="k">public</span><span class="o">:</span>
-<span class="w">    </span><span class="c1">// Set a target to a fixed value</span>
-<span class="w">    </span><span class="k">template</span><span class="o">&lt;</span><span class="k">typename</span><span class="w"> </span><span class="nc">T</span><span class="o">&gt;</span>
-<span class="w">    </span><span class="n">WiringRequest</span><span class="o">&amp;</span><span class="w"> </span><span class="n">set_input</span><span class="p">(</span><span class="n">type</span><span class="o">::</span><span class="n">key</span><span class="w"> </span><span class="n">module_key</span><span class="p">,</span><span class="w"> </span><span class="n">type</span><span class="o">::</span><span class="n">key</span><span class="w"> </span><span class="n">input_key</span><span class="p">,</span>
-<span class="w">                             </span><span class="n">T</span><span class="w"> </span><span class="n">value</span><span class="p">);</span>
-<span class="w">    </span><span class="n">WiringRequest</span><span class="o">&amp;</span><span class="w"> </span><span class="nf">set_submod</span><span class="p">(</span><span class="n">type</span><span class="o">::</span><span class="n">key</span><span class="w"> </span><span class="n">module_key</span><span class="p">,</span>
-<span class="w">                              </span><span class="n">type</span><span class="o">::</span><span class="n">key</span><span class="w"> </span><span class="n">callback_key</span><span class="p">,</span>
-<span class="w">                              </span><span class="n">type</span><span class="o">::</span><span class="n">key</span><span class="w"> </span><span class="n">submod_key</span><span class="p">);</span>
-
 <span class="w">    </span><span class="c1">// Read-only views, in the order the requests were made</span>
-<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">request_list_type</span><span class="o">&amp;</span><span class="w"> </span><span class="nf">requests</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="k">noexcept</span><span class="p">;</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">request_list_type</span><span class="o">&amp;</span><span class="w"> </span><span class="n">requests</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="k">noexcept</span><span class="p">;</span>
 <span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">chain_list_type</span><span class="o">&amp;</span><span class="w"> </span><span class="nf">conditional_wiring</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="k">noexcept</span><span class="p">;</span>
 <span class="w">    </span><span class="kt">bool</span><span class="w"> </span><span class="nf">empty</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="k">noexcept</span><span class="p">;</span>
 
@@ -529,30 +553,26 @@ targets by key and resolves nothing itself. A sketch:</p>
 
 <span class="w">    </span><span class="c1">// Conditional wiring and memoization</span>
 <span class="w">    </span><span class="k">template</span><span class="o">&lt;</span><span class="k">typename</span><span class="w"> </span><span class="nc">T</span><span class="o">&gt;</span>
-<span class="w">    </span><span class="n">ConditionalWiring</span><span class="o">&amp;</span><span class="w"> </span><span class="n">when</span><span class="p">(</span><span class="n">type</span><span class="o">::</span><span class="n">key</span><span class="w"> </span><span class="n">input_key</span><span class="p">,</span><span class="w"> </span><span class="n">T</span><span class="w"> </span><span class="n">value</span><span class="p">);</span>
+<span class="w">    </span><span class="n">ConditionalWiring</span><span class="o">&amp;</span><span class="w"> </span><span class="n">when</span><span class="p">(</span><span class="n">address_type</span><span class="w"> </span><span class="n">setting</span><span class="p">,</span><span class="w"> </span><span class="n">T</span><span class="w"> </span><span class="n">value</span><span class="p">);</span>
 <span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">wire_memoization</span><span class="p">(</span><span class="kt">bool</span><span class="w"> </span><span class="n">on</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">type</span><span class="o">::</span><span class="n">key</span><span class="o">&gt;</span><span class="w"> </span><span class="n">except</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{});</span>
 <span class="p">};</span>
 </pre></div>
 </div>
-<p>The public functions are the ones a user may call on the user’s request. The
-private ones are reached only through <code class="docutils literal notranslate"><span class="pre">DriverBase</span></code>, <em>i.e.</em>, from a driver’s
-constructor: forwarding through <code class="docutils literal notranslate"><span class="pre">set_target</span></code> (see <a class="reference internal" href="#declaring-a-driver">Declaring a Driver</a>),
-chains through <code class="docutils literal notranslate"><span class="pre">when</span></code> (see <a class="reference internal" href="#conditional-wiring">Conditional Wiring</a>), and the memoization
-policy through <code class="docutils literal notranslate"><span class="pre">wire_memoization</span></code>.</p>
+<p>The public functions are read-only, so that PluginPlay and users can inspect
+a driver’s requests. The private ones are reached only through
+<code class="docutils literal notranslate"><span class="pre">DriverBase</span></code>, <em>i.e.</em>, from a driver’s constructor: forwarding through
+<code class="docutils literal notranslate"><span class="pre">set_target</span></code> (see <a class="reference internal" href="#declaring-a-driver">Declaring a Driver</a>), chains through <code class="docutils literal notranslate"><span class="pre">when</span></code> (see
+<a class="reference internal" href="#conditional-wiring">Conditional Wiring</a>), and the memoization policy through
+<code class="docutils literal notranslate"><span class="pre">wire_memoization</span></code>. Fixed values are set only in the branches of a chain.</p>
 <p>A <code class="docutils literal notranslate"><span class="pre">WiringRequest</span></code> names one target, <em>i.e.</em>, an input or submodule of a module
 below the driver, and what it should be set to. Every target is strictly below
 the driver. A driver’s own inputs and submodules are set the usual way, by its
 developer’s declarations and the user’s <code class="docutils literal notranslate"><span class="pre">change_input</span></code> and
 <code class="docutils literal notranslate"><span class="pre">change_submod</span></code>.</p>
-<p>A driver has two requests, which parallel a module’s inputs:</p>
-<ul class="simple">
-<li><p>the developer’s request, held by <code class="docutils literal notranslate"><span class="pre">DriverBase</span></code> and filled in the driver’s
-constructor; and</p></li>
-<li><p>the user’s request, held by the driver’s <code class="docutils literal notranslate"><span class="pre">ModulePIMPL</span></code> and filled before
-the driver is locked (see <a class="reference internal" href="#overriding-a-driver-s-choices">Overriding a Driver’s Choices</a>). The user’s
-request is locked with the driver, so changing it through a reference held
-from before the driver was locked throws, rather than being ignored.</p></li>
-</ul>
+<p>A driver has one request, the developer’s, held by <code class="docutils literal notranslate"><span class="pre">DriverBase</span></code> and filled
+in the driver’s constructor. Users do not add requests. They change the
+settings of the <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> instead, and their settings override the
+driver’s (see <a class="reference internal" href="#overriding-a-driver-s-choices">Overriding a Driver’s Choices</a>).</p>
 </section>
 <section id="the-driverbase-class">
 <h3>The DriverBase Class<a class="headerlink" href="#the-driverbase-class" title="Link to this heading"></a></h3>
@@ -588,7 +608,7 @@ today’s behavior; and</p></li>
 
 <span class="w">    </span><span class="c1">// Conditional wiring and memoization</span>
 <span class="w">    </span><span class="k">template</span><span class="o">&lt;</span><span class="k">typename</span><span class="w"> </span><span class="nc">T</span><span class="o">&gt;</span>
-<span class="w">    </span><span class="n">ConditionalWiring</span><span class="o">&amp;</span><span class="w"> </span><span class="n">when</span><span class="p">(</span><span class="n">type</span><span class="o">::</span><span class="n">key</span><span class="w"> </span><span class="n">input_key</span><span class="p">,</span><span class="w"> </span><span class="n">T</span><span class="w"> </span><span class="n">value</span><span class="p">);</span>
+<span class="w">    </span><span class="n">ConditionalWiring</span><span class="o">&amp;</span><span class="w"> </span><span class="n">when</span><span class="p">(</span><span class="n">address_type</span><span class="w"> </span><span class="n">setting</span><span class="p">,</span><span class="w"> </span><span class="n">T</span><span class="w"> </span><span class="n">value</span><span class="p">);</span>
 <span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">wire_memoization</span><span class="p">(</span><span class="kt">bool</span><span class="w"> </span><span class="n">on</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">vector</span><span class="o">&lt;</span><span class="n">type</span><span class="o">::</span><span class="n">key</span><span class="o">&gt;</span><span class="w"> </span><span class="n">except</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{});</span>
 
 <span class="k">private</span><span class="o">:</span>
@@ -662,25 +682,26 @@ passes down is one the user can see and change. Fixed values appear only in
 conditional chains (see <a class="reference internal" href="#conditional-wiring">Conditional Wiring</a>).</p></li>
 <li><p><strong>Several targets.</strong> <code class="docutils literal notranslate"><span class="pre">set_target</span></code> may be called several times on one input
 or submodule, once per target.</p></li>
-<li><p><strong>Other declarations.</strong> <code class="docutils literal notranslate"><span class="pre">when(input_key,</span> <span class="pre">value)</span></code> starts a conditional
+<li><p><strong>Other declarations.</strong> <code class="docutils literal notranslate"><span class="pre">when(setting,</span> <span class="pre">value)</span></code> starts a conditional
 chain, and <code class="docutils literal notranslate"><span class="pre">wire_memoization(on,</span> <span class="pre">except)</span></code> requests whether the modules
 below the driver memoize, except for the modules whose keys are in
 <code class="docutils literal notranslate"><span class="pre">except</span></code>.</p></li>
 </ul>
 <p>A driver’s submodule can not be bound in its constructor, since modules are
 found by key. The default named with <code class="docutils literal notranslate"><span class="pre">DriverSubmodule::set_default</span></code> is
-therefore recorded in the request, and the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code> uses it when it
-resolves the driver’s requests, if the submodule is still unbound. The user
-changes it with <code class="docutils literal notranslate"><span class="pre">change_submod</span></code>, as for any submodule. The default should be
-a module of the driver’s own plugin (see <a class="reference internal" href="#drivers-and-plugins">Drivers and Plugins</a>).</p>
+therefore recorded in the request, and resolving uses it if the submodule is
+still unbound. The user changes it with <code class="docutils literal notranslate"><span class="pre">change_submod</span></code> on the
+<code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>, as for any submodule. The default should be a module of the
+driver’s own plugin (see <a class="reference internal" href="#drivers-and-plugins">Drivers and Plugins</a>).</p>
 <p>Module keys may be qualified keys, as for <code class="docutils literal notranslate"><span class="pre">ModuleManager::at</span></code>, <em>e.g.</em>,
 <code class="docutils literal notranslate"><span class="pre">{&quot;integrals&quot;,</span> <span class="pre">&quot;ERI4&quot;}</span></code>.</p>
 <p>A wired input must not be an input of a property type the driver satisfies.
 Property-type inputs are passed on every call, but the requests, and so the
-wired value, are resolved once, before the first call. Property-type inputs
-are added by <code class="docutils literal notranslate"><span class="pre">satisfies_property_type</span></code>, not by <code class="docutils literal notranslate"><span class="pre">add_input</span></code>, so they have no
-<code class="docutils literal notranslate"><span class="pre">set_target</span></code>. Wired inputs are set with <code class="docutils literal notranslate"><span class="pre">change_input</span></code> before the driver is
-locked.</p>
+wired value, are applied to the <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> before the first call.
+Property-type inputs are added by <code class="docutils literal notranslate"><span class="pre">satisfies_property_type</span></code>, not by
+<code class="docutils literal notranslate"><span class="pre">add_input</span></code>, so they have no <code class="docutils literal notranslate"><span class="pre">set_target</span></code>. Wired inputs are set with
+<code class="docutils literal notranslate"><span class="pre">change_input</span></code>, on the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code> or on the <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code>, before the
+<code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> runs.</p>
 <p>A wired input or submodule is still an ordinary input or submodule of the
 driver, and the driver’s <code class="docutils literal notranslate"><span class="pre">run_</span></code> may use it too.</p>
 </section>
@@ -688,31 +709,33 @@ driver, and the driver’s <code class="docutils literal notranslate"><span clas
 <h3>Overriding a Driver’s Choices<a class="headerlink" href="#overriding-a-driver-s-choices" title="Link to this heading"></a></h3>
 <p>Most of a driver’s choices are its inputs and submodules, which the user
 changes with <code class="docutils literal notranslate"><span class="pre">change_input</span></code> and <code class="docutils literal notranslate"><span class="pre">change_submod</span></code>. For the rest, <em>e.g.</em>, a
-choice the driver does not expose, the user adds fixed values to the call graph
-request, through <code class="docutils literal notranslate"><span class="pre">Module</span></code>:</p>
-<div class="highlight-c++ notranslate"><div class="highlight"><pre><span></span><span class="k">auto</span><span class="o">&amp;</span><span class="w"> </span><span class="n">request</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mm</span><span class="p">.</span><span class="n">at</span><span class="p">(</span><span class="s">&quot;My driver&quot;</span><span class="p">).</span><span class="n">call_graph_request</span><span class="p">();</span>
-<span class="n">request</span><span class="p">.</span><span class="n">set_submod</span><span class="p">(</span><span class="s">&quot;Module A&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;Submodule&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;My module&quot;</span><span class="p">);</span>
+choice the driver does not expose, the user sets the target directly:</p>
+<div class="highlight-c++ notranslate"><div class="highlight"><pre><span></span><span class="c1">// A submodule, before resolving</span>
+<span class="n">mm</span><span class="p">.</span><span class="n">change_submod</span><span class="p">(</span><span class="s">&quot;Module A&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;Submodule&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;My module&quot;</span><span class="p">);</span>
+
+<span class="c1">// An input, before or after resolving</span>
+<span class="k">auto</span><span class="w"> </span><span class="n">cg</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mm</span><span class="p">.</span><span class="n">resolve</span><span class="p">(</span><span class="s">&quot;My driver&quot;</span><span class="p">);</span>
+<span class="n">cg</span><span class="p">.</span><span class="n">change_input</span><span class="p">(</span><span class="s">&quot;Module A/Tolerance&quot;</span><span class="p">,</span><span class="w"> </span><span class="mf">1.0e-10</span><span class="p">);</span>
 </pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">Module::call_graph_request()</span></code> returns the current call graph request, which
-is stored in the driver’s <code class="docutils literal notranslate"><span class="pre">ModulePIMPL</span></code>. It throws if the
-module is not a driver, since only drivers resolve requests, or if the module
-is locked. The request exposes only <code class="docutils literal notranslate"><span class="pre">set_input</span></code> and <code class="docutils literal notranslate"><span class="pre">set_submod</span></code>
-requests.</p>
-<p>The user’s requests are applied after the developer’s, so they win (see
-<a class="reference internal" href="#locking-a-driver">Locking a Driver</a>). Changing the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>’s module instead, <em>e.g.</em>,
-with <code class="docutils literal notranslate"><span class="pre">mm.change_submod(&quot;Module</span> <span class="pre">A&quot;,</span> <span class="pre">...)</span></code>, changes the module the driver’s
-overlay points to. A driver that targets the same input or submodule
-overrules that change in its overlay.</p>
+<p>A user’s setting always wins over a driver’s, whether it is made on the
+<code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>’s module or on the <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> (see
+<a class="reference internal" href="call_graph/call_graph_state.html#call-graph-state-design"><span class="std std-ref">State of a Call Graph</span></a>). A setting the driver links to its own input
+or submodule is a <em>linked</em> setting of the <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code>. Setting it breaks the
+link, and <code class="docutils literal notranslate"><span class="pre">CallGraph::inactive_settings()</span></code> reports that the user overrode
+the driver. If the driver marked the request <code class="docutils literal notranslate"><span class="pre">required()</span></code>, resolving, or
+locking, fails instead, and names both.</p>
 </section>
 <section id="conditional-wiring">
 <h3>Conditional Wiring<a class="headerlink" href="#conditional-wiring" title="Link to this heading"></a></h3>
 <p>Some settings change several things at once. <code class="docutils literal notranslate"><span class="pre">set_target</span></code> can not express
 this, since it passes a value through unchanged. Other settings only matter
 for one choice, <em>e.g.</em>, a threshold that only a screened method reads.</p>
-<p><code class="docutils literal notranslate"><span class="pre">when(input_key,</span> <span class="pre">value)</span></code> starts a <em>chain</em> of branches. <code class="docutils literal notranslate"><span class="pre">otherwise(input_key,</span>
-<span class="pre">value)</span></code> starts a further branch with its own condition, and <code class="docutils literal notranslate"><span class="pre">otherwise()</span></code>
-starts a final branch that applies if no condition holds. A branch holds:</p>
+<p><code class="docutils literal notranslate"><span class="pre">when(setting,</span> <span class="pre">value)</span></code> starts a <em>chain</em> of branches. Its condition holds if
+the setting, <em>e.g.</em>, an input of the driver, has the value (see <a class="reference internal" href="#what-a-condition-tests">What a
+Condition Tests</a>). <code class="docutils literal notranslate"><span class="pre">otherwise(setting,</span> <span class="pre">value)</span></code> starts a further branch with
+its own condition, and <code class="docutils literal notranslate"><span class="pre">otherwise()</span></code> starts a final branch that applies if
+no condition holds. A branch holds:</p>
 <ul class="simple">
 <li><p>fixed values, set with <code class="docutils literal notranslate"><span class="pre">set_input(module_key,</span> <span class="pre">input_key,</span> <span class="pre">value)</span></code> and
 <code class="docutils literal notranslate"><span class="pre">set_submod(module_key,</span> <span class="pre">callback_key,</span> <span class="pre">submod_key)</span></code>; and</p></li>
@@ -737,8 +760,9 @@ For example:</p>
 <p>“Feature tolerance” only matters when “Enable feature” is true, so it is
 forwarded in that branch rather than with <code class="docutils literal notranslate"><span class="pre">set_target</span></code>.</p>
 <ul class="simple">
-<li><p><strong>First match.</strong> The conditions are tested, when the driver is locked, in
-the order the branches were declared. Only the first branch whose condition
+<li><p><strong>First match.</strong> The conditions are tested, when the <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> is
+resolved and whenever a setting they test changes, in the order the
+branches were declared. Only the first branch whose condition
 holds is applied. If none holds and there is no <code class="docutils literal notranslate"><span class="pre">otherwise()</span></code>, nothing in
 the chain is applied.</p></li>
 <li><p><strong>One owner per target.</strong> Within the developer’s request, a target is set by
@@ -746,9 +770,9 @@ at most one thing: one <code class="docutils literal notranslate"><span class="p
 may all set or forward to the same target, which is the point of a chain.
 Breaking this rule throws, so a driver’s own settings never compete and need
 no precedence rule. The rule is checked on the keys in the driver’s
-constructor, and again on the modules when the requests are
-resolved, which catches two keys for the same module, <em>e.g.</em>, <code class="docutils literal notranslate"><span class="pre">&quot;X&quot;</span></code> and
-<code class="docutils literal notranslate"><span class="pre">{&quot;plugin&quot;,</span> <span class="pre">&quot;X&quot;}</span></code>. The user’s requests are exempt, since overriding the
+constructor, and again on the nodes when the requests are applied, which
+catches two keys for the same module, <em>e.g.</em>, <code class="docutils literal notranslate"><span class="pre">&quot;X&quot;</span></code> and
+<code class="docutils literal notranslate"><span class="pre">{&quot;plugin&quot;,</span> <span class="pre">&quot;X&quot;}</span></code>. The user’s settings are exempt, since overriding the
 developer’s is their purpose.</p></li>
 <li><p><strong>Readable.</strong> Everything one input changes is written in one place, so a
 reader, and PluginPlay, can answer “what does the input change?”
@@ -766,18 +790,70 @@ also used by <code class="docutils literal notranslate"><span class="pre">set_ta
 is taken are reported like any other (see <a class="reference internal" href="#missing-targets">Missing Targets</a>), and
 <code class="docutils literal notranslate"><span class="pre">required()</span></code> on a branch marks every wiring request in it as required.
 Requests in branches that are not taken are not checked. The user’s
-requests are applied after the chains, so users can still override them.</p></li>
-<li><p><strong>Same restriction on inputs.</strong> A condition’s input must not be an input of
-a property type the driver satisfies, for the same reason as wired inputs.</p></li>
+settings win over the chains, so users can still override them.</p></li>
 </ul>
 <p>Because a chain is data rather than code, it is exported to Python as is,
 <em>e.g.</em>, <code class="docutils literal notranslate"><span class="pre">self.when(&quot;Density</span> <span class="pre">fitting&quot;,</span> <span class="pre">True).set_submod(...)</span></code>, and it can be
 recorded with the driver’s results. It also tells a reader, and PluginPlay,
-which of the driver’s inputs and submodules matter for which choice.</p>
+which settings matter for which choice.</p>
+<section id="what-a-condition-tests">
+<h4>What a Condition Tests<a class="headerlink" href="#what-a-condition-tests" title="Link to this heading"></a></h4>
+<p>A driver reconfigures the <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> below it, so a condition may test any
+setting of that <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> the driver can see, not only the driver’s own
+inputs. In particular, an enclosing driver can test an input of a driver
+nested in it, and need not declare and forward the input only to test it (see
+<a class="reference internal" href="#nested-drivers">Nested Drivers</a>). For example:</p>
+<div class="highlight-c++ notranslate"><div class="highlight"><pre><span></span><span class="n">add_submodule</span><span class="o">&lt;</span><span class="n">simde</span><span class="o">::</span><span class="n">AOEnergy</span><span class="o">&gt;</span><span class="p">(</span><span class="s">&quot;SCF&quot;</span><span class="p">).</span><span class="n">set_default</span><span class="p">(</span><span class="s">&quot;SCF Driver&quot;</span><span class="p">);</span>
+
+<span class="n">when</span><span class="p">({</span><span class="s">&quot;SCF&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;DFT Functional&quot;</span><span class="p">},</span><span class="w"> </span><span class="s">&quot;SVWN3&quot;</span><span class="p">)</span>
+<span class="w">    </span><span class="p">.</span><span class="n">set_submod</span><span class="p">(</span><span class="s">&quot;XC error&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;Grid&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;SVWN3 reference grid&quot;</span><span class="p">)</span>
+<span class="w">    </span><span class="p">.</span><span class="n">otherwise</span><span class="p">()</span>
+<span class="w">    </span><span class="p">.</span><span class="n">set_submod</span><span class="p">(</span><span class="s">&quot;XC error&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;Grid&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;Default reference grid&quot;</span><span class="p">);</span>
+</pre></div>
+</div>
+<p>The rules are:</p>
+<ul class="simple">
+<li><p><strong>Addresses start at the driver.</strong> A condition’s address is anchored at the
+driver: a single key names an input of the driver, and a longer address
+starts with the key of one of the driver’s submodules, <em>e.g.</em>,
+<code class="docutils literal notranslate"><span class="pre">{&quot;SCF&quot;,</span> <span class="pre">&quot;DFT</span> <span class="pre">Functional&quot;}</span></code>. Suffixes are not used, so what a condition
+tests can not change with what the user binds elsewhere in the graph.</p></li>
+<li><p><strong>A condition sees the CallGraph as the driver runs.</strong> The value tested is
+the setting’s value when the driver runs, <em>i.e.</em>, the value set by the
+developer, a plugin, the user, or an enclosing driver, which runs first
+(see <a class="reference internal" href="#resolving-a-driver">Resolving a Driver</a>). A driver nested in this one has not run yet,
+so its changes are not seen.</p></li>
+<li><p><strong>No settings the driver or a nested driver sets.</strong> A condition must not
+test a setting that the driver’s own requests set, or that a driver nested
+in it sets with <code class="docutils literal notranslate"><span class="pre">set_target</span></code> or in any branch of a chain. The condition
+would see the value from before that driver runs, not the value the module
+runs with. Resolving throws, and the message names the nested driver’s input
+to test instead. Since the check uses every branch, not only the branch
+taken, it does not depend on the other settings.</p></li>
+<li><p><strong>No property-type inputs.</strong> A condition must not test an input of a
+property type, of the driver or of any module below it, for the same reason
+as wired inputs. This also keeps a driver’s branch fixed while the
+<code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> runs.</p></li>
+<li><p><strong>Missing settings.</strong> If the address can not be followed, <em>e.g.</em>, because
+the user bound a module without the input to the submodule it starts with,
+the condition does not hold, and this is reported as an inactive setting.
+The keys after the first name settings of whatever modules are bound, so a
+misspelled key can not be told from a module without the setting, and is
+reported the same way rather than being an error. The first key names an
+input or submodule of the driver itself, so it is checked when the driver
+is constructed, and a misspelled first key is an error.</p></li>
+</ul>
+<p>Letting a condition also see the changes of nested drivers was considered.
+It would let an enclosing driver react to a choice a nested driver made, but
+the enclosing driver’s requests may change the nested driver’s inputs, and
+so its choice, and so what the enclosing driver tested. Resolving would then
+need to find a fixed point. Testing the CallGraph as the driver runs avoids
+the cycle, and matches the order in which drivers run.</p>
+</section>
 <section id="complicated-choices">
 <h4>Complicated Choices<a class="headerlink" href="#complicated-choices" title="Link to this heading"></a></h4>
-<p>A condition tests one input against one value. A choice that depends on
-several inputs, or that needs other logic, belongs in a driver of its own:</p>
+<p>A condition tests one setting against one value. A choice that depends on
+several settings, or that needs other logic, belongs in a driver of its own:</p>
 <ul class="simple">
 <li><p>If the affected modules share a parent that can be swapped, write a driver
 for each configuration of that parent. The outer driver wires a submodule
@@ -792,71 +868,69 @@ to PluginPlay. Turning the logic into a driver makes it visible so that it can
 be read, tested, and reused by PluginPlay.</p>
 </section>
 </section>
-<section id="locking-a-driver">
-<h3>Locking a Driver<a class="headerlink" href="#locking-a-driver" title="Link to this heading"></a></h3>
-<p>A driver is locked when it is first run through the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>. As for
-any module, locking a driver locks the modules below it. Before that, the
-<code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code> resolves the driver’s requests (see
-<a class="reference internal" href="call_graph/call_graph_state.html#call-graph-state-design"><span class="std std-ref">State of a Call Graph</span></a> for where the results live):</p>
+<section id="resolving-a-driver">
+<h3>Resolving a Driver<a class="headerlink" href="#resolving-a-driver" title="Link to this heading"></a></h3>
+<p>A driver’s requests are applied when a module whose call graph contains the
+driver is resolved, <em>e.g.</em>, with <code class="docutils literal notranslate"><span class="pre">mm.resolve(&quot;My</span> <span class="pre">driver&quot;)</span></code> (see
+<a class="reference internal" href="call_graph/call_graph_class.html#call-graph-class-design"><span class="std std-ref">Designing the ModuleGraph and CallGraph Classes</span></a>):</p>
 <ol class="arabic">
-<li><p><strong>Find the region.</strong> The driver’s <em>region</em> is the set of modules reachable
-from it. Nested drivers, and the modules below them, are in the region.
-Below a nested driver, the region follows the nested driver’s submodules
-and their defaults, but not the requests the nested driver has yet to
-resolve.</p></li>
-<li><p><strong>Bind defaults.</strong> Each submodule of the driver that has a default from
-<code class="docutils literal notranslate"><span class="pre">DriverSubmodule::set_default</span></code>, and that is still unbound, is bound to its
-default module in the submodule map the driver runs with. The driver’s own
-submodule requests are not changed.</p></li>
-<li><p><strong>Apply the requests</strong> to overlays of the modules in the region, in this
-order:</p>
+<li><p><strong>Merge.</strong> The <code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code> of the module being resolved, and the graphs
+it links to, are merged into the nodes of a <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code>. For each driver,
+the modules its requests name by key are merged too: the defaults of its
+submodules, and the modules of <code class="docutils literal notranslate"><span class="pre">set_submod</span></code> requests in every branch of
+every chain, taken or not. Finding a module by key is done through the
+<code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code> that holds the driver, so a driver does not need a way
+to find modules itself.</p></li>
+<li><p><strong>Bind defaults.</strong> Each submodule of a driver that has a default from
+<code class="docutils literal notranslate"><span class="pre">DriverSubmodule::set_default</span></code>, and that is still unbound, is bound to
+its default, with the driver source.</p></li>
+<li><p><strong>Pick the branches</strong>, <strong>outermost driver first</strong>. A driver’s chains are
+tested once every driver around it has picked its branches, so the values
+those drivers set are known, as they are when the drivers run (see <a class="reference internal" href="#what-a-condition-tests">What a
+Condition Tests</a>). A condition never tests what a nested driver sets, so
+a nested driver’s choice can not change an enclosing driver’s, and one
+pass is enough.</p></li>
+<li><p><strong>Apply the requests</strong> of each driver to the nodes in its <em>region</em>, <em>i.e.</em>,
+the nodes reachable from it, nested drivers and the nodes below them
+included. Drivers are applied <strong>innermost first</strong>, so that an enclosing
+driver’s request wins over a nested driver’s for the same target (see
+<a class="reference internal" href="#nested-drivers">Nested Drivers</a>). For each driver, in this order:</p>
 <ol class="arabic simple">
-<li><p>the developer’s <code class="docutils literal notranslate"><span class="pre">set_target</span></code> requests, and the
-branch of each chain whose condition holds (see <a class="reference internal" href="#conditional-wiring">Conditional Wiring</a>),
-in the order they were declared. These never set the same target, so
-their order does not matter;</p></li>
-<li><p>the user’s requests, in the order they were added; and</p></li>
-<li><p>the memoization policy.</p></li>
+<li><p>its <code class="docutils literal notranslate"><span class="pre">set_target</span></code> requests, and the requests of the branch each of its
+chains picked, in the order they were declared. These never set the
+same target, so their order does not matter; and</p></li>
+<li><p>its memoization policy.</p></li>
 </ol>
-<p>Within the first two, the requests that set submodules are applied before
-the requests that set inputs, since they decide which modules are in the
-region. Requests of either kind are applied in the order above. A request
-whose target a later request removes from the region is reported as
-inactive.</p>
-<p>A module whose input or submodule changes gets an overlay, and so does
-every module between it and the driver, since their submodules must be
-bound to the overlays. A module bound in several places gets one overlay.
-A request which sets a target to the value it already has changes nothing,
-so it makes no overlay. Targets that are missing are handled as described
-in <a class="reference internal" href="#missing-targets">Missing Targets</a>.</p>
+<p>Within the first, the requests that set submodules are applied before the
+requests that set inputs, since they decide which nodes are in the region.
+A request whose target a later request removes from the region is reported
+as inactive.</p>
+<p>A request is a link, not a copy: the target’s value is the value of the
+driver’s input or submodule, with the driver source, and follows it when
+the user changes it. The requests are recorded on the <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code>, but
+the nodes are not changed: when the driver runs, it copies the modules
+below it and applies its requests to the copies, so a module that is also
+used outside the driver is not changed there (see
+<a class="reference internal" href="call_graph/call_graph_class.html#call-graph-class-design"><span class="std std-ref">Designing the ModuleGraph and CallGraph Classes</span></a>).</p>
 </li>
-<li><p><strong>Resolve nested drivers.</strong> Each nested driver in the region resolves its
-own requests in the same way, with the inputs the enclosing driver gave it,
-and on top of the overlays the enclosing driver made below it (see
-<a class="reference internal" href="#nested-drivers">Nested Drivers</a>).</p></li>
-<li><p><strong>Lock</strong> every module the driver reaches, overlays and originals, then the
-driver. Locking computes each module’s fingerprint for memoization (see
-<a class="reference internal" href="call_graph/call_graph_state.html#call-graph-state-design"><span class="std std-ref">State of a Call Graph</span></a>).</p></li>
+<li><p><strong>Check</strong> that the <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> is ready to run. Targets that are missing
+are handled as described in <a class="reference internal" href="#missing-targets">Missing Targets</a>.</p></li>
 </ol>
-<p>A <code class="docutils literal notranslate"><span class="pre">set_submod</span></code> request, a submodule default, or the module bound to a
-wired submodule may be a module that was not reachable from the driver
-before. That module and everything below it become part of the region.
-Finding a module by key is done by the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>, so a driver does not
-need a way to find modules itself.</p>
-<p>When the driver runs, its <code class="docutils literal notranslate"><span class="pre">run_</span></code> gets the submodule map that binds its
-submodules to the overlays, so the changes are seen at every level below the
-driver. The overlays are ordinary <code class="docutils literal notranslate"><span class="pre">Module</span></code> objects, so they run through the
-usual <code class="docutils literal notranslate"><span class="pre">Module::run</span></code>.</p>
+<p>When the <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> runs, it is locked, and each node, and each copy a
+driver needs, is materialized into a locked <code class="docutils literal notranslate"><span class="pre">Module</span></code>. The driver’s <code class="docutils literal notranslate"><span class="pre">run_</span></code>
+gets the materialized modules as its submodules, so the changes are seen at
+every level below the driver, and the modules run through the usual
+<code class="docutils literal notranslate"><span class="pre">Module::run</span></code>.</p>
 <section id="missing-targets">
 <h4>Missing Targets<a class="headerlink" href="#missing-targets" title="Link to this heading"></a></h4>
 <p>Consider a driver written with the left graph of
 <a class="reference internal" href="#fig-switching-modules"><span class="std std-numref">Fig. 6</span></a> in mind, which sets inputs of module “D”.
-Before running the driver, the user swaps module “C” for a module “F” that
-does not call “D”. When the driver is locked, “D” is not in its region, and
+Before resolving the driver, the user swaps module “C” for a module “F” that
+does not call “D”. When the driver is resolved, “D” is not in its region, and
 the settings that target “D” have nothing to change.</p>
 <p>Making this an error would forbid the very changes drivers are meant to
 support. Ignoring it silently would hide typos and modules that a newer version
-of a plugin renamed. Locking therefore tells the cases apart:</p>
+of a plugin renamed. Resolving therefore tells the cases apart:</p>
 <ol class="arabic simple">
 <li><p><strong>The key is unknown.</strong> The <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code> has no module with the
 target’s key. This is an error. The message names the driver, the wiring
@@ -864,11 +938,11 @@ request, and the key. The exception is a qualified key whose plugin is not
 loaded, which is treated as the next case (see <a class="reference internal" href="#drivers-and-plugins">Drivers and Plugins</a>).</p></li>
 <li><p><strong>The module exists but is not in the region.</strong> This includes a module that
 an earlier setting cut off from the driver, <em>e.g.</em>, by rebinding the
-submodule that called it. The setting is inactive and is skipped. Locking
-logs one message per inactive setting through the runtime’s logger, <em>e.g.</em>,
-<code class="docutils literal notranslate"><span class="pre">&quot;My</span> <span class="pre">configurable</span> <span class="pre">driver&quot;:</span> <span class="pre">&quot;Tolerance&quot;</span> <span class="pre">has</span> <span class="pre">no</span> <span class="pre">effect</span> <span class="pre">because</span> <span class="pre">&quot;A</span> <span class="pre">helper&quot;</span>
-<span class="pre">is</span> <span class="pre">not</span> <span class="pre">in</span> <span class="pre">the</span> <span class="pre">call</span> <span class="pre">graph</span></code>. A target field that does not exist on a module
-that is in the region, <em>e.g.</em>, a misspelled input key, is an error.</p></li>
+submodule that called it. The setting is inactive and is skipped. It is
+recorded, <em>e.g.</em>, <code class="docutils literal notranslate"><span class="pre">&quot;My</span> <span class="pre">configurable</span> <span class="pre">driver&quot;:</span> <span class="pre">&quot;Tolerance&quot;</span> <span class="pre">has</span> <span class="pre">no</span> <span class="pre">effect</span>
+<span class="pre">because</span> <span class="pre">&quot;A</span> <span class="pre">helper&quot;</span> <span class="pre">is</span> <span class="pre">not</span> <span class="pre">in</span> <span class="pre">the</span> <span class="pre">call</span> <span class="pre">graph</span></code>. A target field that does
+not exist on a module that is in the region, <em>e.g.</em>, a misspelled input
+key, is an error.</p></li>
 <li><p><strong>The setting belongs to a branch that is not taken.</strong> The requests of the
 branch are not checked at all. The driver’s inputs and submodules that only
 that branch forwards are reported as inactive only if the user changed them
@@ -879,14 +953,16 @@ of a screened method, would be inactive in every other configuration of the
 driver. Forwarding it in the branch that makes that choice, rather than with
 <code class="docutils literal notranslate"><span class="pre">set_target</span></code>, keeps the default configuration free of such reports.</p>
 <p>A wiring request marked <code class="docutils literal notranslate"><span class="pre">required()</span></code> must take effect. If it would be
-inactive, locking throws, with the same message that would have been logged.
-Driver authors use this for settings where doing nothing would give wrong
-results, rather than results the setting does not apply to.</p>
-<p>The inactive settings are stored on the driver’s <code class="docutils literal notranslate"><span class="pre">ModulePIMPL</span></code> when its
-requests are resolved, and <code class="docutils literal notranslate"><span class="pre">Module::inactive_settings()</span></code> returns them. It
-returns an empty list for modules that are not drivers. Seeing which settings
-would be inactive before locking, without paying for a calculation, is left to
-the read-only <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> (see <a class="reference internal" href="call_graph/call_graph_class.html#call-graph-class-design"><span class="std std-ref">Designing the CallGraph Class</span></a>).</p>
+inactive, or a user’s setting overrides it, resolving throws, with the same
+message that would have been recorded. Since changing an input of a driver can
+switch branches, locking the <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> checks again. Driver authors use
+<code class="docutils literal notranslate"><span class="pre">required()</span></code> for settings where doing nothing would give wrong results,
+rather than results the setting does not apply to.</p>
+<p><code class="docutils literal notranslate"><span class="pre">CallGraph::inactive_settings()</span></code> returns the inactive settings, and is
+up to date after every change to the <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code>, so a user can see which
+settings would have no effect before paying for a calculation. The user’s own
+settings are checked when they are made, so a typo in a user’s setting is an
+error at once.</p>
 <p>A setting that targets “D” still applies if “D” is reachable some other way,
 <em>e.g.</em>, if “F” also calls “D”. Targets name modules, not places in the call
 graph (see <a class="reference internal" href="#identifying-modules-in-the-call-graph">Identifying Modules in the Call Graph</a>).</p>
@@ -894,66 +970,86 @@ graph (see <a class="reference internal" href="#identifying-modules-in-the-call-
 <section id="identifying-modules-in-the-call-graph">
 <h4>Identifying Modules in the Call Graph<a class="headerlink" href="#identifying-modules-in-the-call-graph" title="Link to this heading"></a></h4>
 <p>A target is identified by the key of the module in the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>, and
-refers to that module’s overlay in the driver’s region. The <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>
-finds the module by key, and keeps a map from each module to its overlay while
-it resolves the driver’s requests.</p>
+refers to the node of that module in the driver’s region. The key is found
+when the driver is resolved, and every node remembers the key of the module
+it came from. Users address settings differently, by name or by path (see
+<a class="reference internal" href="call_graph/call_graph_class.html#call-graph-class-design"><span class="std std-ref">Designing the ModuleGraph and CallGraph Classes</span></a>), since a user sees the graph, while a driver’s
+developer knows only the keys of the modules the driver assumes.</p>
 </section>
-<section id="copying-a-locked-driver">
-<h4>Copying a Locked Driver<a class="headerlink" href="#copying-a-locked-driver" title="Link to this heading"></a></h4>
-<p>A driver’s settings are applied to overlays, never to the driver, so a locked
-driver still has the bindings, inputs, and user’s requests the user gave it.
-<code class="docutils literal notranslate"><span class="pre">unlocked_copy</span></code>, and therefore <code class="docutils literal notranslate"><span class="pre">ModuleManager::copy_module</span></code>, gives a
-driver with those, and no overlays. The copy resolves its requests again when
-it is locked. To use other settings after a driver is locked, the user copies
-it:</p>
-<div class="highlight-c++ notranslate"><div class="highlight"><pre><span></span><span class="n">mm</span><span class="p">.</span><span class="n">copy_module</span><span class="p">(</span><span class="s">&quot;QCUP SCF&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;QCUP SCF taylor&quot;</span><span class="p">);</span>
-<span class="n">mm</span><span class="p">.</span><span class="n">change_input</span><span class="p">(</span><span class="s">&quot;QCUP SCF taylor&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;UQ Type&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;taylor model&quot;</span><span class="p">);</span>
+<section id="trying-other-settings">
+<h4>Trying Other Settings<a class="headerlink" href="#trying-other-settings" title="Link to this heading"></a></h4>
+<p>A driver’s settings are applied to a <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code>, never to the driver or to
+the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>’s modules, and the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>’s modules are never
+locked. To try other settings, the user either configures the module again
+and resolves it again, or configures an unlocked copy of a <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code>:</p>
+<div class="highlight-c++ notranslate"><div class="highlight"><pre><span></span><span class="k">auto</span><span class="w"> </span><span class="n">cg</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mm</span><span class="p">.</span><span class="n">resolve</span><span class="p">(</span><span class="s">&quot;QCUP SCF&quot;</span><span class="p">);</span>
+<span class="k">auto</span><span class="w"> </span><span class="n">e0</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cg</span><span class="p">.</span><span class="n">run_as</span><span class="o">&lt;</span><span class="n">simde</span><span class="o">::</span><span class="n">AOEnergy</span><span class="o">&gt;</span><span class="p">(</span><span class="n">aos</span><span class="p">,</span><span class="w"> </span><span class="n">sys</span><span class="p">);</span>
+
+<span class="k">auto</span><span class="w"> </span><span class="n">cg2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cg</span><span class="p">.</span><span class="n">unlocked_copy</span><span class="p">();</span>
+<span class="n">cg2</span><span class="p">.</span><span class="n">change_input</span><span class="p">(</span><span class="s">&quot;UQ Type&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;interval&quot;</span><span class="p">);</span>
+<span class="k">auto</span><span class="w"> </span><span class="n">e1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cg2</span><span class="p">.</span><span class="n">run_as</span><span class="o">&lt;</span><span class="n">simde</span><span class="o">::</span><span class="n">AOEnergy</span><span class="o">&gt;</span><span class="p">(</span><span class="n">aos</span><span class="p">,</span><span class="w"> </span><span class="n">sys</span><span class="p">);</span>
 </pre></div>
 </div>
-<p>Because the requests are resolved when the driver is locked, rather than when
-the driver is added, changes the user makes to the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>’s modules
-beforehand, <em>e.g.</em>, a basis-set threshold, are picked up by the driver.</p>
+<p>The results of nodes whose state did not change are reused through
+memoization (see <a class="reference internal" href="call_graph/call_graph_state.html#call-graph-state-design"><span class="std std-ref">State of a Call Graph</span></a>). To keep a configuration in
+the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>, the user copies the driver with <code class="docutils literal notranslate"><span class="pre">copy_module</span></code> and
+changes the copy.</p>
+<p>Because the requests are applied when resolving, changes the user makes to the
+<code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>’s modules beforehand, <em>e.g.</em>, a basis-set threshold, are
+picked up by the driver.</p>
 </section>
 </section>
 <section id="nested-drivers">
 <h3>Nested Drivers<a class="headerlink" href="#nested-drivers" title="Link to this heading"></a></h3>
-<p>A driver’s region may contain other drivers. The rules are:</p>
+<p>A driver’s region may contain other drivers. Every driver in a <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> is
+applied to the same nodes, so nesting needs few rules:</p>
 <ul class="simple">
-<li><p><strong>Reaching through.</strong> An enclosing driver may target any module in its
-region, including modules below a nested driver. It configures a nested
-driver through the nested driver’s inputs and submodules, or sets the
-modules below the nested driver directly. Its overlays are bound everywhere
-in its region, below nested drivers too, so a module the enclosing driver
-changes runs with that change wherever it is called.</p></li>
-<li><p><strong>Outermost first.</strong> Requests are resolved from the outermost driver
-inward. A nested driver’s wiring uses the values the enclosing driver gave
-it, and is applied on top of the overlays the enclosing driver made, <em>i.e.</em>,
-a nested driver’s overlay of a module may point to the enclosing driver’s
-overlay of it.</p></li>
-<li><p><strong>The enclosing driver wins.</strong> If a nested driver’s request sets a target
-that an enclosing driver already set, the nested driver’s request has no
-effect and is reported as inactive. If the request is required, resolving
-the nested driver throws. The same holds for the memoization setting of a
-module. Binding a submodule to an overlay of the module already bound to it,
-which the enclosing driver does above every module it changes, does not set
-the submodule. This mirrors how the user’s requests override the developer’s: the
-enclosing driver is the user of the nested driver. The user’s own requests
-on a nested driver still override its developer’s requests.</p></li>
-<li><p><strong>Overlays of nested drivers.</strong> A nested driver whose inputs or submodules
-the enclosing driver sets, or below which the enclosing driver made an
-overlay, gets an overlay, like any other module. The overlay resolves the
-nested driver’s requests with those values, and owns the overlays it makes.</p></li>
+<li><p><strong>Reaching through.</strong> An enclosing driver may target any node in its region,
+including nodes below a nested driver. It configures a nested driver
+through the nested driver’s inputs and submodules, or sets the nodes below
+the nested driver directly.</p></li>
+<li><p><strong>Innermost first, so the enclosing driver wins.</strong> A nested driver is
+applied before the drivers around it. If an enclosing driver sets a target
+that a nested driver already set, the enclosing driver’s value wins, and
+the nested driver’s request is reported as overridden. If the nested
+driver’s request is required, resolving throws. This mirrors how the user’s
+settings override every driver’s: the enclosing driver is a user of the
+nested driver, and is closer to the real user. The same holds when the
+drivers run: the nested driver copies the copies its enclosing driver made,
+and the enclosing driver’s settings on them still win.</p></li>
+<li><p><strong>Everything is a setting of the CallGraph.</strong> An input of a nested driver
+that the enclosing driver forwards to is linked, and so is listed under the
+enclosing driver’s input. Every other input of the nested driver is free,
+and is listed by the <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> like the enclosing driver’s. An
+enclosing driver therefore declares only the settings it does something
+with. It does not declare a setting only to pass it on, or only to test it,
+since its conditions can test a nested driver’s inputs directly (see <a class="reference internal" href="#what-a-condition-tests">What
+a Condition Tests</a>).</p></li>
 </ul>
-<p>The enclosing driver sees the call graph below a nested driver as the nested
-driver’s submodules and their defaults bind it. A module that only a request
-of the nested driver brings into the call graph is not in the enclosing
-driver’s region, so the enclosing driver can not target it.</p>
+<p>For example, the QCUP SCF driver wraps the SCF driver, which has a <code class="docutils literal notranslate"><span class="pre">&quot;DFT</span>
+<span class="pre">Functional&quot;</span></code> input. The QCUP SCF driver picks how it estimates the error of
+the exchange-correlation grid from the functional, so one of its chains tests
+<code class="docutils literal notranslate"><span class="pre">{&quot;SCF&quot;,</span> <span class="pre">&quot;DFT</span> <span class="pre">Functional&quot;}</span></code>, the SCF driver’s input. It declares no
+<code class="docutils literal notranslate"><span class="pre">&quot;DFT</span> <span class="pre">Functional&quot;</span></code> of its own. The SCF driver’s input is free, the user sees
+one <code class="docutils literal notranslate"><span class="pre">&quot;DFT</span> <span class="pre">Functional&quot;</span></code>, and both drivers see the same value:</p>
+<div class="highlight-c++ notranslate"><div class="highlight"><pre><span></span><span class="k">auto</span><span class="w"> </span><span class="n">cg</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mm</span><span class="p">.</span><span class="n">resolve</span><span class="p">(</span><span class="s">&quot;QCUP SCF&quot;</span><span class="p">);</span>
+<span class="n">cg</span><span class="p">.</span><span class="n">change_input</span><span class="p">(</span><span class="s">&quot;DFT Functional&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;SVWN3&quot;</span><span class="p">);</span><span class="w">  </span><span class="c1">// the SCF driver&#39;s input</span>
+</pre></div>
+</div>
+<p>An enclosing driver still declares an input of its own when it sets the
+nested driver’s input from something else, <em>e.g.</em>, from a choice of method
+that sets several settings at once.</p>
+<p>The modules that a nested driver binds by key are merged when the
+<code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> is resolved, so they are in the enclosing driver’s region too,
+and the enclosing driver can target them.</p>
 <p>An earlier version of this design forbade targeting modules below a nested
 driver, so that nested drivers were opaque. That ruled out a driver which
 adds uncertainty quantification to the SCF driver: the SCF driver chooses,
 <em>e.g.</em>, the Fock operator, while the enclosing driver must set the integrals
 and the diagonalizer below it. Exposing every such setting as an input of the
-SCF driver would have merged the two drivers.</p>
+SCF driver would have merged the two drivers. A later version allowed it, but
+applied each driver separately, outermost first, and needed rules to stop a
+nested driver from undoing its enclosing driver’s settings.</p>
 </section>
 <section id="drivers-and-plugins">
 <h3>Drivers and Plugins<a class="headerlink" href="#drivers-and-plugins" title="Link to this heading"></a></h3>
@@ -981,9 +1077,9 @@ its default with <code class="docutils literal notranslate"><span class="pre">de
 </li>
 <li><p><strong>Missing providers leave the driver not ready.</strong> If no preferred provider
 for a submodule is loaded, the submodule stays unset, and the driver is not
-ready, like any other module with an unset submodule. Running it fails with
-the list of unset submodules, so the user knows which modules to load or
-supply.</p></li>
+ready, like any other module with an unset submodule. Resolving it fails
+with the list of unset submodules, so the user knows which modules to load
+or supply.</p></li>
 <li><p><strong>Defaults in the constructor only name the plugin’s own modules.</strong> The
 default of a driver’s submodule and the module of <code class="docutils literal notranslate"><span class="pre">set_submod</span></code> are named
 directly and have no fallback when a provider is not loaded, so they should
@@ -997,11 +1093,12 @@ the setting is inactive, as if the user had swapped the module out (see
 <a class="reference internal" href="#missing-targets">Missing Targets</a>). The user may have supplied a replacement from another
 plugin on purpose.</p></li>
 <li><p><strong>Defaults are applied before requests are resolved.</strong> The
-<code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code> applies defaults in <code class="docutils literal notranslate"><span class="pre">wire_defaults</span></code>, and a driver’s
-requests are resolved when the driver is locked, which is after
-<code class="docutils literal notranslate"><span class="pre">wire_defaults</span></code>. The resolution therefore sees every default that the
-loaded plugins set, both for the driver’s own submodules and for the modules
-below it.</p></li>
+<code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code> applies defaults in <code class="docutils literal notranslate"><span class="pre">wire_defaults</span></code>, with the plugin
+source, and a driver’s requests are applied when a <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> is
+resolved, which is after <code class="docutils literal notranslate"><span class="pre">wire_defaults</span></code>. The resolution therefore sees
+every default that the loaded plugins set, both for the driver’s own
+submodules and for the modules below it, and the driver’s requests
+override them.</p></li>
 </ul>
 </section>
 <section id="python">
@@ -1012,14 +1109,12 @@ from <code class="docutils literal notranslate"><span class="pre">pluginplay.Dri
 <code class="docutils literal notranslate"><span class="pre">add_submodule</span></code>, which return the Python bindings of <code class="docutils literal notranslate"><span class="pre">DriverInput</span></code> and
 <code class="docutils literal notranslate"><span class="pre">DriverSubmodule</span></code>, <em>e.g.</em>,
 <code class="docutils literal notranslate"><span class="pre">self.add_input(&quot;Tolerance&quot;).set_default(1e-8).set_target(&quot;My</span> <span class="pre">step&quot;,</span>
-<span class="pre">&quot;Tolerance&quot;)</span></code>, and <code class="docutils literal notranslate"><span class="pre">when</span></code> and <code class="docutils literal notranslate"><span class="pre">wire_memoization</span></code>. <code class="docutils literal notranslate"><span class="pre">CallGraphRequest</span></code> and
-<code class="docutils literal notranslate"><span class="pre">Module.call_graph_request()</span></code> are exported, so Python users override a
-driver’s choices as C++ users do. No new ownership rules are needed, since
-drivers are modules and overlays are <code class="docutils literal notranslate"><span class="pre">Module</span></code> objects. Both the C++
-<code class="docutils literal notranslate"><span class="pre">ModuleManager::run_as</span></code> and the Python <code class="docutils literal notranslate"><span class="pre">ModuleManager.run_as</span></code> call
-<code class="docutils literal notranslate"><span class="pre">ModuleManager::resolve_drivers</span></code>, which resolves the requests of every driver
-reachable from the module about to run, so both run drivers with their
-settings.</p>
+<span class="pre">&quot;Tolerance&quot;)</span></code>, and <code class="docutils literal notranslate"><span class="pre">when</span></code> and <code class="docutils literal notranslate"><span class="pre">wire_memoization</span></code>. <code class="docutils literal notranslate"><span class="pre">CallGraphRequest</span></code> is
+exported read-only, so Python users can inspect a driver’s requests, and
+<code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> is exported, so they configure a driver’s settings as C++ users
+do. No new ownership rules are needed, since drivers are modules. Both the
+C++ <code class="docutils literal notranslate"><span class="pre">ModuleManager::run_as</span></code> and the Python <code class="docutils literal notranslate"><span class="pre">ModuleManager.run_as</span></code> resolve
+a <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> and run it, so both run drivers with their settings.</p>
 </section>
 </section>
 <section id="further-considerations">
@@ -1027,32 +1122,28 @@ settings.</p>
 <ul class="simple">
 <li><p><strong>A Driver class.</strong> An earlier version of this design had a <code class="docutils literal notranslate"><span class="pre">Driver</span></code> class,
 derived from <code class="docutils literal notranslate"><span class="pre">Module</span></code>, for the user’s API, and a <code class="docutils literal notranslate"><span class="pre">DriverPIMPL</span></code> for the
-user’s requests. Both were dropped. The user’s API is one function on
-<code class="docutils literal notranslate"><span class="pre">Module</span></code>, <code class="docutils literal notranslate"><span class="pre">call_graph_request()</span></code>, and the user’s requests live in
-<code class="docutils literal notranslate"><span class="pre">ModulePIMPL</span></code> next to the user’s inputs.</p></li>
-<li><p><strong>Inspecting a resolved driver.</strong> A read-only <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code>, to list what a
-driver will run and which settings would be inactive before it is locked,
-is left for later (see <a class="reference internal" href="call_graph/call_graph_class.html#call-graph-class-design"><span class="std std-ref">Designing the CallGraph Class</span></a>).</p></li>
-<li><p><strong>Memoization.</strong> An overlay reuses results of the module it points to
-exactly when its state, and the state of everything below it, is the same.
-This relies on the fingerprints of <a class="reference internal" href="call_graph/call_graph_state.html#call-graph-state-design"><span class="std std-ref">State of a Call Graph</span></a>, which
-replace submodule UUIDs in memoization keys.</p></li>
-<li><p><strong>Running a driver outside the ModuleManager.</strong> <code class="docutils literal notranslate"><span class="pre">Module::run</span></code> on a driver
-that has not run through the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code> throws, since the driver’s
-requests name modules by key. Most requests name modules that are already
-reachable from the driver, and each module’s name is its key, so they could
-be resolved without the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>. Only a module named by
-<code class="docutils literal notranslate"><span class="pre">set_submod</span></code> or a submodule default, that is not already reachable,
-truly needs it. This is left for later, since names are only unique within
-a plugin.</p></li>
+user’s requests. Both were dropped. A later version had user requests,
+added through <code class="docutils literal notranslate"><span class="pre">Module::call_graph_request()</span></code> and stored in
+<code class="docutils literal notranslate"><span class="pre">ModulePIMPL</span></code>. They were dropped too: users now set the targets directly,
+as settings of the <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> or of the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>’s modules.</p></li>
+<li><p><strong>Memoization.</strong> A node reuses results of another node, or of a previous
+<code class="docutils literal notranslate"><span class="pre">CallGraph</span></code>, exactly when its state, and the state of everything below
+it, is the same. This relies on the fingerprints of
+<a class="reference internal" href="call_graph/call_graph_state.html#call-graph-state-design"><span class="std std-ref">State of a Call Graph</span></a>, which replace submodule UUIDs in
+memoization keys.</p></li>
+<li><p><strong>Running a driver outside the ModuleManager.</strong> A driver’s requests name
+modules by key, so a driver whose <code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code> is not held by a
+<code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code> can only be resolved if every module its requests name is
+already linked. Most requests name modules that are already reachable from
+the driver. Only a module named by <code class="docutils literal notranslate"><span class="pre">set_submod</span></code> or a submodule default,
+that is not already reachable, truly needs the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>.</p></li>
 <li><p><strong>Fixed wiring.</strong> Earlier versions of this design had fixed wiring at the
 top level of the constructor, which set a target to a value the user could
 not see. It was removed because every such value is better as an input or
 submodule of the driver, with the value as its default. Fixed wiring
 protected nothing, since users could overrule it anyway, and it competed
 with conditional wiring for the same targets, which needed a precedence
-rule. Fixed values remain only in conditional chains and the user’s
-requests.</p></li>
+rule. Fixed values remain only in conditional chains.</p></li>
 <li><p><strong>Wiring functions.</strong> Earlier versions of this design wired a driver’s
 inputs with <code class="docutils literal notranslate"><span class="pre">wire_input(module_key,</span> <span class="pre">target_input_key,</span> <span class="pre">input_key)</span></code>, plus an
 overload taking a default value that also added the input. The two forms
@@ -1072,9 +1163,10 @@ add wiring requests with arbitrary logic. It is left out for now in favor of
 dispatch drivers (see <a class="reference internal" href="#complicated-choices">Complicated Choices</a>), since a callback can not be
 inspected without running it. It can be added later if dispatch drivers
 prove cumbersome.</p></li>
-<li><p><strong>Paths.</strong> Targets refer to a module by key. Paths such as
-<code class="docutils literal notranslate"><span class="pre">&quot;Loop/Fock</span> <span class="pre">matrix</span> <span class="pre">builder/J</span> <span class="pre">builder&quot;</span></code> may be useful to target one place
-in the call graph and are left for later.</p></li>
+<li><p><strong>Paths.</strong> Targets refer to a module by key. Users address settings by
+name or path (see <a class="reference internal" href="call_graph/call_graph_class.html#call-graph-class-design"><span class="std std-ref">Designing the ModuleGraph and CallGraph Classes</span></a>). Letting a driver’s
+targets use paths, <em>e.g.</em>, <code class="docutils literal notranslate"><span class="pre">&quot;Loop/Fock</span> <span class="pre">matrix</span> <span class="pre">builder/J</span> <span class="pre">builder&quot;</span></code>, to
+target one place in the call graph is left for later.</p></li>
 <li><p><strong>Existing driver modules.</strong> Modules like <code class="docutils literal notranslate"><span class="pre">&quot;SCF</span> <span class="pre">Driver&quot;</span></code> keep working
 unchanged. They become drivers in this sense only if their class is changed
 to derive from <code class="docutils literal notranslate"><span class="pre">DriverBase</span></code>, <em>e.g.</em>, by switching from <code class="docutils literal notranslate"><span class="pre">DECLARE_MODULE</span></code>

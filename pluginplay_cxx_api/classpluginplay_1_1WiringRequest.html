@@ -74,11 +74,9 @@ $(function() {
 </div><!-- top -->
 <div class="header">
   <div class="summary">
-<a href="#nested-classes">Classes</a> &#124;
 <a href="#pub-types">Public Types</a> &#124;
 <a href="#pub-methods">Public Member Functions</a> &#124;
 <a href="#pub-static-methods">Static Public Member Functions</a> &#124;
-<a href="#friends">Friends</a> &#124;
 <a href="classpluginplay_1_1WiringRequest-members.html">List of all members</a>  </div>
   <div class="headertitle"><div class="title">pluginplay::WiringRequest Class Reference</div></div>
 </div><!--header-->
@@ -174,12 +172,6 @@ Static Public Member Functions</h2></td></tr>
 <tr class="memitem:a31d5800582163d47ea62cd10181a0d95" id="r_a31d5800582163d47ea62cd10181a0d95"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="classpluginplay_1_1WiringRequest.html">WiringRequest</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1WiringRequest.html#a31d5800582163d47ea62cd10181a0d95">make_forward_submod</a> (<a class="el" href="classpluginplay_1_1WiringRequest.html#a7c29553f55a642aa19ba8cf8bf52b827">qualified_key</a> <a class="el" href="classpluginplay_1_1WiringRequest.html#a04d26e4c2de7a685cfc9bf1bad915e2f">module_key</a>, <a class="el" href="classpluginplay_1_1WiringRequest.html#a85e91094441a67a91a39672841b1c83e">key_type</a> target_callback_key, <a class="el" href="classpluginplay_1_1WiringRequest.html#a85e91094441a67a91a39672841b1c83e">key_type</a> callback_key)</td></tr>
 <tr class="memdesc:a31d5800582163d47ea62cd10181a0d95"><td class="mdescLeft">&#160;</td><td class="mdescRight">Makes a request forwarding one of the driver's submodules.  <br /></td></tr>
 <tr class="separator:a31d5800582163d47ea62cd10181a0d95"><td class="memSeparator" colspan="2">&#160;</td></tr>
-</table><table class="memberdecls">
-<tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="friends" name="friends"></a>
-Friends</h2></td></tr>
-<tr class="memitem:afd63bb2c977471e2026d45da1501dc29" id="r_afd63bb2c977471e2026d45da1501dc29"><td class="memItemLeft" align="right" valign="top"><a id="afd63bb2c977471e2026d45da1501dc29" name="afd63bb2c977471e2026d45da1501dc29"></a>
-class&#160;</td><td class="memItemRight" valign="bottom"><b>CallGraphRequest</b></td></tr>
-<tr class="separator:afd63bb2c977471e2026d45da1501dc29"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>One input or submodule a driver sets on a module below it. </p>
@@ -190,7 +182,7 @@ class&#160;</td><td class="memItemRight" valign="bottom"><b>CallGraphRequest</b>
 <li>forward_input sets the target input to the value of one of the driver's inputs, and</li>
 <li>forward_submod binds the target submodule to the module bound to one of the driver's submodules.</li>
 </ul>
-<p>Wiring requests are data. They name modules by key, and are resolved by the <a class="el" href="classpluginplay_1_1ModuleManager.html" title="Class responsible for holding and managing modules.">ModuleManager</a> when the driver is locked. Requests are made through <a class="el" href="classpluginplay_1_1CallGraphRequest.html" title="What a driver sets on the modules below it.">CallGraphRequest</a>, <a class="el" href="classpluginplay_1_1ConditionalWiring.html" title="A chain of branches, the first of which whose condition holds is applied.">ConditionalWiring</a>, <a class="el" href="classpluginplay_1_1DriverInput.html" title="An input of a driver, as it is declared.">DriverInput</a>, and <a class="el" href="classpluginplay_1_1DriverSubmodule.html" title="A submodule of a driver, as it is declared.">DriverSubmodule</a>. </p>
+<p>Wiring requests are data. They name modules by key, and are resolved when a <a class="el" href="classpluginplay_1_1CallGraph.html" title="The settings of one calculation, resolved and ready to run.">CallGraph</a> holding the driver is resolved. Requests are made through <a class="el" href="classpluginplay_1_1CallGraphRequest.html" title="What a driver sets on the modules below it.">CallGraphRequest</a>, <a class="el" href="classpluginplay_1_1ConditionalWiring.html" title="A chain of branches, the first of which whose condition holds is applied.">ConditionalWiring</a>, <a class="el" href="classpluginplay_1_1DriverInput.html" title="An input of a driver, as it is declared.">DriverInput</a>, and <a class="el" href="classpluginplay_1_1DriverSubmodule.html" title="A submodule of a driver, as it is declared.">DriverSubmodule</a>. </p>
 </div><h2 class="groupheader">Member Function Documentation</h2>
 <a id="a9c0af680a2370ad380d1e10bb4d37f8d" name="a9c0af680a2370ad380d1e10bb4d37f8d"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a9c0af680a2370ad380d1e10bb4d37f8d">&#9670;&#160;</a></span>make_forward_input()</h2>

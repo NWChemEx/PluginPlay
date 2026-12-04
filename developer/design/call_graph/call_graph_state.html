@@ -20,7 +20,7 @@
     <script src="../../../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
     <link rel="search" title="Search" href="../../../search.html" />
-    <link rel="next" title="Designing the CallGraph Class" href="call_graph_class.html" />
+    <link rel="next" title="Designing the ModuleGraph and CallGraph Classes" href="call_graph_class.html" />
     <link rel="prev" title="Designing the Call Graph Component" href="call_graph.html" /> 
 </head>
 
@@ -60,7 +60,7 @@
 <li class="toctree-l3 current"><a class="reference internal" href="index.html">Call Graph</a><ul class="current">
 <li class="toctree-l4"><a class="reference internal" href="call_graph.html">Designing the Call Graph Component</a></li>
 <li class="toctree-l4 current"><a class="current reference internal" href="#">State of a Call Graph</a></li>
-<li class="toctree-l4"><a class="reference internal" href="call_graph_class.html">Designing the CallGraph Class</a></li>
+<li class="toctree-l4"><a class="reference internal" href="call_graph_class.html">Designing the ModuleGraph and CallGraph Classes</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../module.html">Designing the Module Component</a></li>
@@ -114,8 +114,8 @@
   <section id="state-of-a-call-graph">
 <span id="call-graph-state-design"></span><h1>State of a Call Graph<a class="headerlink" href="#state-of-a-call-graph" title="Link to this heading"></a></h1>
 <p>This page lists the state that determines what running a module does, and
-says which class holds each piece at runtime. It covers the state that exists
-today and the state that drivers (see <a class="reference internal" href="../driver.html#driver-design"><span class="std std-ref">Designing Drivers</span></a>) add.</p>
+says which class holds each piece at runtime. The classes are designed in
+<a class="reference internal" href="call_graph_class.html#call-graph-class-design"><span class="std std-ref">Designing the ModuleGraph and CallGraph Classes</span></a>.</p>
 <section id="what-is-call-graph-state">
 <h2>What is Call Graph State?<a class="headerlink" href="#what-is-call-graph-state" title="Link to this heading"></a></h2>
 <p>Running a module runs the modules bound to its submodules, which run the
@@ -128,58 +128,52 @@ that decides what that run does:</p>
 whether it memoizes, its cache, its timer, and its runtime.</p></li>
 </ul>
 <p>As <a class="reference internal" href="call_graph.html#call-graph-design"><span class="std std-ref">Designing the Call Graph Component</span></a> established, the nodes of the call graph are
-<code class="docutils literal notranslate"><span class="pre">Module</span></code> objects. A <code class="docutils literal notranslate"><span class="pre">Module</span></code> holds its inputs and the submodule requests
-that bind its children, so the graph is the set of <code class="docutils literal notranslate"><span class="pre">Module</span></code> objects
-reachable from the one being run.</p>
+modules, and its edges are the submodules that bind them.</p>
 </section>
 <section id="why-document-call-graph-state">
 <h2>Why Document Call Graph State?<a class="headerlink" href="#why-document-call-graph-state" title="Link to this heading"></a></h2>
-<p>Drivers set the inputs and submodules of modules below them, without changing
-the modules the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code> holds. That needs somewhere to keep the
-values a driver sets. An earlier design added a node class, <code class="docutils literal notranslate"><span class="pre">CallGraphNode</span></code>,
-for this (see <a class="reference internal" href="#comparison-with-callgraphnode">Comparison With CallGraphNode</a>). <code class="docutils literal notranslate"><span class="pre">Module</span></code> is already the node
-of the call graph, and a driver is a module, so this page sets out where each
-piece of state lives, and how the state drivers add lives in <code class="docutils literal notranslate"><span class="pre">Module</span></code> and its
-PIMPL.</p>
+<p>Several parties set the state of a call graph: the developer of each module,
+the plugins, the drivers, and the user. Each needs somewhere to put its
+settings that does not overwrite the others, and a run needs one combined
+state that can not change while it runs. This page sets out where each piece
+lives, and why.</p>
 </section>
 <section id="call-graph-state-concerns">
 <h2>Call Graph State Concerns<a class="headerlink" href="#call-graph-state-concerns" title="Link to this heading"></a></h2>
 <ol class="arabic simple">
-<li><p><strong>One owner per layer.</strong></p>
+<li><p><strong>One owner per source.</strong></p>
 <ul class="simple">
-<li><p>Each layer of settings is stored by the class of whoever sets it, so
-setting one layer can not change another.</p></li>
+<li><p>Each source of settings writes its own values, so setting one source can
+not change another, and who set a value is never lost.</p></li>
 </ul>
 </li>
 <li><p><strong>No copies of state.</strong></p>
 <ul class="simple">
-<li><p>A layer that changes a few values points to the layer below it and
-stores only what it changes. Inputs may be large, <em>e.g.</em>, a molecule or
-a basis set, so they are not copied to change one setting.</p></li>
+<li><p>Inputs may be large, <em>e.g.</em>, a molecule or a basis set, so they are not
+copied to change one setting, to resolve a call graph, or to run one.</p></li>
 </ul>
 </li>
-<li><p><strong>No new classes without need.</strong></p>
+<li><p><strong>Implementations are shared.</strong></p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">Module</span></code> is the node of the call graph, for drivers too. A new class is
-added only for state it can not hold.</p></li>
+<li><p>A module’s implementation is never copied or changed after it is made,
+so every module of a type shares it.</p></li>
 </ul>
 </li>
-<li><p><strong>The ModuleManager’s modules are not changed by drivers.</strong></p>
+<li><p><strong>The ModuleManager’s modules are not changed by drivers or runs.</strong></p>
 <ul class="simple">
-<li><p>A module the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code> holds runs the same way on its own after a
-driver has used it.</p></li>
+<li><p>Resolving, configuring, and running a call graph leave the
+<code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>’s modules as they were.</p></li>
 </ul>
 </li>
 <li><p><strong>Sharing is preserved.</strong></p>
 <ul class="simple">
-<li><p>A module bound in several places in the call graph is one object, so it
+<li><p>A module bound in several places in a call graph is one node, so it
 runs, memoizes, and is timed as one module.</p></li>
 </ul>
 </li>
-<li><p><strong>State is immutable once locked.</strong></p>
+<li><p><strong>State is immutable while it runs.</strong></p>
 <ul class="simple">
-<li><p>Every layer a locked module reads is locked too, so nothing a module
-points to can change under it.</p></li>
+<li><p>A running call graph can not change, and neither can anything it reads.</p></li>
 </ul>
 </li>
 <li><p><strong>Memoization is correct.</strong></p>
@@ -189,19 +183,19 @@ points to can change under it.</p></li>
 </li>
 </ol>
 </section>
-<section id="the-layers-of-settings">
-<h2>The Layers of Settings<a class="headerlink" href="#the-layers-of-settings" title="Link to this heading"></a></h2>
-<p>The settings of a module come in four layers. Each layer is set by someone
-different, and each later layer overrides the earlier ones:</p>
+<section id="the-sources-of-settings">
+<h2>The Sources of Settings<a class="headerlink" href="#the-sources-of-settings" title="Link to this heading"></a></h2>
+<p>The settings of a module come from five sources. Each is set by someone
+different, and each later source overrides the earlier ones:</p>
 <table class="docutils align-default">
 <colgroup>
-<col style="width: 22%" />
 <col style="width: 20%" />
-<col style="width: 28%" />
+<col style="width: 18%" />
+<col style="width: 32%" />
 <col style="width: 30%" />
 </colgroup>
 <thead>
-<tr class="row-odd"><th class="head"><p>Layer</p></th>
+<tr class="row-odd"><th class="head"><p>Source</p></th>
 <th class="head"><p>Set by</p></th>
 <th class="head"><p>How</p></th>
 <th class="head"><p>Stored in</p></th>
@@ -209,7 +203,7 @@ different, and each later layer overrides the earlier ones:</p>
 </thead>
 <tbody>
 <tr class="row-even"><td><ol class="arabic simple">
-<li><p>Module defaults</p></li>
+<li><p>Developer</p></li>
 </ol>
 </td>
 <td><p>Module developer</p></td>
@@ -218,198 +212,118 @@ constructor</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ModuleBase</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><ol class="arabic simple" start="2">
-<li><p>User choices</p></li>
+<li><p>Plugin</p></li>
 </ol>
 </td>
-<td><p>User</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">change_input</span></code>, <code class="docutils literal notranslate"><span class="pre">change_submod</span></code>, <code class="docutils literal notranslate"><span class="pre">turn_off_memoization</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">ModulePIMPL</span></code>, through <code class="docutils literal notranslate"><span class="pre">Module</span></code></p></td>
+<td><p>Plugin developer</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ModuleMap::change_input</span></code> and <code class="docutils literal notranslate"><span class="pre">change_submod</span></code> in the plugin’s
+constructor, and <code class="docutils literal notranslate"><span class="pre">default_submod_from</span></code></p></td>
+<td><p>The module’s <code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code></p></td>
 </tr>
 <tr class="row-even"><td><ol class="arabic simple" start="3">
-<li><p>Driver defaults</p></li>
+<li><p>Driver</p></li>
 </ol>
 </td>
 <td><p>Driver developer</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">set_target</span></code> and <code class="docutils literal notranslate"><span class="pre">set_default</span></code> on the driver’s <code class="docutils literal notranslate"><span class="pre">add_input</span></code> and
 <code class="docutils literal notranslate"><span class="pre">add_submodule</span></code>, <code class="docutils literal notranslate"><span class="pre">when</span></code>, and <code class="docutils literal notranslate"><span class="pre">wire_memoization</span></code>, in the driver’s
 constructor</p></td>
-<td><p>The <code class="docutils literal notranslate"><span class="pre">CallGraphRequest</span></code> in <code class="docutils literal notranslate"><span class="pre">DriverBase</span></code></p></td>
+<td><p>The developer’s <code class="docutils literal notranslate"><span class="pre">CallGraphRequest</span></code> in <code class="docutils literal notranslate"><span class="pre">DriverBase</span></code>, applied to the
+<code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> when it is resolved</p></td>
 </tr>
 <tr class="row-odd"><td><ol class="arabic simple" start="4">
-<li><p>User overrides of the driver</p></li>
+<li><p>User, on a module</p></li>
 </ol>
 </td>
 <td><p>User</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">change_input</span></code> and <code class="docutils literal notranslate"><span class="pre">change_submod</span></code> on the driver, and
-<code class="docutils literal notranslate"><span class="pre">set_input</span></code> and <code class="docutils literal notranslate"><span class="pre">set_submod</span></code> on
-<code class="docutils literal notranslate"><span class="pre">Module::call_graph_request()</span></code></p></td>
-<td><p>The driver’s <code class="docutils literal notranslate"><span class="pre">ModulePIMPL</span></code>, including its <code class="docutils literal notranslate"><span class="pre">CallGraphRequest</span></code>,
-through <code class="docutils literal notranslate"><span class="pre">Module</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">change_input</span></code>, <code class="docutils literal notranslate"><span class="pre">change_submod</span></code>, and <code class="docutils literal notranslate"><span class="pre">turn_off_memoization</span></code> on
+the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code> or a <code class="docutils literal notranslate"><span class="pre">Module</span></code></p></td>
+<td><p>The module’s <code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code></p></td>
+</tr>
+<tr class="row-even"><td><ol class="arabic simple" start="5">
+<li><p>User, on a call graph</p></li>
+</ol>
+</td>
+<td><p>User</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">change_input</span></code>, <code class="docutils literal notranslate"><span class="pre">turn_off_memoization</span></code>, and <code class="docutils literal notranslate"><span class="pre">split</span></code> on the
+<code class="docutils literal notranslate"><span class="pre">CallGraph</span></code></p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code></p></td>
 </tr>
 </tbody>
 </table>
-<p>Layers 3 and 4 parallel layers 1 and 2: the developer’s part is in the
-implementation class, and the user’s part is in <code class="docutils literal notranslate"><span class="pre">ModulePIMPL</span></code>. There are
-only two places to store settings, <code class="docutils literal notranslate"><span class="pre">ModuleBase</span></code> (or <code class="docutils literal notranslate"><span class="pre">DriverBase</span></code>) and
-<code class="docutils literal notranslate"><span class="pre">ModulePIMPL</span></code>, for modules and drivers alike.</p>
-<section id="layers-1-and-2">
-<h3>Layers 1 and 2<a class="headerlink" href="#layers-1-and-2" title="Link to this heading"></a></h3>
-<p><code class="docutils literal notranslate"><span class="pre">ModuleBase</span></code> holds the module developer’s declarations: the inputs with
-their defaults, the submodule requests with their property types and no
-module bound, the property types and results, the description, and the
-citations. It also holds the UUID and the runtime the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code> gives
-it, and the module’s internal cache. The <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code> keeps one
-<code class="docutils literal notranslate"><span class="pre">ModuleBase</span></code> per module type, and every <code class="docutils literal notranslate"><span class="pre">Module</span></code> of that type shares it
-through a <code class="docutils literal notranslate"><span class="pre">std::shared_ptr</span></code>, so a module’s implementation is never copied.</p>
-<p><code class="docutils literal notranslate"><span class="pre">ModulePIMPL</span></code> holds the user’s choices: the inputs, the submodule requests
-with the modules bound to them, and whether the module memoizes. It also holds
-the module’s bookkeeping: whether it is locked, the pointer to its cache in
-the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>’s caches, and its timer.</p>
-<p>Today <code class="docutils literal notranslate"><span class="pre">ModulePIMPL</span></code> does not store layer 2 as changes to layer 1. Its
-constructor copies all of the inputs and submodule requests of the
-<code class="docutils literal notranslate"><span class="pre">ModuleBase</span></code>, and <code class="docutils literal notranslate"><span class="pre">change_input</span></code> changes the copy. The copy is made once,
-when the module is made, before any large input is set, so it is cheap.</p>
-</section>
-<section id="layers-3-and-4">
-<h3>Layers 3 and 4<a class="headerlink" href="#layers-3-and-4" title="Link to this heading"></a></h3>
-<p>A driver is a module, so it has layers 1 and 2 of its own: its inputs and
-submodules, declared by the driver developer and changed by the user. Layers 3
-and 4 are not values of the driver. They are <em>wiring requests</em>: what to set
-on the modules below it:</p>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">DriverBase</span></code> holds the driver developer’s <code class="docutils literal notranslate"><span class="pre">CallGraphRequest</span></code>: the
-requests made with <code class="docutils literal notranslate"><span class="pre">set_target</span></code>, the conditional chains, the
-memoization policy, and the default modules for the driver’s submodules (see
-<a class="reference internal" href="../driver.html#driver-design"><span class="std std-ref">Designing Drivers</span></a>). <code class="docutils literal notranslate"><span class="pre">ModuleBase</span></code> returns an empty request, so a module
-that is not a driver has no layer 3.</p></li>
-<li><p>The driver’s <code class="docutils literal notranslate"><span class="pre">ModulePIMPL</span></code> holds the values the user gave the driver’s
-inputs and submodules, which the <code class="docutils literal notranslate"><span class="pre">set_target</span></code> requests pass on, and the
-user’s <code class="docutils literal notranslate"><span class="pre">CallGraphRequest</span></code>, which holds the fixed values the user set with
-<code class="docutils literal notranslate"><span class="pre">set_input</span></code> and <code class="docutils literal notranslate"><span class="pre">set_submod</span></code>. The user’s request is empty for a module
-that is not a driver, and <code class="docutils literal notranslate"><span class="pre">Module::call_graph_request()</span></code> throws for one.</p></li>
-</ul>
-<p>The wiring requests name their targets by module key, so they become values
-only when the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code> resolves the keys, which is when the driver is
-locked.</p>
-</section>
+<p>Within source 3, a driver’s requests override those of the drivers nested
+inside it, since drivers are applied innermost first. The user’s sources come
+last: a user’s setting overrides any driver’s. A driver request marked
+<code class="docutils literal notranslate"><span class="pre">required()</span></code> that a user overrides makes resolving, or locking, fail.</p>
+<p>Sources 1 and 3 are written by developers and live in implementation classes,
+<code class="docutils literal notranslate"><span class="pre">ModuleBase</span></code> and <code class="docutils literal notranslate"><span class="pre">DriverBase</span></code>, which never change after they are made.
+Sources 2 and 4 are settings of the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>’s modules and live in
+their <code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code> objects. Source 5 is a setting of one calculation and
+lives in its <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code>.</p>
+<p>Each value is stored with its source, and values that are overridden are kept
+(see <a class="reference internal" href="call_graph_class.html#call-graph-class-design"><span class="std std-ref">Designing the ModuleGraph and CallGraph Classes</span></a>). This is the “configurations stored as
+differences” that <a class="reference internal" href="../module_manager.html#module-manager-design"><span class="std std-ref">Designing the Module Manager</span></a> asked for: what the user set
+is stored apart from what the developer and the plugin set.</p>
 </section>
 <section id="where-state-lives">
 <h2>Where State Lives<a class="headerlink" href="#where-state-lives" title="Link to this heading"></a></h2>
-<p>The layers above are what people set. The state a run reads is the result of
-combining them. This section says where that combined state lives.</p>
-<section id="outside-a-driver">
-<h3>Outside a Driver<a class="headerlink" href="#outside-a-driver" title="Link to this heading"></a></h3>
-<p>The state of a module that is not below a driver is fully specified by layers
-1 and 2, which are already combined in its <code class="docutils literal notranslate"><span class="pre">ModulePIMPL</span></code>. No additional state
-changes are needed to run the module. The <code class="docutils literal notranslate"><span class="pre">Module</span></code> objects are thus the
-nodes, and the submodule requests in their PIMPLs are the edges in the call
-graph.</p>
+<p>The sources above are what people set. The state a run reads is the result of
+combining them. It passes through three objects.</p>
+<section id="the-modulemanager-s-modules">
+<h3>The ModuleManager’s Modules<a class="headerlink" href="#the-modulemanager-s-modules" title="Link to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">ModuleBase</span></code> holds the developer’s declarations: the inputs with their
+defaults, the submodules with their property types, the property types and
+results, the description, and the citations. For a driver, <code class="docutils literal notranslate"><span class="pre">DriverBase</span></code> also
+holds the developer’s <code class="docutils literal notranslate"><span class="pre">CallGraphRequest</span></code>. <code class="docutils literal notranslate"><span class="pre">ModuleBase</span></code> also holds the UUID
+and the runtime the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code> gives it, and the module’s internal cache.
+The <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code> keeps one <code class="docutils literal notranslate"><span class="pre">ModuleBase</span></code> per module type, and every module
+of that type shares it through a <code class="docutils literal notranslate"><span class="pre">std::shared_ptr</span></code>.</p>
+<p>Each module of the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code> has a <code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code>, whose root node
+holds the plugin’s and the user’s settings for the module, with their sources.
+Its edges link to the <code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code> objects of the modules bound to its
+submodules, so a module graph holds one module’s settings, not copies of the
+settings of the modules below it.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">Module</span></code> a user gets from the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code> is a handle: its
+<code class="docutils literal notranslate"><span class="pre">ModulePIMPL</span></code> holds a <code class="docutils literal notranslate"><span class="pre">std::shared_ptr</span></code> to the <code class="docutils literal notranslate"><span class="pre">ModuleBase</span></code>, a
+<code class="docutils literal notranslate"><span class="pre">std::shared_ptr</span></code> to the <code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code>, the pointer to its cache in the
+<code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>’s caches, and its timer. It no longer copies the inputs and
+submodule requests of the <code class="docutils literal notranslate"><span class="pre">ModuleBase</span></code>.</p>
 </section>
-<section id="below-a-driver">
-<h3>Below a Driver<a class="headerlink" href="#below-a-driver" title="Link to this heading"></a></h3>
-<p>Until a driver is locked, drivers store wiring requests and not the actual
-changes. When a driver is locked, the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code> resolves the requests
-and the changes must live somewhere without changing the state of the original
-modules (which may still be used by other call graphs). The proposal is that
-we introduce a new Module PIMPL that points to the original module and stores
-the changes alongside it. This is called an <em>overlay module</em>.</p>
+<section id="the-callgraph">
+<h3>The CallGraph<a class="headerlink" href="#the-callgraph" title="Link to this heading"></a></h3>
+<p>Resolving a module merges its <code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code> with the graphs it links to into a
+<code class="docutils literal notranslate"><span class="pre">CallGraph</span></code>, applies the drivers’ requests, and checks that the result is
+ready to run. A node of the <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> holds the settings of one module, from
+sources 2 to 5, and reads source 1 from the <code class="docutils literal notranslate"><span class="pre">ModuleBase</span></code>. Values are shared
+between the <code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code> and the <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> until one of them sets a new
+value, so nothing is copied by resolving. This follows the
+<a class="reference external" href="https://nwchemex.github.io/author/idioms/copy_on_write/">copy-on-write</a>
+idiom, and is safe because a value is never changed in place.</p>
 <ul class="simple">
-<li><p><strong>What it is.</strong> An overlay module is an ordinary <code class="docutils literal notranslate"><span class="pre">Module</span></code> whose PIMPL is an
-<code class="docutils literal notranslate"><span class="pre">OverlayPIMPL</span></code>, which derives from <code class="docutils literal notranslate"><span class="pre">ModulePIMPL</span></code>. It points to the
-original <code class="docutils literal notranslate"><span class="pre">Module</span></code>, <em>i.e.</em>, the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>’s module, and stores only
-the inputs and submodule bindings that differ. Reading an input it does not
-store reads the original’s. It shares the original’s <code class="docutils literal notranslate"><span class="pre">ModuleBase</span></code> and
-cache, as every module of that type does. An overlay may point to another
-overlay, so changes can be chained.</p></li>
-<li><p><strong>When one is made.</strong> When a driver is locked, the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>
-resolves the driver’s wiring requests. A module gets an overlay module if a
-request changes one of its inputs or submodules, or if a module below it got
-one, since its submodule must then be bound to the overlay module. Every
-other module is used as is. Only modules in the driver’s region, <em>i.e.</em>,
-reachable from the driver, including below nested drivers, are considered.</p></li>
-<li><p><strong>Sharing.</strong> The <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code> keeps a map from each original module to
-its overlay module while it resolves a driver, so a module bound in several
-places gets one overlay module. Any number of drivers can share a module
-that none of them changes. Drivers that change it each get their own
-overlay, and overlays with the same settings share results through
-memoization (see <a class="reference internal" href="#memoization">Memoization</a>).</p></li>
-<li><p><strong>Who owns them.</strong> The driver does. Its <code class="docutils literal notranslate"><span class="pre">ModulePIMPL</span></code> holds the overlays
-and the submodule map the driver runs with, which binds its submodules to
-overlay modules where needed. Both are empty for a module that is not a
-driver. The driver’s own submodule requests, which hold the user’s
-bindings, are not changed. Copying the driver, <em>e.g.</em>, with
-<code class="docutils literal notranslate"><span class="pre">ModuleManager::copy_module</span></code>, does not copy the overlay modules, so the
-copy resolves its wiring requests again when it is locked.</p></li>
-<li><p><strong>Running.</strong> An overlay module is a <code class="docutils literal notranslate"><span class="pre">Module</span></code>, so the driver calls it through
-its submodule request like any other, and it runs through the usual
-<code class="docutils literal notranslate"><span class="pre">Module::run</span></code>. No submodule request needs to know about a separate node.</p></li>
-<li><p><strong>Nested drivers.</strong> A nested driver whose inputs an enclosing driver sets,
-or below which the enclosing driver made an overlay module, gets an overlay
-module like any other module. When it is locked, its wiring requests are
-resolved with its overlaid inputs, on top of the enclosing driver’s overlay
-modules, and its overlay modules are owned by it. Since the resolved changes
-live in modules, any call graph that reaches a driver reuses its overlays,
-which is what lets a driver stand for its whole subgraph (see
-<a class="reference internal" href="../driver.html#driver-design"><span class="std std-ref">Designing Drivers</span></a>).</p></li>
-<li><p><strong>Locking.</strong> Locking a driver locks the overlay modules and the originals
-they point to, so neither can change while the driver uses them. This is
-today’s rule, under which running a module locks the modules below it.</p></li>
-</ul>
-<section id="implementing-the-overlay-pimpl">
-<h4>Implementing the Overlay PIMPL<a class="headerlink" href="#implementing-the-overlay-pimpl" title="Link to this heading"></a></h4>
-<p><code class="docutils literal notranslate"><span class="pre">ModulePIMPL</span></code> is not polymorphic today. <code class="docutils literal notranslate"><span class="pre">OverlayPIMPL</span></code> needs it to be,
-with a virtual destructor and a virtual <code class="docutils literal notranslate"><span class="pre">clone</span></code>, so that copying a
-<code class="docutils literal notranslate"><span class="pre">Module</span></code> copies the right kind of PIMPL. Three parts of today’s code shape
-<code class="docutils literal notranslate"><span class="pre">OverlayPIMPL</span></code>:</p>
-<ol class="arabic">
-<li><p><strong>The accessors return whole maps.</strong> <code class="docutils literal notranslate"><span class="pre">ModulePIMPL::inputs()</span></code> and
-<code class="docutils literal notranslate"><span class="pre">ModulePIMPL::submods()</span></code> return references to complete maps, as do
-<code class="docutils literal notranslate"><span class="pre">Module::inputs()</span></code> and <code class="docutils literal notranslate"><span class="pre">Module::submods()</span></code>, and running a module merges
-its inputs with that map. Copying a <code class="docutils literal notranslate"><span class="pre">ModuleInput</span></code> copies its value, since
-<code class="docutils literal notranslate"><span class="pre">AnyField</span></code> copies what it wraps, so a complete input map built by copying
-would copy every input of the original, including large ones.</p>
-<p>The proposal is to add a virtual <code class="docutils literal notranslate"><span class="pre">cref_clone()</span></code> to <code class="docutils literal notranslate"><span class="pre">AnyFieldBase</span></code>.
-<code class="docutils literal notranslate"><span class="pre">AnyFieldWrapper&lt;T&gt;</span></code> can already hold a <code class="docutils literal notranslate"><span class="pre">const</span> <span class="pre">T&amp;</span></code>, which is how
-<code class="docutils literal notranslate"><span class="pre">ModuleInput</span></code> stores inputs declared as const references, and each
-wrapper knows its <code class="docutils literal notranslate"><span class="pre">T</span></code>, so it can make a wrapper of a <code class="docutils literal notranslate"><span class="pre">const</span> <span class="pre">T&amp;</span></code> to its
-own value. <code class="docutils literal notranslate"><span class="pre">OverlayPIMPL</span></code> then builds a complete input map in which each
-input it does not change refers to the original’s value, and only the
-inputs it changes hold values of their own. <code class="docutils literal notranslate"><span class="pre">Module::inputs()</span></code> keeps its
-signature, and nothing is copied. This is safe because the original is
-locked, so its values can not change, and the overlay keeps it alive.</p>
-<p>The submodule map has no such problem: a submodule request holds a
-<code class="docutils literal notranslate"><span class="pre">std::shared_ptr</span></code> to its module, so copying it copies no module.</p>
-</li>
-<li><p><strong>Overlays of drivers.</strong> The overlay of a driver must still be a driver.
-Being a driver is a property of the implementation, which the overlay
-shares with the original, so <code class="docutils literal notranslate"><span class="pre">is_driver()</span></code> and the developer’s request
-come for free. The overlay copies the original’s user request, which is
-small, so it can resolve the requests itself.</p></li>
-<li><p><strong>Lifetime and locking.</strong> The overlay holds a <code class="docutils literal notranslate"><span class="pre">std::shared_ptr</span></code> to the
-original <code class="docutils literal notranslate"><span class="pre">Module</span></code>, so the original lives as long as the overlay. Locking
-an overlay locks the original too.</p></li>
-</ol>
-<p>With these, <code class="docutils literal notranslate"><span class="pre">OverlayPIMPL</span></code> adds little to <code class="docutils literal notranslate"><span class="pre">ModulePIMPL</span></code>: the pointer to the
-original, and which inputs and submodules it changed. It is therefore not a
-class of its own. A <code class="docutils literal notranslate"><span class="pre">ModulePIMPL</span></code> holds an optional <code class="docutils literal notranslate"><span class="pre">OverlayState</span></code>, with the
-pointer to the original and the inputs, submodules, and memoization setting
-the overlay changes, and <code class="docutils literal notranslate"><span class="pre">ModulePIMPL::make_overlay</span></code> makes overlay modules.
-Two details were settled when it was implemented:</p>
-<ul class="simple">
-<li><p><strong>Rebuilding the maps.</strong> An overlay builds its complete input and submodule
-maps from the original settings plus the changes. The build happens when the
-overlay is made, when it is changed, and when it is locked. A driver whose
-requests are resolved but which is not yet locked, <em>e.g.</em>, after a run that
-failed because the driver was not
-ready, rebuilds the maps of its overlays before it uses them. The original
-is not locked until the driver is, so the user may have changed it, and an
-input that refers to a value the original replaced would dangle.</p></li>
-<li><p><strong>Locking the original.</strong> The original may not be ready on its own, <em>e.g.</em>,
-if the overlay binds a submodule the original leaves unset, so it can not
-always be locked like a module about to run. Locking an overlay locks the
-original, and the original’s submodules that are ready.</p></li>
+<li><p><strong>Sharing.</strong> Two edges that link to the same <code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code> lead to one node.
+A driver does not change the nodes below it: when it runs, it copies them
+and applies its requests to the copies, so a node used both below a driver
+and outside it is still one node.</p></li>
+<li><p><strong>Drivers.</strong> A driver is a node like any other. Its requests become links
+from its inputs and submodules to their targets, and rules that pick a
+branch of each conditional chain. They change the nodes of the <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code>,
+never the <code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code> objects.</p></li>
+<li><p><strong>Unlocked.</strong> A <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> is unlocked until it runs, so the user may
+configure it.</p></li>
 </ul>
 </section>
+<section id="the-materialized-modules">
+<h3>The Materialized Modules<a class="headerlink" href="#the-materialized-modules" title="Link to this heading"></a></h3>
+<p>Locking a <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> makes one locked <code class="docutils literal notranslate"><span class="pre">Module</span></code> for each active node, and
+for each copy a driver needs, a <em>materialized</em> module. Its <code class="docutils literal notranslate"><span class="pre">ModulePIMPL</span></code>
+holds the node’s resolved inputs, with a copy’s driver requests applied, and
+the submodule requests bound to the materialized modules of the node’s
+children. It shares the node’s <code class="docutils literal notranslate"><span class="pre">ModuleBase</span></code> and the cache of the module the
+node came from. These are the modules a <code class="docutils literal notranslate"><span class="pre">run_</span></code> gets as its submodules, and
+the modules that run.</p>
+<p>Materialized modules are ordinary <code class="docutils literal notranslate"><span class="pre">Module</span></code> objects, so <code class="docutils literal notranslate"><span class="pre">Module::run</span></code>,
+<code class="docutils literal notranslate"><span class="pre">Module::run_as</span></code>, and a module’s <code class="docutils literal notranslate"><span class="pre">run_</span></code> need no changes. They are locked,
+and so is the <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> that made them, so nothing a run reads can change.</p>
 </section>
 <section id="bookkeeping">
 <h3>Bookkeeping<a class="headerlink" href="#bookkeeping" title="Link to this heading"></a></h3>
@@ -427,16 +341,17 @@ original, and the original’s submodules that are ready.</p></li>
 </thead>
 <tbody>
 <tr class="row-even"><td><p>Lock flag</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">ModulePIMPL</span></code></p></td>
-<td><p>Overlay modules are locked when made.</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code>, and each materialized module</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>’s modules and their graphs are never locked.</p></td>
 </tr>
 <tr class="row-odd"><td><p>Memoization on/off</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">ModulePIMPL</span></code></p></td>
-<td><p>The driver’s memoization policy is resolved into the overlay modules.</p></td>
+<td><p>A setting of each node, with its source</p></td>
+<td><p>A driver’s memoization policy is applied to the <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code>’s nodes.</p></td>
 </tr>
 <tr class="row-even"><td><p>Module cache</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code> caches, pointed to by <code class="docutils literal notranslate"><span class="pre">ModulePIMPL</span></code></p></td>
-<td><p>An overlay module shares its original’s cache.</p></td>
+<td><p>A materialized module shares the cache of the module its node came
+from.</p></td>
 </tr>
 <tr class="row-odd"><td><p>Memoization key</p></td>
 <td><p>Computed by <code class="docutils literal notranslate"><span class="pre">ModulePIMPL</span></code> when run</p></td>
@@ -444,36 +359,36 @@ original, and the original’s submodules that are ready.</p></li>
 </tr>
 <tr class="row-even"><td><p>Timer</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ModulePIMPL</span></code></p></td>
-<td><p>An overlay module has its own, so a run below a driver is timed
-separately from the original.</p></td>
+<td><p>Each materialized module has its own, so the <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> can report
+the time of each node.</p></td>
 </tr>
 <tr class="row-odd"><td><p>Internal cache, runtime, UUID</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ModuleBase</span></code></p></td>
-<td><p>Shared by every module of the type, overlay or not.</p></td>
+<td><p>Shared by every module of the type.</p></td>
 </tr>
 <tr class="row-even"><td><p>Inactive settings</p></td>
-<td><p>The driver’s <code class="docutils literal notranslate"><span class="pre">ModulePIMPL</span></code></p></td>
-<td><p>Recorded when the driver’s wiring requests are resolved, and returned
-by <code class="docutils literal notranslate"><span class="pre">Module::inactive_settings()</span></code>.</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code></p></td>
+<td><p>Recorded when it is resolved, configured, and locked, and returned by
+<code class="docutils literal notranslate"><span class="pre">CallGraph::inactive_settings()</span></code>.</p></td>
 </tr>
 <tr class="row-odd"><td><p>Fingerprint</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">ModulePIMPL</span></code></p></td>
-<td><p>Computed when the module is locked, see <a class="reference internal" href="#memoization">Memoization</a>.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ModulePIMPL</span></code> of a materialized module</p></td>
+<td><p>Computed when the <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> is locked, see <a class="reference internal" href="#memoization">Memoization</a>.</p></td>
 </tr>
 </tbody>
 </table>
 </section>
 <section id="memoization">
 <h3>Memoization<a class="headerlink" href="#memoization" title="Link to this heading"></a></h3>
-<p>Today a memoization key is a module’s inputs plus the UUIDs of its submodules’
-implementations. Modules of the same type share a <code class="docutils literal notranslate"><span class="pre">ModuleBase</span></code>, and so a
-UUID, so two modules with different state below them can have the same key. An
-overlay module shares its original’s cache, and its children share their
-originals’ UUIDs, so it would find the original’s results. This is not
-specific to drivers: modules of the same type with different submodules have
-the same problem today.</p>
+<p>A memoization key used to be a module’s inputs plus the UUIDs of its
+submodules’ implementations. Modules of the same type share a <code class="docutils literal notranslate"><span class="pre">ModuleBase</span></code>,
+and so a UUID, so two modules with different state below them could have the
+same key. Materialized modules make this more common: the materialized modules
+of two <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> objects share the caches of the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>’s
+modules, whatever settings their nodes have.</p>
 <p>The key must instead identify the state of everything below the module. Each
-module, overlay or not, gets a <em>fingerprint</em> when it is locked, computed from:</p>
+materialized module gets a <em>fingerprint</em> when the <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> is locked,
+computed from:</p>
 <ul class="simple">
 <li><p>the UUID of the module’s implementation,</p></li>
 <li><p>the module’s bound inputs,</p></li>
@@ -483,60 +398,71 @@ submodule key.</p></li>
 </ul>
 <p>Two modules have the same fingerprint exactly when they and everything below
 them would run with the same state. The memoization key of a call is the
-merged inputs plus the fingerprints of the submodules, replacing today’s
-submodule UUIDs. This removes the false matches, and lets an overlay share
-results with the original, or with another driver’s overlay, when they really
-are the same, so drivers need no caches of their own.</p>
+merged inputs plus the fingerprints of the submodules. This removes the false
+matches, and lets modules share results when they really are the same,
+<em>e.g.</em>, a driver’s copy of a module and the module itself when the driver’s
+requests leave its settings as they were, or the modules of the <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code>
+of a second <code class="docutils literal notranslate"><span class="pre">Module::run_as</span></code> with the same settings.</p>
 <p>The fingerprint must be cheap to compare and to store in many keys, so it is
 an interned ID: a <code class="docutils literal notranslate"><span class="pre">FingerprintTable</span></code> maps the full description of a module,
 <em>i.e.</em>, the four items above, to an ID. A fingerprint is a string, so the map
 from submodule keys to fingerprints has the type the submodule UUIDs had, and
-the cache and its databases are unchanged. Each <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code> owns a table
-and gives it to its modules when it attaches them. A module that is not in a
-<code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code> uses a table of its own. The table must not outlive the
-<code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>, since it holds Python objects among the inputs it has seen.
-A table shared by the whole process was tried and crashed when it was
+the cache and its databases are unchanged. Each <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code> owns a table,
+and its <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> objects share it. A <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> resolved from a module
+outside a <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code> uses a table of its own. The table must not outlive
+the Python interpreter, since it holds Python objects among the inputs it has
+seen. A table shared by the whole process was tried and crashed when it was
 destroyed after the Python interpreter.</p>
 </section>
 </section>
-<section id="comparison-with-callgraphnode">
-<h2>Comparison With CallGraphNode<a class="headerlink" href="#comparison-with-callgraphnode" title="Link to this heading"></a></h2>
-<p>An earlier design, <a class="reference internal" href="call_graph_class.html#call-graph-class-design"><span class="std std-ref">Designing the CallGraph Class</span></a> before it was cut back,
-made the call graph explicit with a <code class="docutils literal notranslate"><span class="pre">CallGraphNode</span></code> for every module, and
-ran modules as nodes. <code class="docutils literal notranslate"><span class="pre">CallGraphNode</span></code> and an overlay module hold the same
-thing: a pointer to a module plus the values a driver changed. The differences
-are:</p>
+<section id="comparison-with-overlay-modules">
+<h2>Comparison With Overlay Modules<a class="headerlink" href="#comparison-with-overlay-modules" title="Link to this heading"></a></h2>
+<p>The previous design kept layers 1 and 2, <em>i.e.</em>, the developer’s and the
+user’s settings, in the modules: <code class="docutils literal notranslate"><span class="pre">ModulePIMPL</span></code> copied the inputs and
+submodule requests of the <code class="docutils literal notranslate"><span class="pre">ModuleBase</span></code>, and <code class="docutils literal notranslate"><span class="pre">change_input</span></code> changed the copy.
+A driver’s requests were resolved, when the driver was locked, into <em>overlay
+modules</em>: <code class="docutils literal notranslate"><span class="pre">Module</span></code> objects that pointed to the original module and stored
+only what the driver changed. The driver owned its overlays, and running it
+locked the overlays and the originals.</p>
+<p>Overlay modules and the nodes of a <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> hold the same thing, a module
+plus the settings a driver changed. The differences are:</p>
 <ul class="simple">
-<li><p>An overlay module is a <code class="docutils literal notranslate"><span class="pre">Module</span></code>, so no new public class is needed, and the
-usual <code class="docutils literal notranslate"><span class="pre">Module</span></code> functions, <em>e.g.</em>, <code class="docutils literal notranslate"><span class="pre">inputs()</span></code>, <code class="docutils literal notranslate"><span class="pre">submods()</span></code>, and
-<code class="docutils literal notranslate"><span class="pre">profile_info()</span></code>, inspect it.</p></li>
-<li><p>Submodule requests bind to overlay modules as they bind to any module, so
-they need no node pointer, and <code class="docutils literal notranslate"><span class="pre">Module::run</span></code> needs no node overload.</p></li>
-<li><p>The earlier <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> built a node for every module in the graph, driver
-or not. An overlay module is made only for a module below a driver whose
-state, or the state below it, changes. The cost is that a module above a
-changed module is overlaid too, although only its submodule binding
-differs.</p></li>
+<li><p><strong>Provenance.</strong> An overlay stored the driver’s changes on top of a module
+whose own settings had no sources. A node stores every source.</p></li>
+<li><p><strong>Nested drivers.</strong> Each driver resolved its own overlays, and a nested
+driver’s overlays were made on top of the enclosing driver’s, with rules for
+which driver wins. A <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> applies every driver’s requests to one set
+of nodes, innermost first, so the rules are the precedence rule.</p></li>
+<li><p><strong>One place to configure.</strong> The settings of an overlay could only be
+reached through the driver that made it. A <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> lists every free
+setting in it.</p></li>
+<li><p><strong>Locking.</strong> Running a driver locked the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>’s modules below
+it. Running a <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> locks only the <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> and its materialized
+modules.</p></li>
+<li><p><strong>Inputs by reference.</strong> An overlay referred to the original’s input values
+with <code class="docutils literal notranslate"><span class="pre">AnyField::cref_clone</span></code>, which was only safe while the original was
+locked, and had to be rebuilt when the original changed before the driver
+was locked. The nodes share immutable values instead, so they can not
+dangle.</p></li>
 </ul>
+<p>An earlier design still, <a class="reference internal" href="call_graph_class.html#call-graph-class-design"><span class="std std-ref">Designing the ModuleGraph and CallGraph Classes</span></a> before it was cut
+back, made the call graph explicit with a <code class="docutils literal notranslate"><span class="pre">CallGraphNode</span></code> for every module,
+and ran modules as nodes. Its nodes did not hold settings, and running needed a
+<code class="docutils literal notranslate"><span class="pre">Module::run</span></code> overload for nodes. Materialized modules keep a module’s
+<code class="docutils literal notranslate"><span class="pre">run_</span></code> unchanged.</p>
 </section>
 <section id="further-considerations">
 <h2>Further Considerations<a class="headerlink" href="#further-considerations" title="Link to this heading"></a></h2>
 <ul class="simple">
-<li><p><strong>Layer 2 as changes.</strong> <code class="docutils literal notranslate"><span class="pre">ModulePIMPL</span></code> could store layer 2 as changes to
-layer 1, as an overlay module stores changes to its original. Nothing needs
-this yet.</p></li>
-<li><p><strong>The CallGraph class.</strong> A read-only <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code>, to inspect what a module
-will run, including the overlays a driver made and the settings that would
-be inactive, is left for later (see <a class="reference internal" href="call_graph_class.html#call-graph-class-design"><span class="std std-ref">Designing the CallGraph Class</span></a>).</p></li>
-<li><p><strong>Inspection API.</strong> How a user tells an overlay module from an original, and
-sees which values a driver changed, <em>e.g.</em>, <code class="docutils literal notranslate"><span class="pre">Module::is_overlay()</span></code> and
-<code class="docutils literal notranslate"><span class="pre">Module::overrides()</span></code>, is left open.</p></li>
+<li><p><strong>Implementation.</strong> This is implemented by <code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code> and
+<code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> (see <a class="reference internal" href="call_graph_class.html#call-graph-class-design"><span class="std std-ref">Designing the ModuleGraph and CallGraph Classes</span></a>). Overlay modules were
+removed.</p></li>
 <li><p><strong>Copies in the fingerprint table.</strong> The <code class="docutils literal notranslate"><span class="pre">FingerprintTable</span></code> copies the
-inputs of each description it stores. It could hold <code class="docutils literal notranslate"><span class="pre">cref_clone</span></code> copies
-instead, but only if the modules they refer to outlive the table, which an
-overlay of a copied or destroyed driver does not. This is left for later.</p></li>
-<li><p><strong>Python.</strong> Overlay modules are <code class="docutils literal notranslate"><span class="pre">Module</span></code> objects, so the Python bindings of
-<code class="docutils literal notranslate"><span class="pre">Module</span></code> cover them.</p></li>
+inputs of each description it stores. Since the values of a <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> are
+shared and immutable, it could share them instead.</p></li>
+<li><p><strong>Python.</strong> Materialized modules are <code class="docutils literal notranslate"><span class="pre">Module</span></code> objects, so the Python
+bindings of <code class="docutils literal notranslate"><span class="pre">Module</span></code> cover them. <code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code> and <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> need
+bindings of their own.</p></li>
 </ul>
 </section>
 </section>
@@ -546,7 +472,7 @@ overlay of a copied or destroyed driver does not. This is left for later.</p></l
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
         <a href="call_graph.html" class="btn btn-neutral float-left" title="Designing the Call Graph Component" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
-        <a href="call_graph_class.html" class="btn btn-neutral float-right" title="Designing the CallGraph Class" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="call_graph_class.html" class="btn btn-neutral float-right" title="Designing the ModuleGraph and CallGraph Classes" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>

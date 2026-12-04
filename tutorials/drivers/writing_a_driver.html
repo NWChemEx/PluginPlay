@@ -206,10 +206,10 @@ instead.</p>
 <section id="conditional-wiring">
 <h3>Conditional Wiring<a class="headerlink" href="#conditional-wiring" title="Link to this heading"></a></h3>
 <p>Sometimes one setting changes several things, picks between fixed values, or
-decides whether another setting matters. <code class="docutils literal notranslate"><span class="pre">when(input,</span> <span class="pre">value)</span></code> starts a
-<em>chain</em> of branches. The first branch applies if the driver’s input <code class="docutils literal notranslate"><span class="pre">input</span></code>
-equals <code class="docutils literal notranslate"><span class="pre">value</span></code>. <code class="docutils literal notranslate"><span class="pre">otherwise(input,</span> <span class="pre">value)</span></code> starts another branch with its
-own condition, and <code class="docutils literal notranslate"><span class="pre">otherwise()</span></code> starts a branch that applies if no other
+decides whether another setting matters. <code class="docutils literal notranslate"><span class="pre">when(setting,</span> <span class="pre">value)</span></code> starts a
+<em>chain</em> of branches. The first branch applies if <code class="docutils literal notranslate"><span class="pre">setting</span></code>, <em>e.g.</em>, an input
+of the driver, equals <code class="docutils literal notranslate"><span class="pre">value</span></code>. <code class="docutils literal notranslate"><span class="pre">otherwise(setting,</span> <span class="pre">value)</span></code> starts another
+branch with its own condition, and <code class="docutils literal notranslate"><span class="pre">otherwise()</span></code> starts a branch that applies if no other
 does. Only the first branch whose condition holds is applied. A branch can
 hold:</p>
 <ul class="simple">
@@ -247,6 +247,17 @@ its “threshold” on only when the screened field is used:</p>
 <p>Because “threshold” is forwarded only in the “screen” branch, it is ignored
 quietly when “screen” is false, unless the user changed it, in which case the
 user is warned that it has no effect (see <a class="reference internal" href="using_a_driver.html#using-a-driver"><span class="std std-ref">Using a Driver</span></a>).</p>
+<p>A condition can also test an input of a module below the driver. Its address
+then starts with the key of one of the driver’s submodules: <code class="docutils literal notranslate"><span class="pre">when({&quot;SCF&quot;,</span>
+<span class="pre">&quot;DFT</span> <span class="pre">Functional&quot;},</span> <span class="pre">&quot;SVWN3&quot;)</span></code> in C++, or <code class="docutils literal notranslate"><span class="pre">self.when([&quot;SCF&quot;,</span> <span class="pre">&quot;DFT</span>
+<span class="pre">Functional&quot;],</span> <span class="pre">&quot;SVWN3&quot;)</span></code> in Python, tests the input “DFT Functional” of the
+module bound to the driver’s submodule “SCF”. A driver can thus react to an
+input of a driver nested in it, without declaring an input of its own. The
+condition sees the value the input has before the driver runs, so it must not
+test a setting that the driver, or a driver below it, sets. Resolving such a
+driver fails, and the message names the setting to test instead. If the
+address can not be followed, <em>e.g.</em>, because the user bound a module without
+that input, the condition does not hold, and the user is warned.</p>
 <p>A chain only sets fixed values and forwards the driver’s settings. A choice
 that needs more logic than that is better written as its own module or
 driver.</p>

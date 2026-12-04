@@ -364,7 +364,6 @@ Additional Notes
 ****************
 
 #. For simplicity we assumed that each module object stores a list of the
-   modules it will call, and PluginPlay manipulates this list. We could
-   create a full fledged graph object at a later point. This would
-   facilitate searching the graph. That object is designed in
-   :ref:`call_graph_class_design`.
+   modules it will call, and PluginPlay manipulates this list. A full fledged
+   graph object, which also holds the settings of the modules and is what
+   users configure and run, is designed in :ref:`call_graph_class_design`.

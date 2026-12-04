@@ -1,0 +1,5 @@
+<map id="pluginplay::detail_::CallGraphPIMPL" name="pluginplay::detail_::CallGraphPIMPL">
+<area shape="rect" id="Node000001" title="The state of a CallGraph." alt="" coords="23,108,163,148"/>
+<area shape="rect" id="Node000002" href="$structpluginplay_1_1detail___1_1CallGraphPIMPL_1_1Plan.html" title="What runs, see the class documentation." alt="" coords="5,5,181,45"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="96,59,96,108,91,108,91,59"/>
+</map>

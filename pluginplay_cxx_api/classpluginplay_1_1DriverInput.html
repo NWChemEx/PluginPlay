@@ -184,7 +184,7 @@ class&#160;</td><td class="memItemRight" valign="bottom"><b>DriverBase</b></td><
 </div><div class="memdoc">
 
 <p>Same as set_target, but the request must take effect. </p>
-<p>If the target is not in the call graph when the driver is locked, locking throws instead of reporting the setting as inactive.</p>
+<p>If the request has no effect when the call graph holding the driver is resolved, <em>e.g.</em>, because the target is not below the driver, or because the user set it, resolving throws instead of reporting the setting as inactive.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">module_key</td><td>The module below the driver whose input is set. </td></tr>

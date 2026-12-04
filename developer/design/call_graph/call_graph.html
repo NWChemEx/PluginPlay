@@ -60,7 +60,7 @@
 <li class="toctree-l3 current"><a class="reference internal" href="index.html">Call Graph</a><ul class="current">
 <li class="toctree-l4 current"><a class="current reference internal" href="#">Designing the Call Graph Component</a></li>
 <li class="toctree-l4"><a class="reference internal" href="call_graph_state.html">State of a Call Graph</a></li>
-<li class="toctree-l4"><a class="reference internal" href="call_graph_class.html">Designing the CallGraph Class</a></li>
+<li class="toctree-l4"><a class="reference internal" href="call_graph_class.html">Designing the ModuleGraph and CallGraph Classes</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../module.html">Designing the Module Component</a></li>
@@ -447,10 +447,9 @@ type,</p></li>
 <h2>Additional Notes<a class="headerlink" href="#additional-notes" title="Link to this heading"></a></h2>
 <ol class="arabic simple">
 <li><p>For simplicity we assumed that each module object stores a list of the
-modules it will call, and PluginPlay manipulates this list. We could
-create a full fledged graph object at a later point. This would
-facilitate searching the graph. That object is designed in
-<a class="reference internal" href="call_graph_class.html#call-graph-class-design"><span class="std std-ref">Designing the CallGraph Class</span></a>.</p></li>
+modules it will call, and PluginPlay manipulates this list. A full fledged
+graph object, which also holds the settings of the modules and is what
+users configure and run, is designed in <a class="reference internal" href="call_graph_class.html#call-graph-class-design"><span class="std std-ref">Designing the ModuleGraph and CallGraph Classes</span></a>.</p></li>
 </ol>
 </section>
 </section>

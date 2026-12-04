@@ -74,10 +74,8 @@ $(function() {
 </div><!-- top -->
 <div class="header">
   <div class="summary">
-<a href="#nested-classes">Classes</a> &#124;
 <a href="#pub-types">Public Types</a> &#124;
 <a href="#pub-methods">Public Member Functions</a> &#124;
-<a href="#pub-static-methods">Static Public Member Functions</a> &#124;
 <a href="classpluginplay_1_1detail___1_1ModulePIMPL-members.html">List of all members</a>  </div>
   <div class="headertitle"><div class="title">pluginplay::detail_::ModulePIMPL Class Reference</div></div>
 </div><!--header-->
@@ -136,12 +134,12 @@ using&#160;</td><td class="memItemRight" valign="bottom"><b>fingerprint_type</b>
 <tr class="separator:a5ccee83dcf362268ae5187224aa64cd2"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:afa32eeea7004514ee4a646bd0f305316" id="r_afa32eeea7004514ee4a646bd0f305316"><td class="memItemLeft" align="right" valign="top"><a id="afa32eeea7004514ee4a646bd0f305316" name="afa32eeea7004514ee4a646bd0f305316"></a>
 using&#160;</td><td class="memItemRight" valign="bottom"><b>module_ptr</b> = std::shared_ptr&lt; <a class="el" href="classpluginplay_1_1Module.html">Module</a> &gt;</td></tr>
-<tr class="memdesc:afa32eeea7004514ee4a646bd0f305316"><td class="mdescLeft">&#160;</td><td class="mdescRight">Type of a pointer to a module, e.g., an overlay module. <br /></td></tr>
+<tr class="memdesc:afa32eeea7004514ee4a646bd0f305316"><td class="mdescLeft">&#160;</td><td class="mdescRight">Type of a pointer to a module. <br /></td></tr>
 <tr class="separator:afa32eeea7004514ee4a646bd0f305316"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a92840177c0fc770b488d57c71a7efb02" id="r_a92840177c0fc770b488d57c71a7efb02"><td class="memItemLeft" align="right" valign="top"><a id="a92840177c0fc770b488d57c71a7efb02" name="a92840177c0fc770b488d57c71a7efb02"></a>
-using&#160;</td><td class="memItemRight" valign="bottom"><b>inactive_list</b> = std::vector&lt; std::string &gt;</td></tr>
-<tr class="memdesc:a92840177c0fc770b488d57c71a7efb02"><td class="mdescLeft">&#160;</td><td class="mdescRight">Type of the list of a driver's inactive settings. <br /></td></tr>
-<tr class="separator:a92840177c0fc770b488d57c71a7efb02"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a63c1add0195a394573558f9ccd67d3b1" id="r_a63c1add0195a394573558f9ccd67d3b1"><td class="memItemLeft" align="right" valign="top"><a id="a63c1add0195a394573558f9ccd67d3b1" name="a63c1add0195a394573558f9ccd67d3b1"></a>
+using&#160;</td><td class="memItemRight" valign="bottom"><b>mm_handle</b> = std::shared_ptr&lt; const <a class="el" href="structpluginplay_1_1detail___1_1ModuleManagerPIMPL.html">ModuleManagerPIMPL</a> * &gt;</td></tr>
+<tr class="memdesc:a63c1add0195a394573558f9ccd67d3b1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Type of the handle to a <a class="el" href="classpluginplay_1_1ModuleManager.html" title="Class responsible for holding and managing modules.">ModuleManager</a> (see module_manager) <br /></td></tr>
+<tr class="separator:a63c1add0195a394573558f9ccd67d3b1"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
@@ -184,15 +182,12 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:acc2f059c1aee1d9ed44f288185a5a910" id="r_acc2f059c1aee1d9ed44f288185a5a910"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#acc2f059c1aee1d9ed44f288185a5a910">lock</a> ()</td></tr>
 <tr class="memdesc:acc2f059c1aee1d9ed44f288185a5a910"><td class="mdescLeft">&#160;</td><td class="mdescRight">Locks the module and all submodules.  <br /></td></tr>
 <tr class="separator:acc2f059c1aee1d9ed44f288185a5a910"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:aced2258a99a142dac437e108d7f79152" id="r_aced2258a99a142dac437e108d7f79152"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#aced2258a99a142dac437e108d7f79152">unlock</a> ()</td></tr>
-<tr class="memdesc:aced2258a99a142dac437e108d7f79152"><td class="mdescLeft">&#160;</td><td class="mdescRight">Unlocks the module.  <br /></td></tr>
-<tr class="separator:aced2258a99a142dac437e108d7f79152"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:abfa4f3e6af6707e616afd56224ccd4c2" id="r_abfa4f3e6af6707e616afd56224ccd4c2"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#abfa4f3e6af6707e616afd56224ccd4c2">unlock</a> () noexcept</td></tr>
+<tr class="memdesc:abfa4f3e6af6707e616afd56224ccd4c2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Unlocks the module.  <br /></td></tr>
+<tr class="separator:abfa4f3e6af6707e616afd56224ccd4c2"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a9129932fd6f94f8ed7734df76c6b8fe6" id="r_a9129932fd6f94f8ed7734df76c6b8fe6"><td class="memItemLeft" align="right" valign="top">const auto &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#a9129932fd6f94f8ed7734df76c6b8fe6">results</a> () const</td></tr>
 <tr class="memdesc:a9129932fd6f94f8ed7734df76c6b8fe6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Returns the set of results computed by this module.  <br /></td></tr>
 <tr class="separator:a9129932fd6f94f8ed7734df76c6b8fe6"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:aa9375d26b579fe5e54cdb1a4a63626ef" id="r_aa9375d26b579fe5e54cdb1a4a63626ef"><td class="memItemLeft" align="right" valign="top">auto &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#aa9375d26b579fe5e54cdb1a4a63626ef">inputs</a> ()</td></tr>
-<tr class="memdesc:aa9375d26b579fe5e54cdb1a4a63626ef"><td class="mdescLeft">&#160;</td><td class="mdescRight">Returns the inputs bound to this module in a read/write state.  <br /></td></tr>
-<tr class="separator:aa9375d26b579fe5e54cdb1a4a63626ef"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:aaa835856e9db8e196b29a50a41ce6722" id="r_aaa835856e9db8e196b29a50a41ce6722"><td class="memItemLeft" align="right" valign="top">auto &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#aaa835856e9db8e196b29a50a41ce6722">inputs</a> () const</td></tr>
 <tr class="memdesc:aaa835856e9db8e196b29a50a41ce6722"><td class="mdescLeft">&#160;</td><td class="mdescRight">Returns the inputs bound to this module in a read-only state.  <br /></td></tr>
 <tr class="separator:aaa835856e9db8e196b29a50a41ce6722"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -202,6 +197,24 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:afeea230e54e2926601595c4648d9bec6" id="r_afeea230e54e2926601595c4648d9bec6"><td class="memItemLeft" align="right" valign="top">auto &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#afeea230e54e2926601595c4648d9bec6">submods</a> () const</td></tr>
 <tr class="memdesc:afeea230e54e2926601595c4648d9bec6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Returns the submodules bound to this module in a read-only state.  <br /></td></tr>
 <tr class="separator:afeea230e54e2926601595c4648d9bec6"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a2b69ef8762e04ce1ad454014f1cbddb7" id="r_a2b69ef8762e04ce1ad454014f1cbddb7"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#a2b69ef8762e04ce1ad454014f1cbddb7">change_input</a> (const <a class="el" href="namespacepluginplay_1_1type.html#ab8a1dcc0b6da631bd76087ca325a9359">type::key</a> &amp;key, <a class="el" href="classpluginplay_1_1ModuleInput.html">ModuleInput</a> input, <a class="el" href="classpluginplay_1_1Source.html">Source</a> source)</td></tr>
+<tr class="memdesc:a2b69ef8762e04ce1ad454014f1cbddb7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Sets input <code>key</code> to <code>input</code>, recording <code>source</code>.  <br /></td></tr>
+<tr class="separator:a2b69ef8762e04ce1ad454014f1cbddb7"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a5ccf8e45a0ca66e15b7f23586889e8d0" id="r_a5ccf8e45a0ca66e15b7f23586889e8d0"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#a5ccf8e45a0ca66e15b7f23586889e8d0">change_submod</a> (const <a class="el" href="namespacepluginplay_1_1type.html#ab8a1dcc0b6da631bd76087ca325a9359">type::key</a> &amp;key, <a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#afa32eeea7004514ee4a646bd0f305316">module_ptr</a> submod, <a class="el" href="classpluginplay_1_1Source.html">Source</a> source)</td></tr>
+<tr class="memdesc:a5ccf8e45a0ca66e15b7f23586889e8d0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Binds submodule <code>key</code> to <code>submod</code>, recording <code>source</code>.  <br /></td></tr>
+<tr class="separator:a5ccf8e45a0ca66e15b7f23586889e8d0"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a4dd97a6612ed4b2f7d1c7d20e06091da" id="r_a4dd97a6612ed4b2f7d1c7d20e06091da"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#a4dd97a6612ed4b2f7d1c7d20e06091da">bind_materialized</a> (const <a class="el" href="namespacepluginplay_1_1type.html#ab8a1dcc0b6da631bd76087ca325a9359">type::key</a> &amp;key, <a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#afa32eeea7004514ee4a646bd0f305316">module_ptr</a> submod)</td></tr>
+<tr class="memdesc:a4dd97a6612ed4b2f7d1c7d20e06091da"><td class="mdescLeft">&#160;</td><td class="mdescRight">Binds submodule <code>key</code> to <code>submod</code> without recording it.  <br /></td></tr>
+<tr class="separator:a4dd97a6612ed4b2f7d1c7d20e06091da"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a808781e7c2308b06b82ac543495956e9" id="r_a808781e7c2308b06b82ac543495956e9"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#a808781e7c2308b06b82ac543495956e9">set_last_run</a> (std::shared_ptr&lt; const <a class="el" href="classpluginplay_1_1CallGraph.html">CallGraph</a> &gt; call_graph) noexcept</td></tr>
+<tr class="memdesc:a808781e7c2308b06b82ac543495956e9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Keeps the <a class="el" href="classpluginplay_1_1CallGraph.html" title="The settings of one calculation, resolved and ready to run.">CallGraph</a> of the last run of *this.  <br /></td></tr>
+<tr class="separator:a808781e7c2308b06b82ac543495956e9"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a51109e45cd201ebb6e316e745f80badb" id="r_a51109e45cd201ebb6e316e745f80badb"><td class="memItemLeft" align="right" valign="top">const <a class="el" href="classpluginplay_1_1ModuleGraph.html">ModuleGraph</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#a51109e45cd201ebb6e316e745f80badb">graph</a> () const</td></tr>
+<tr class="memdesc:a51109e45cd201ebb6e316e745f80badb"><td class="mdescLeft">&#160;</td><td class="mdescRight">The <a class="el" href="classpluginplay_1_1ModuleGraph.html" title="The settings of a module, and links to the modules below it.">ModuleGraph</a> holding the settings of the module.  <br /></td></tr>
+<tr class="separator:a51109e45cd201ebb6e316e745f80badb"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ad0f58cae96b10599205eab8c285f704c" id="r_ad0f58cae96b10599205eab8c285f704c"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#ad0f58cae96b10599205eab8c285f704c">rename_source</a> (const <a class="el" href="classpluginplay_1_1Source.html">Source</a> &amp;from, const <a class="el" href="classpluginplay_1_1Source.html">Source</a> &amp;to) noexcept</td></tr>
+<tr class="memdesc:ad0f58cae96b10599205eab8c285f704c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Records <code>to</code> as the source of every setting <code>from</code> set.  <br /></td></tr>
+<tr class="separator:ad0f58cae96b10599205eab8c285f704c"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:aa9a28e4dd60faa7d0c81f5af7528503b" id="r_aa9a28e4dd60faa7d0c81f5af7528503b"><td class="memItemLeft" align="right" valign="top">auto &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#aa9a28e4dd60faa7d0c81f5af7528503b">property_types</a> ()</td></tr>
 <tr class="memdesc:aa9a28e4dd60faa7d0c81f5af7528503b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Returns the set of property types that this module can be run as in a read/write state.  <br /></td></tr>
 <tr class="separator:aa9a28e4dd60faa7d0c81f5af7528503b"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -226,9 +239,9 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:aa63bf5ec6bbf4e86d82d2b49e05647b7" id="r_aa63bf5ec6bbf4e86d82d2b49e05647b7"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#aa63bf5ec6bbf4e86d82d2b49e05647b7">is_cached</a> (const <a class="el" href="namespacepluginplay_1_1type.html#a5b3cceb4e9a4b73288a4e173b92ab50d">type::input_map</a> &amp;in_inputs)</td></tr>
 <tr class="memdesc:aa63bf5ec6bbf4e86d82d2b49e05647b7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Checks whether the result of a call is cached.  <br /></td></tr>
 <tr class="separator:aa63bf5ec6bbf4e86d82d2b49e05647b7"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a68f37c677f22744b6ba7c16b5f5d967b" id="r_a68f37c677f22744b6ba7c16b5f5d967b"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#a68f37c677f22744b6ba7c16b5f5d967b">attach</a> (<a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#acbc8887e68d208a32174a719241f77e9">runtime_ptr</a> runtime, const <a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#a79f0eb7ce9da9718282b9bb3c8ed3766">mm_cache_ptr</a> &amp;caches, const <a class="el" href="namespacepluginplay_1_1type.html#ab8a1dcc0b6da631bd76087ca325a9359">type::key</a> &amp;cache_key, <a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#a2bbe88ed490b3a97af9f00ea32e3a47f">fingerprint_table_ptr</a> fingerprints={})</td></tr>
-<tr class="memdesc:a68f37c677f22744b6ba7c16b5f5d967b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Associates *this with a <a class="el" href="classpluginplay_1_1ModuleManager.html" title="Class responsible for holding and managing modules.">ModuleManager</a>'s runtime and caches.  <br /></td></tr>
-<tr class="separator:a68f37c677f22744b6ba7c16b5f5d967b"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a83a2d65b2939d1b1acf887e72fe14cd0" id="r_a83a2d65b2939d1b1acf887e72fe14cd0"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#a83a2d65b2939d1b1acf887e72fe14cd0">attach</a> (<a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#acbc8887e68d208a32174a719241f77e9">runtime_ptr</a> runtime, const <a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#a79f0eb7ce9da9718282b9bb3c8ed3766">mm_cache_ptr</a> &amp;caches, const <a class="el" href="namespacepluginplay_1_1type.html#ab8a1dcc0b6da631bd76087ca325a9359">type::key</a> &amp;cache_key, <a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#a2bbe88ed490b3a97af9f00ea32e3a47f">fingerprint_table_ptr</a> fingerprints={}, <a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#a63c1add0195a394573558f9ccd67d3b1">mm_handle</a> mm={})</td></tr>
+<tr class="memdesc:a83a2d65b2939d1b1acf887e72fe14cd0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Associates *this with a <a class="el" href="classpluginplay_1_1ModuleManager.html" title="Class responsible for holding and managing modules.">ModuleManager</a>'s runtime and caches.  <br /></td></tr>
+<tr class="separator:a83a2d65b2939d1b1acf887e72fe14cd0"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a4b8e5c891264b041d91fb7d250f16a88" id="r_a4b8e5c891264b041d91fb7d250f16a88"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#a4b8e5c891264b041d91fb7d250f16a88">reset_cache</a> ()</td></tr>
 <tr class="memdesc:a4b8e5c891264b041d91fb7d250f16a88"><td class="mdescLeft">&#160;</td><td class="mdescRight">Resets cache.  <br /></td></tr>
 <tr class="separator:a4b8e5c891264b041d91fb7d250f16a88"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -238,12 +251,12 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:abde63a1f114c80ba30e9ea541c7d1233" id="r_abde63a1f114c80ba30e9ea541c7d1233"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#abde63a1f114c80ba30e9ea541c7d1233">is_memoizable</a> () const</td></tr>
 <tr class="memdesc:abde63a1f114c80ba30e9ea541c7d1233"><td class="mdescLeft">&#160;</td><td class="mdescRight">Is the module memoizable?  <br /></td></tr>
 <tr class="separator:abde63a1f114c80ba30e9ea541c7d1233"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a49f26a59056f3f67d53eea95d8058f65" id="r_a49f26a59056f3f67d53eea95d8058f65"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#a49f26a59056f3f67d53eea95d8058f65">turn_off_memoization</a> ()</td></tr>
-<tr class="memdesc:a49f26a59056f3f67d53eea95d8058f65"><td class="mdescLeft">&#160;</td><td class="mdescRight">Turns off memoization for this module.  <br /></td></tr>
-<tr class="separator:a49f26a59056f3f67d53eea95d8058f65"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a05ce0463b30bc3fd4a26dd5df99d1824" id="r_a05ce0463b30bc3fd4a26dd5df99d1824"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#a05ce0463b30bc3fd4a26dd5df99d1824">turn_on_memoization</a> ()</td></tr>
-<tr class="memdesc:a05ce0463b30bc3fd4a26dd5df99d1824"><td class="mdescLeft">&#160;</td><td class="mdescRight">Turns on memoization for this module.  <br /></td></tr>
-<tr class="separator:a05ce0463b30bc3fd4a26dd5df99d1824"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:adea53edbc2fdc0dd7d4f6c2e1e0f7755" id="r_adea53edbc2fdc0dd7d4f6c2e1e0f7755"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#adea53edbc2fdc0dd7d4f6c2e1e0f7755">turn_off_memoization</a> (<a class="el" href="classpluginplay_1_1Source.html">Source</a> source=<a class="el" href="classpluginplay_1_1Source.html#a291df01e78537151c9f354e15ea11c8f">Source::user</a>())</td></tr>
+<tr class="memdesc:adea53edbc2fdc0dd7d4f6c2e1e0f7755"><td class="mdescLeft">&#160;</td><td class="mdescRight">Turns off memoization for this module.  <br /></td></tr>
+<tr class="separator:adea53edbc2fdc0dd7d4f6c2e1e0f7755"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a23fc78fa751fc1066af01506da20524d" id="r_a23fc78fa751fc1066af01506da20524d"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#a23fc78fa751fc1066af01506da20524d">turn_on_memoization</a> (<a class="el" href="classpluginplay_1_1Source.html">Source</a> source=<a class="el" href="classpluginplay_1_1Source.html#a291df01e78537151c9f354e15ea11c8f">Source::user</a>())</td></tr>
+<tr class="memdesc:a23fc78fa751fc1066af01506da20524d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Turns on memoization for this module.  <br /></td></tr>
+<tr class="separator:a23fc78fa751fc1066af01506da20524d"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:aa993966d8546a86045df8957e8292376" id="r_aa993966d8546a86045df8957e8292376"><td class="memItemLeft" align="right" valign="top">auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#aa993966d8546a86045df8957e8292376">run</a> (<a class="el" href="namespacepluginplay_1_1type.html#a5b3cceb4e9a4b73288a4e173b92ab50d">type::input_map</a> ps)</td></tr>
 <tr class="memdesc:aa993966d8546a86045df8957e8292376"><td class="mdescLeft">&#160;</td><td class="mdescRight">Actually runs the module.  <br /></td></tr>
 <tr class="separator:aa993966d8546a86045df8957e8292376"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -273,76 +286,27 @@ const <a class="el" href="classpluginplay_1_1CallGraphRequest.html">CallGraphReq
 const auto &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>property_type_inputs</b> () const</td></tr>
 <tr class="memdesc:aa29c60da9db52a84970f5413d1ddbe60"><td class="mdescLeft">&#160;</td><td class="mdescRight">The keys of the inputs of the property types the module satisfies. <br /></td></tr>
 <tr class="separator:aa29c60da9db52a84970f5413d1ddbe60"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ab078bba0255bd3185d78b63b4b977ac2" id="r_ab078bba0255bd3185d78b63b4b977ac2"><td class="memItemLeft" align="right" valign="top"><a id="ab078bba0255bd3185d78b63b4b977ac2" name="ab078bba0255bd3185d78b63b4b977ac2"></a>
-<a class="el" href="classpluginplay_1_1CallGraphRequest.html">CallGraphRequest</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>user_request</b> () noexcept</td></tr>
-<tr class="memdesc:ab078bba0255bd3185d78b63b4b977ac2"><td class="mdescLeft">&#160;</td><td class="mdescRight">The user's request, empty for modules which are not drivers. <br /></td></tr>
-<tr class="separator:ab078bba0255bd3185d78b63b4b977ac2"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ab9b9a8ee32f784cfeb9739b1f5ec107c" id="r_ab9b9a8ee32f784cfeb9739b1f5ec107c"><td class="memItemLeft" align="right" valign="top"><a id="ab9b9a8ee32f784cfeb9739b1f5ec107c" name="ab9b9a8ee32f784cfeb9739b1f5ec107c"></a>
-const <a class="el" href="classpluginplay_1_1CallGraphRequest.html">CallGraphRequest</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>user_request</b> () const noexcept</td></tr>
-<tr class="memdesc:ab9b9a8ee32f784cfeb9739b1f5ec107c"><td class="mdescLeft">&#160;</td><td class="mdescRight">The user's request, empty for modules which are not drivers. <br /></td></tr>
-<tr class="separator:ab9b9a8ee32f784cfeb9739b1f5ec107c"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a09bc13bcf3b44948533e308eb7522977" id="r_a09bc13bcf3b44948533e308eb7522977"><td class="memItemLeft" align="right" valign="top"><a id="a09bc13bcf3b44948533e308eb7522977" name="a09bc13bcf3b44948533e308eb7522977"></a>
 const <a class="el" href="namespacepluginplay_1_1type.html#a5b3cceb4e9a4b73288a4e173b92ab50d">type::input_map</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>default_inputs</b> () const</td></tr>
 <tr class="memdesc:a09bc13bcf3b44948533e308eb7522977"><td class="mdescLeft">&#160;</td><td class="mdescRight">The inputs as the developer declared them, before the user's changes. <br /></td></tr>
 <tr class="separator:a09bc13bcf3b44948533e308eb7522977"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a2a68f9e7942b37fbe2815c0f1e5ca30d" id="r_a2a68f9e7942b37fbe2815c0f1e5ca30d"><td class="memItemLeft" align="right" valign="top"><a id="a2a68f9e7942b37fbe2815c0f1e5ca30d" name="a2a68f9e7942b37fbe2815c0f1e5ca30d"></a>
-bool&#160;</td><td class="memItemRight" valign="bottom"><b>memoizes</b> () const noexcept</td></tr>
-<tr class="memdesc:a2a68f9e7942b37fbe2815c0f1e5ca30d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Does *this memoize, regardless of the modules below it? <br /></td></tr>
-<tr class="separator:a2a68f9e7942b37fbe2815c0f1e5ca30d"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a2df27222daace66fc639c730eb0f5e76" id="r_a2df27222daace66fc639c730eb0f5e76"><td class="memItemLeft" align="right" valign="top"><a id="a2df27222daace66fc639c730eb0f5e76" name="a2df27222daace66fc639c730eb0f5e76"></a>
-bool&#160;</td><td class="memItemRight" valign="bottom"><b>is_resolved</b> () const noexcept</td></tr>
-<tr class="memdesc:a2df27222daace66fc639c730eb0f5e76"><td class="mdescLeft">&#160;</td><td class="mdescRight">Have the requests of the driver *this been resolved? <br /></td></tr>
-<tr class="separator:a2df27222daace66fc639c730eb0f5e76"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a8a0e1bb87b50a26b9ce084e4f26aa7c8" id="r_a8a0e1bb87b50a26b9ce084e4f26aa7c8"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#a8a0e1bb87b50a26b9ce084e4f26aa7c8">set_resolution</a> (<a class="el" href="namespacepluginplay_1_1type.html#a5370b555a7f7fcf701f74d769905efd7">type::submodule_map</a> <a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#ae90eaae20e5b337668db84711df9daac">run_submods</a>, std::vector&lt; <a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#afa32eeea7004514ee4a646bd0f305316">module_ptr</a> &gt; overlays, <a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#a92840177c0fc770b488d57c71a7efb02">inactive_list</a> inactive) noexcept</td></tr>
-<tr class="memdesc:a8a0e1bb87b50a26b9ce084e4f26aa7c8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Stores what the requests of the driver *this resolved into.  <br /></td></tr>
-<tr class="separator:a8a0e1bb87b50a26b9ce084e4f26aa7c8"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ae90eaae20e5b337668db84711df9daac" id="r_ae90eaae20e5b337668db84711df9daac"><td class="memItemLeft" align="right" valign="top">const <a class="el" href="namespacepluginplay_1_1type.html#a5370b555a7f7fcf701f74d769905efd7">type::submodule_map</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#ae90eaae20e5b337668db84711df9daac">run_submods</a> () const</td></tr>
-<tr class="memdesc:ae90eaae20e5b337668db84711df9daac"><td class="mdescLeft">&#160;</td><td class="mdescRight">The submodules *this runs with.  <br /></td></tr>
-<tr class="separator:ae90eaae20e5b337668db84711df9daac"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:aa81f2cc588a287751a99b875408d5071" id="r_aa81f2cc588a287751a99b875408d5071"><td class="memItemLeft" align="right" valign="top"><a id="aa81f2cc588a287751a99b875408d5071" name="aa81f2cc588a287751a99b875408d5071"></a>
-const <a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#a92840177c0fc770b488d57c71a7efb02">inactive_list</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>inactive_settings</b> () const noexcept</td></tr>
-<tr class="memdesc:aa81f2cc588a287751a99b875408d5071"><td class="mdescLeft">&#160;</td><td class="mdescRight">The settings of a resolved driver which had no effect. <br /></td></tr>
-<tr class="separator:aa81f2cc588a287751a99b875408d5071"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:afa2ed8126c95224e0c991ad05fba7df4" id="r_afa2ed8126c95224e0c991ad05fba7df4"><td class="memItemLeft" align="right" valign="top"><a id="afa2ed8126c95224e0c991ad05fba7df4" name="afa2ed8126c95224e0c991ad05fba7df4"></a>
-bool&#160;</td><td class="memItemRight" valign="bottom"><b>is_overlay</b> () const noexcept</td></tr>
-<tr class="memdesc:afa2ed8126c95224e0c991ad05fba7df4"><td class="mdescLeft">&#160;</td><td class="mdescRight">Is *this an overlay module? <br /></td></tr>
-<tr class="separator:afa2ed8126c95224e0c991ad05fba7df4"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a0bf27f132018634d012728b4e501b884" id="r_a0bf27f132018634d012728b4e501b884"><td class="memItemLeft" align="right" valign="top"><a id="a0bf27f132018634d012728b4e501b884" name="a0bf27f132018634d012728b4e501b884"></a>
-const <a class="el" href="classpluginplay_1_1Module.html">Module</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>original</b> () const</td></tr>
-<tr class="memdesc:a0bf27f132018634d012728b4e501b884"><td class="mdescLeft">&#160;</td><td class="mdescRight">The module *this overlays. Throws if *this is not an overlay module. <br /></td></tr>
-<tr class="separator:a0bf27f132018634d012728b4e501b884"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a9dd63ef9053a6e4f05880ebecbe19fd8" id="r_a9dd63ef9053a6e4f05880ebecbe19fd8"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#a9dd63ef9053a6e4f05880ebecbe19fd8">override_input</a> (const <a class="el" href="namespacepluginplay_1_1type.html#ab8a1dcc0b6da631bd76087ca325a9359">type::key</a> &amp;key, <a class="el" href="namespacepluginplay_1_1type.html#a563823c3c7c40a96a8b543528d417579">type::any</a> value)</td></tr>
-<tr class="memdesc:a9dd63ef9053a6e4f05880ebecbe19fd8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Sets the input <code>key</code> of the overlay module *this.  <br /></td></tr>
-<tr class="separator:a9dd63ef9053a6e4f05880ebecbe19fd8"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a7107f881d557669e797e18a72d0f833d" id="r_a7107f881d557669e797e18a72d0f833d"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#a7107f881d557669e797e18a72d0f833d">override_submod</a> (const <a class="el" href="namespacepluginplay_1_1type.html#ab8a1dcc0b6da631bd76087ca325a9359">type::key</a> &amp;key, <a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#afa32eeea7004514ee4a646bd0f305316">module_ptr</a> mod)</td></tr>
-<tr class="memdesc:a7107f881d557669e797e18a72d0f833d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Binds the submodule <code>key</code> of the overlay module *this.  <br /></td></tr>
-<tr class="separator:a7107f881d557669e797e18a72d0f833d"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a46acc76de9d1316629e6c0be9e1998e3" id="r_a46acc76de9d1316629e6c0be9e1998e3"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#a46acc76de9d1316629e6c0be9e1998e3">override_memoization</a> (bool on)</td></tr>
-<tr class="memdesc:a46acc76de9d1316629e6c0be9e1998e3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Sets whether the overlay module *this memoizes.  <br /></td></tr>
-<tr class="separator:a46acc76de9d1316629e6c0be9e1998e3"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ac31e82e8dd2d0bce045d4693201eb254" id="r_ac31e82e8dd2d0bce045d4693201eb254"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#ac31e82e8dd2d0bce045d4693201eb254">overrides_input</a> (const <a class="el" href="namespacepluginplay_1_1type.html#ab8a1dcc0b6da631bd76087ca325a9359">type::key</a> &amp;key) const noexcept</td></tr>
-<tr class="memdesc:ac31e82e8dd2d0bce045d4693201eb254"><td class="mdescLeft">&#160;</td><td class="mdescRight">Does *this, or an overlay it points to, change input <code>key</code>?  <br /></td></tr>
-<tr class="separator:ac31e82e8dd2d0bce045d4693201eb254"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:af86fa91ee0dd992700203deccc9b3bdc" id="r_af86fa91ee0dd992700203deccc9b3bdc"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#af86fa91ee0dd992700203deccc9b3bdc">overrides_submod</a> (const <a class="el" href="namespacepluginplay_1_1type.html#ab8a1dcc0b6da631bd76087ca325a9359">type::key</a> &amp;key) const noexcept</td></tr>
-<tr class="memdesc:af86fa91ee0dd992700203deccc9b3bdc"><td class="mdescLeft">&#160;</td><td class="mdescRight">Same as overrides_input, but for the submodule <code>key</code>.  <br /></td></tr>
-<tr class="separator:af86fa91ee0dd992700203deccc9b3bdc"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a9011bb51a01401da328bd175c45b5750" id="r_a9011bb51a01401da328bd175c45b5750"><td class="memItemLeft" align="right" valign="top"><a id="a9011bb51a01401da328bd175c45b5750" name="a9011bb51a01401da328bd175c45b5750"></a>
-bool&#160;</td><td class="memItemRight" valign="bottom"><b>overrides_memoization</b> () const noexcept</td></tr>
-<tr class="memdesc:a9011bb51a01401da328bd175c45b5750"><td class="mdescLeft">&#160;</td><td class="mdescRight">Same as overrides_input, but for the memoization setting. <br /></td></tr>
-<tr class="separator:a9011bb51a01401da328bd175c45b5750"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ad40df209667197615146cb304194c534" id="r_ad40df209667197615146cb304194c534"><td class="memItemLeft" align="right" valign="top"><a id="ad40df209667197615146cb304194c534" name="ad40df209667197615146cb304194c534"></a>
+bool&#160;</td><td class="memItemRight" valign="bottom"><b>memoizes</b> () const</td></tr>
+<tr class="memdesc:ad40df209667197615146cb304194c534"><td class="mdescLeft">&#160;</td><td class="mdescRight">Does *this memoize, regardless of the modules below it? <br /></td></tr>
+<tr class="separator:ad40df209667197615146cb304194c534"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a2c220e2decc1eed61e9570d85687e70f" id="r_a2c220e2decc1eed61e9570d85687e70f"><td class="memItemLeft" align="right" valign="top">const <a class="el" href="structpluginplay_1_1detail___1_1ModuleManagerPIMPL.html">ModuleManagerPIMPL</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#a2c220e2decc1eed61e9570d85687e70f">module_manager</a> () const noexcept</td></tr>
+<tr class="memdesc:a2c220e2decc1eed61e9570d85687e70f"><td class="mdescLeft">&#160;</td><td class="mdescRight">The <a class="el" href="classpluginplay_1_1ModuleManager.html" title="Class responsible for holding and managing modules.">ModuleManager</a> *this belongs to.  <br /></td></tr>
+<tr class="separator:a2c220e2decc1eed61e9570d85687e70f"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a45fc0158864b7c31dc9eea0b06d4f4ae" id="r_a45fc0158864b7c31dc9eea0b06d4f4ae"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#a5ccee83dcf362268ae5187224aa64cd2">fingerprint_type</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#a45fc0158864b7c31dc9eea0b06d4f4ae">fingerprint</a> () const</td></tr>
 <tr class="memdesc:a45fc0158864b7c31dc9eea0b06d4f4ae"><td class="mdescLeft">&#160;</td><td class="mdescRight">Identifies the state of *this and of everything below it.  <br /></td></tr>
 <tr class="separator:a45fc0158864b7c31dc9eea0b06d4f4ae"><td class="memSeparator" colspan="2">&#160;</td></tr>
-</table><table class="memberdecls">
-<tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
-Static Public Member Functions</h2></td></tr>
-<tr class="memitem:afc0e8f31475330a6ab94abb88bc81f77" id="r_afc0e8f31475330a6ab94abb88bc81f77"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#afa32eeea7004514ee4a646bd0f305316">module_ptr</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#afc0e8f31475330a6ab94abb88bc81f77">make_overlay</a> (const <a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#afa32eeea7004514ee4a646bd0f305316">module_ptr</a> &amp;<a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#a0bf27f132018634d012728b4e501b884">original</a>)</td></tr>
-<tr class="memdesc:afc0e8f31475330a6ab94abb88bc81f77"><td class="mdescLeft">&#160;</td><td class="mdescRight">Makes an overlay module of <code>original</code>.  <br /></td></tr>
-<tr class="separator:afc0e8f31475330a6ab94abb88bc81f77"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ae5eb1aafc7f04c277d71f2d7a1657c25" id="r_ae5eb1aafc7f04c277d71f2d7a1657c25"><td class="memItemLeft" align="right" valign="top">const <a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#a2bbe88ed490b3a97af9f00ea32e3a47f">fingerprint_table_ptr</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#ae5eb1aafc7f04c277d71f2d7a1657c25">fingerprint_table</a> () const</td></tr>
+<tr class="memdesc:ae5eb1aafc7f04c277d71f2d7a1657c25"><td class="mdescLeft">&#160;</td><td class="mdescRight">The table *this assigns fingerprints with.  <br /></td></tr>
+<tr class="separator:ae5eb1aafc7f04c277d71f2d7a1657c25"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>The class that actually contains a module's state. </p>
-<p>This class contains a module's actual state in the sense that whenever the module is called the values in this class are taken to be the bound values for the inputs, submodules, and property types. Of particular note is it is these values, and not the values in the developer-provided <a class="el" href="classpluginplay_1_1ModuleBase.html" title="API determining how the pluginplay interacts with a module&#39;s implementation.">ModuleBase</a> instance, that are used. This allows us to preserve the developer's default state while allowing users to override it.</p>
+<p>The settings of the module, <em>i.e.</em>, its inputs, submodules, and memoization flag, are held by its <a class="el" href="classpluginplay_1_1ModuleGraph.html" title="The settings of a module, and links to the modules below it.">ModuleGraph</a>, with who set them. The values the <a class="el" href="classpluginplay_1_1ModuleGraph.html" title="The settings of a module, and links to the modules below it.">ModuleGraph</a> settles on, and not the developer's defaults in the <a class="el" href="classpluginplay_1_1ModuleBase.html" title="API determining how the pluginplay interacts with a module&#39;s implementation.">ModuleBase</a>, are what the module runs with. This preserves the developer's defaults while allowing plugins and users to override them. This class also holds the property types the module may be run as, its cache, and its timer.</p>
 <p>As an implementation note, we choose to punt locked checks to the <a class="el" href="classpluginplay_1_1Module.html" title="The public API of all modules.">Module</a> class itself. This is because this is best done in templated functions, which would prohibit us from using a PIMPL. </p>
 </div><h2 class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="ade9708c530506577d5e38def3ddd086a" name="ade9708c530506577d5e38def3ddd086a"></a>
@@ -404,7 +368,7 @@ Static Public Member Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Initializing this <a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html" title="The class that actually contains a module&#39;s state.">ModulePIMPL</a> with a deep copy of <code>rhs</code>. </p>
-<p>This ctor will make a deep copy of <code>rhs</code>. The resulting <a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html" title="The class that actually contains a module&#39;s state.">ModulePIMPL</a> instance will have the same state. Of note this includes locked-ness.</p>
+<p>This ctor will make a deep copy of <code>rhs</code>. The resulting <a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html" title="The class that actually contains a module&#39;s state.">ModulePIMPL</a> instance will have the same state. Of note this includes locked-ness. The <a class="el" href="classpluginplay_1_1CallGraph.html" title="The settings of one calculation, resolved and ready to run.">CallGraph</a> of the last run of <code>rhs</code> (see set_last_run) is not copied.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramdir">[in]</td><td class="paramname">rhs</td><td>The instance to deep copy.</td></tr>
@@ -548,8 +512,8 @@ Static Public Member Functions</h2></td></tr>
 </div>
 </div>
 <h2 class="groupheader">Member Function Documentation</h2>
-<a id="a68f37c677f22744b6ba7c16b5f5d967b" name="a68f37c677f22744b6ba7c16b5f5d967b"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a68f37c677f22744b6ba7c16b5f5d967b">&#9670;&#160;</a></span>attach()</h2>
+<a id="a83a2d65b2939d1b1acf887e72fe14cd0" name="a83a2d65b2939d1b1acf887e72fe14cd0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a83a2d65b2939d1b1acf887e72fe14cd0">&#9670;&#160;</a></span>attach()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -579,7 +543,13 @@ Static Public Member Functions</h2></td></tr>
           <td class="paramkey"></td>
           <td></td>
           <td class="paramtype"><a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#a2bbe88ed490b3a97af9f00ea32e3a47f">fingerprint_table_ptr</a>&#160;</td>
-          <td class="paramname"><em>fingerprints</em> = <code>{}</code>&#160;</td>
+          <td class="paramname"><em>fingerprints</em> = <code>{}</code>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#a63c1add0195a394573558f9ccd67d3b1">mm_handle</a>&#160;</td>
+          <td class="paramname"><em>mm</em> = <code>{}</code>&#160;</td>
         </tr>
         <tr>
           <td></td>
@@ -601,7 +571,8 @@ Static Public Member Functions</h2></td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">runtime</td><td>The runtime the implementation should use. </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">caches</td><td>The <a class="el" href="classpluginplay_1_1ModuleManager.html" title="Class responsible for holding and managing modules.">ModuleManager</a>'s caches. If null, *this is not given caches. </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">cache_key</td><td>The key of the module cache *this should use. </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">fingerprints</td><td>The table *this assigns fingerprints with. If null, *this keeps its current table.</td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">fingerprints</td><td>The table *this assigns fingerprints with. If null, *this keeps its current table. </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">mm</td><td>The handle to the <a class="el" href="classpluginplay_1_1ModuleManager.html" title="Class responsible for holding and managing modules.">ModuleManager</a> (see module_manager). If null, *this keeps its current handle.</td></tr>
   </table>
   </dd>
 </dl>
@@ -609,6 +580,177 @@ Static Public Member Functions</h2></td></tr>
   <table class="exception">
     <tr><td class="paramname">std::runtime_error</td><td>if *this does not have an implementation. Strong throw guarantee. </td></tr>
     <tr><td class="paramname">std::bad_alloc</td><td>if there is a problem allocating a cache. Weak throw guarantee. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
+<a id="a4dd97a6612ed4b2f7d1c7d20e06091da" name="a4dd97a6612ed4b2f7d1c7d20e06091da"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4dd97a6612ed4b2f7d1c7d20e06091da">&#9670;&#160;</a></span>bind_materialized()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void pluginplay::detail_::ModulePIMPL::bind_materialized </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="namespacepluginplay_1_1type.html#ab8a1dcc0b6da631bd76087ca325a9359">type::key</a> &amp;&#160;</td>
+          <td class="paramname"><em>key</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#afa32eeea7004514ee4a646bd0f305316">module_ptr</a>&#160;</td>
+          <td class="paramname"><em>submod</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Binds submodule <code>key</code> to <code>submod</code> without recording it. </p>
+<p>Used to bind the submodules of a module materialized for a <a class="el" href="classpluginplay_1_1CallGraph.html" title="The settings of one calculation, resolved and ready to run.">CallGraph</a> node to the modules materialized for its children. The records of the binding are not changed, so they still name the modules that were resolved.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">key</td><td>The key of the submodule. </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">submod</td><td>The materialized module to bind.</td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="exception"><dt>Exceptions</dt><dd>
+  <table class="exception">
+    <tr><td class="paramname">std::out_of_range</td><td>if *this has no submodule <code>key</code>. Strong throw guarantee. </td></tr>
+    <tr><td class="paramname">std::runtime_error</td><td>if <code>submod</code> does not satisfy the property type of the submodule. Strong throw guarantee. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
+<a id="a2b69ef8762e04ce1ad454014f1cbddb7" name="a2b69ef8762e04ce1ad454014f1cbddb7"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2b69ef8762e04ce1ad454014f1cbddb7">&#9670;&#160;</a></span>change_input()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void pluginplay::detail_::ModulePIMPL::change_input </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="namespacepluginplay_1_1type.html#ab8a1dcc0b6da631bd76087ca325a9359">type::key</a> &amp;&#160;</td>
+          <td class="paramname"><em>key</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="classpluginplay_1_1ModuleInput.html">ModuleInput</a>&#160;</td>
+          <td class="paramname"><em>input</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="classpluginplay_1_1Source.html">Source</a>&#160;</td>
+          <td class="paramname"><em>source</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Sets input <code>key</code> to <code>input</code>, recording <code>source</code>. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">key</td><td>The key of the input. </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">input</td><td>The input with its new value, <em>e.g.</em>, a copy of the current input whose value was changed. </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">source</td><td>Who set the value.</td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="exception"><dt>Exceptions</dt><dd>
+  <table class="exception">
+    <tr><td class="paramname">std::runtime_error</td><td>if the module has no implementation. Strong throw guarantee. </td></tr>
+    <tr><td class="paramname">std::out_of_range</td><td>if the module has no input <code>key</code>. Strong throw guarantee. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
+<a id="a5ccf8e45a0ca66e15b7f23586889e8d0" name="a5ccf8e45a0ca66e15b7f23586889e8d0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5ccf8e45a0ca66e15b7f23586889e8d0">&#9670;&#160;</a></span>change_submod()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void pluginplay::detail_::ModulePIMPL::change_submod </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="namespacepluginplay_1_1type.html#ab8a1dcc0b6da631bd76087ca325a9359">type::key</a> &amp;&#160;</td>
+          <td class="paramname"><em>key</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#afa32eeea7004514ee4a646bd0f305316">module_ptr</a>&#160;</td>
+          <td class="paramname"><em>submod</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="classpluginplay_1_1Source.html">Source</a>&#160;</td>
+          <td class="paramname"><em>source</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Binds submodule <code>key</code> to <code>submod</code>, recording <code>source</code>. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">key</td><td>The key of the submodule. </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">submod</td><td>The module to bind. </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">source</td><td>Who bound the module.</td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="exception"><dt>Exceptions</dt><dd>
+  <table class="exception">
+    <tr><td class="paramname">std::runtime_error</td><td>if the module has no implementation, or if <code>submod</code> does not satisfy the property type of the submodule. Strong throw guarantee. </td></tr>
+    <tr><td class="paramname">std::out_of_range</td><td>if the module has no submodule <code>key</code>. Strong throw guarantee. </td></tr>
   </table>
   </dd>
 </dl>
@@ -721,6 +863,75 @@ Static Public Member Functions</h2></td></tr>
 
 </div>
 </div>
+<a id="ae5eb1aafc7f04c277d71f2d7a1657c25" name="ae5eb1aafc7f04c277d71f2d7a1657c25"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae5eb1aafc7f04c277d71f2d7a1657c25">&#9670;&#160;</a></span>fingerprint_table()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const <a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#a2bbe88ed490b3a97af9f00ea32e3a47f">fingerprint_table_ptr</a> &amp; pluginplay::detail_::ModulePIMPL::fingerprint_table </td>
+          <td>(</td>
+          <td class="paramname"></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The table *this assigns fingerprints with. </p>
+<p>A module given no table by a <a class="el" href="classpluginplay_1_1ModuleManager.html" title="Class responsible for holding and managing modules.">ModuleManager</a> makes its own the first time it needs one. Copies of a module share its table, so a table is made before a module is copied for a <a class="el" href="classpluginplay_1_1CallGraph.html" title="The settings of one calculation, resolved and ready to run.">CallGraph</a>: copies with the same state then get the same fingerprint, and share memoized results.</p>
+<dl class="section return"><dt>Returns</dt><dd>The table, made if *this did not have one.</dd></dl>
+<dl class="exception"><dt>Exceptions</dt><dd>
+  <table class="exception">
+    <tr><td class="paramname">std::bad_alloc</td><td>if there is a problem making the table. Strong throw guarantee. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
+<a id="a51109e45cd201ebb6e316e745f80badb" name="a51109e45cd201ebb6e316e745f80badb"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a51109e45cd201ebb6e316e745f80badb">&#9670;&#160;</a></span>graph()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const <a class="el" href="classpluginplay_1_1ModuleGraph.html">ModuleGraph</a> &amp; pluginplay::detail_::ModulePIMPL::graph </td>
+          <td>(</td>
+          <td class="paramname"></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The <a class="el" href="classpluginplay_1_1ModuleGraph.html" title="The settings of a module, and links to the modules below it.">ModuleGraph</a> holding the settings of the module. </p>
+<dl class="section return"><dt>Returns</dt><dd>The <a class="el" href="classpluginplay_1_1ModuleGraph.html" title="The settings of a module, and links to the modules below it.">ModuleGraph</a> of the module.</dd></dl>
+<dl class="exception"><dt>Exceptions</dt><dd>
+  <table class="exception">
+    <tr><td class="paramname">std::runtime_error</td><td>if the module has no implementation. Strong throw guarantee. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
 <a id="ac2dbb80dc8fb892cd95d18a1ae26ff47" name="ac2dbb80dc8fb892cd95d18a1ae26ff47"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ac2dbb80dc8fb892cd95d18a1ae26ff47">&#9670;&#160;</a></span>has_description()</h2>
 
@@ -791,43 +1002,8 @@ Static Public Member Functions</h2></td></tr>
 
 </div>
 </div>
-<a id="aa9375d26b579fe5e54cdb1a4a63626ef" name="aa9375d26b579fe5e54cdb1a4a63626ef"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aa9375d26b579fe5e54cdb1a4a63626ef">&#9670;&#160;</a></span>inputs() <span class="overload">[1/2]</span></h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">auto &amp; pluginplay::detail_::ModulePIMPL::inputs </td>
-          <td>(</td>
-          <td class="paramname"></td><td>)</td>
-          <td></td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">inline</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Returns the inputs bound to this module in a read/write state. </p>
-<p>The inputs bound to a module are the union of those specified by the developer and any additional bound values set by the user. This function returns those inputs in a read/write state.</p>
-<dl class="section return"><dt>Returns</dt><dd>The set of inputs bound to this module.</dd></dl>
-<dl class="exception"><dt>Exceptions</dt><dd>
-  <table class="exception">
-    <tr><td class="paramname">std::runtime_error</td><td>if the implementation of this module has not been set. Strong throw guarantee. </td></tr>
-  </table>
-  </dd>
-</dl>
-
-</div>
-</div>
 <a id="aaa835856e9db8e196b29a50a41ce6722" name="aaa835856e9db8e196b29a50a41ce6722"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aaa835856e9db8e196b29a50a41ce6722">&#9670;&#160;</a></span>inputs() <span class="overload">[2/2]</span></h2>
+<h2 class="memtitle"><span class="permalink"><a href="#aaa835856e9db8e196b29a50a41ce6722">&#9670;&#160;</a></span>inputs()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -850,7 +1026,7 @@ Static Public Member Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Returns the inputs bound to this module in a read-only state. </p>
-<p>The inputs bound to a module are the union of those specified by the developer and any additional bound values set by the user. This function returns those inputs in a read-only state.</p>
+<p>The inputs bound to a module are the union of those specified by the developer and any additional bound values set by plugins and users. Inputs are changed with change_input, which records who changed them.</p>
 <dl class="section return"><dt>Returns</dt><dd>The set of inputs bound to this module.</dd></dl>
 <dl class="exception"><dt>Exceptions</dt><dd>
   <table class="exception">
@@ -1036,8 +1212,8 @@ Static Public Member Functions</h2></td></tr>
 
 </div>
 </div>
-<a id="afc0e8f31475330a6ab94abb88bc81f77" name="afc0e8f31475330a6ab94abb88bc81f77"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#afc0e8f31475330a6ab94abb88bc81f77">&#9670;&#160;</a></span>make_overlay()</h2>
+<a id="a2c220e2decc1eed61e9570d85687e70f" name="a2c220e2decc1eed61e9570d85687e70f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2c220e2decc1eed61e9570d85687e70f">&#9670;&#160;</a></span>module_manager()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -1046,33 +1222,25 @@ Static Public Member Functions</h2></td></tr>
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname"><a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#afa32eeea7004514ee4a646bd0f305316">ModulePIMPL::module_ptr</a> pluginplay::detail_::ModulePIMPL::make_overlay </td>
+          <td class="memname">const <a class="el" href="structpluginplay_1_1detail___1_1ModuleManagerPIMPL.html">ModuleManagerPIMPL</a> * pluginplay::detail_::ModulePIMPL::module_manager </td>
           <td>(</td>
-          <td class="paramtype">const <a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#afa32eeea7004514ee4a646bd0f305316">module_ptr</a> &amp;&#160;</td>
-          <td class="paramname"><em>original</em></td><td>)</td>
-          <td></td>
+          <td class="paramname"></td><td>)</td>
+          <td> const</td>
         </tr>
       </table>
   </td>
   <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">inline</span><span class="mlabel">static</span></span>  </td>
+<span class="mlabels"><span class="mlabel">inline</span><span class="mlabel">noexcept</span></span>  </td>
   </tr>
 </table>
 </div><div class="memdoc">
 
-<p>Makes an overlay module of <code>original</code>. </p>
-<p>An overlay module points to <code>original</code> and stores only the inputs, submodules, and memoization setting that differ from it. Reading an input it does not change reads the original's value, without copying it. It shares the original's implementation and caches.</p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramdir">[in]</td><td class="paramname">original</td><td>The module to overlay. Must have an implementation.</td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd>The new overlay module, which is unlocked and changes nothing.</dd></dl>
+<p>The <a class="el" href="classpluginplay_1_1ModuleManager.html" title="Class responsible for holding and managing modules.">ModuleManager</a> *this belongs to. </p>
+<p>Drivers name modules by key, so resolving a driver looks the keys up in its <a class="el" href="classpluginplay_1_1ModuleManager.html" title="Class responsible for holding and managing modules.">ModuleManager</a>. A module holds a handle to its <a class="el" href="classpluginplay_1_1ModuleManager.html" title="Class responsible for holding and managing modules.">ModuleManager</a>, which is reset when the <a class="el" href="classpluginplay_1_1ModuleManager.html" title="Class responsible for holding and managing modules.">ModuleManager</a> is destroyed.</p>
+<dl class="section return"><dt>Returns</dt><dd>The <a class="el" href="classpluginplay_1_1ModuleManager.html" title="Class responsible for holding and managing modules.">ModuleManager</a>, or null if *this was not given one, or if it was destroyed.</dd></dl>
 <dl class="exception"><dt>Exceptions</dt><dd>
   <table class="exception">
-    <tr><td class="paramname">std::runtime_error</td><td>if <code>original</code> has no implementation. Strong throw guarantee. </td></tr>
-    <tr><td class="paramname">std::bad_alloc</td><td>if there is a problem allocating the overlay. Strong throw guarantee. </td></tr>
+    <tr><td class="paramname">None</td><td>No throw guarantee. </td></tr>
   </table>
   </dd>
 </dl>
@@ -1296,216 +1464,6 @@ Static Public Member Functions</h2></td></tr>
 
 </div>
 </div>
-<a id="a9dd63ef9053a6e4f05880ebecbe19fd8" name="a9dd63ef9053a6e4f05880ebecbe19fd8"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a9dd63ef9053a6e4f05880ebecbe19fd8">&#9670;&#160;</a></span>override_input()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">void pluginplay::detail_::ModulePIMPL::override_input </td>
-          <td>(</td>
-          <td class="paramtype">const <a class="el" href="namespacepluginplay_1_1type.html#ab8a1dcc0b6da631bd76087ca325a9359">type::key</a> &amp;&#160;</td>
-          <td class="paramname"><em>key</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype"><a class="el" href="namespacepluginplay_1_1type.html#a563823c3c7c40a96a8b543528d417579">type::any</a>&#160;</td>
-          <td class="paramname"><em>value</em>&#160;</td>
-        </tr>
-        <tr>
-          <td></td>
-          <td>)</td>
-          <td></td><td></td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">inline</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Sets the input <code>key</code> of the overlay module *this. </p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramdir">[in]</td><td class="paramname">key</td><td>The input to set. </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">value</td><td>The new value of the input.</td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="exception"><dt>Exceptions</dt><dd>
-  <table class="exception">
-    <tr><td class="paramname">std::runtime_error</td><td>if *this is not an unlocked overlay module. Strong throw guarantee. </td></tr>
-    <tr><td class="paramname">std::out_of_range</td><td>if *this has no input <code>key</code>. Strong throw guarantee. </td></tr>
-    <tr><td class="paramname">std::invalid_argument</td><td>if <code>value</code> fails the input's checks. Strong throw guarantee. </td></tr>
-  </table>
-  </dd>
-</dl>
-
-</div>
-</div>
-<a id="a46acc76de9d1316629e6c0be9e1998e3" name="a46acc76de9d1316629e6c0be9e1998e3"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a46acc76de9d1316629e6c0be9e1998e3">&#9670;&#160;</a></span>override_memoization()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">void pluginplay::detail_::ModulePIMPL::override_memoization </td>
-          <td>(</td>
-          <td class="paramtype">bool&#160;</td>
-          <td class="paramname"><em>on</em></td><td>)</td>
-          <td></td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">inline</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Sets whether the overlay module *this memoizes. </p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramdir">[in]</td><td class="paramname">on</td><td>Whether *this should memoize.</td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="exception"><dt>Exceptions</dt><dd>
-  <table class="exception">
-    <tr><td class="paramname">std::runtime_error</td><td>if *this is not an unlocked overlay module. Strong throw guarantee. </td></tr>
-  </table>
-  </dd>
-</dl>
-
-</div>
-</div>
-<a id="a7107f881d557669e797e18a72d0f833d" name="a7107f881d557669e797e18a72d0f833d"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a7107f881d557669e797e18a72d0f833d">&#9670;&#160;</a></span>override_submod()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">void pluginplay::detail_::ModulePIMPL::override_submod </td>
-          <td>(</td>
-          <td class="paramtype">const <a class="el" href="namespacepluginplay_1_1type.html#ab8a1dcc0b6da631bd76087ca325a9359">type::key</a> &amp;&#160;</td>
-          <td class="paramname"><em>key</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype"><a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#afa32eeea7004514ee4a646bd0f305316">module_ptr</a>&#160;</td>
-          <td class="paramname"><em>mod</em>&#160;</td>
-        </tr>
-        <tr>
-          <td></td>
-          <td>)</td>
-          <td></td><td></td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">inline</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Binds the submodule <code>key</code> of the overlay module *this. </p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramdir">[in]</td><td class="paramname">key</td><td>The submodule to set. </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">mod</td><td>The module to bind.</td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="exception"><dt>Exceptions</dt><dd>
-  <table class="exception">
-    <tr><td class="paramname">std::runtime_error</td><td>if *this is not an unlocked overlay module, or if <code>mod</code> does not satisfy the submodule's property type. Strong throw guarantee. </td></tr>
-    <tr><td class="paramname">std::out_of_range</td><td>if *this has no submodule <code>key</code>. Strong throw guarantee. </td></tr>
-  </table>
-  </dd>
-</dl>
-
-</div>
-</div>
-<a id="ac31e82e8dd2d0bce045d4693201eb254" name="ac31e82e8dd2d0bce045d4693201eb254"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ac31e82e8dd2d0bce045d4693201eb254">&#9670;&#160;</a></span>overrides_input()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">bool pluginplay::detail_::ModulePIMPL::overrides_input </td>
-          <td>(</td>
-          <td class="paramtype">const <a class="el" href="namespacepluginplay_1_1type.html#ab8a1dcc0b6da631bd76087ca325a9359">type::key</a> &amp;&#160;</td>
-          <td class="paramname"><em>key</em></td><td>)</td>
-          <td> const</td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">inline</span><span class="mlabel">noexcept</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Does *this, or an overlay it points to, change input <code>key</code>? </p>
-<p>The overlays a module points to are those of the drivers enclosing it, so this tells whether an enclosing driver set the input.</p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramdir">[in]</td><td class="paramname">key</td><td>The input to check.</td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd>False if *this is not an overlay module. No throw guarantee. </dd></dl>
-
-</div>
-</div>
-<a id="af86fa91ee0dd992700203deccc9b3bdc" name="af86fa91ee0dd992700203deccc9b3bdc"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#af86fa91ee0dd992700203deccc9b3bdc">&#9670;&#160;</a></span>overrides_submod()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">bool pluginplay::detail_::ModulePIMPL::overrides_submod </td>
-          <td>(</td>
-          <td class="paramtype">const <a class="el" href="namespacepluginplay_1_1type.html#ab8a1dcc0b6da631bd76087ca325a9359">type::key</a> &amp;&#160;</td>
-          <td class="paramname"><em>key</em></td><td>)</td>
-          <td> const</td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">inline</span><span class="mlabel">noexcept</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Same as overrides_input, but for the submodule <code>key</code>. </p>
-<p>Binding the submodule to an overlay of the module it was bound to is not a change: a driver does that for every module above a module it changes. </p>
-
-</div>
-</div>
 <a id="a7d830aab5194b5e221e386e937e1fe5f" name="a7d830aab5194b5e221e386e937e1fe5f"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a7d830aab5194b5e221e386e937e1fe5f">&#9670;&#160;</a></span>profile_info()</h2>
 
@@ -1530,7 +1488,7 @@ Static Public Member Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Returns timing data for this module and all submodules. </p>
-<p>Each time the run member is called the time for the call (including all pluginplay overhead) is recorded. This also occurs for all calls to submodules' run members. This function creates a formatted string with this module's timing data, including the breakdown in terms of submodule calls.</p>
+<p>Each time the run member is called the time for the call (including all pluginplay overhead) is recorded. This also occurs for all calls to submodules' run members. This function creates a formatted string with this module's timing data, including the breakdown in terms of submodule calls. If *this was last run through a <a class="el" href="classpluginplay_1_1CallGraph.html" title="The settings of one calculation, resolved and ready to run.">CallGraph</a> (see set_last_run), the timing data are that <a class="el" href="classpluginplay_1_1CallGraph.html" title="The settings of one calculation, resolved and ready to run.">CallGraph</a>'s.</p>
 <dl class="section return"><dt>Returns</dt><dd>All timing data collected for this module and its submodules as a formatted string.</dd></dl>
 <dl class="exception"><dt>Exceptions</dt><dd>
   <table class="exception">
@@ -1722,6 +1680,57 @@ Static Public Member Functions</h2></td></tr>
 
 </div>
 </div>
+<a id="ad0f58cae96b10599205eab8c285f704c" name="ad0f58cae96b10599205eab8c285f704c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad0f58cae96b10599205eab8c285f704c">&#9670;&#160;</a></span>rename_source()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void pluginplay::detail_::ModulePIMPL::rename_source </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="classpluginplay_1_1Source.html">Source</a> &amp;&#160;</td>
+          <td class="paramname"><em>from</em>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="classpluginplay_1_1Source.html">Source</a> &amp;&#160;</td>
+          <td class="paramname"><em>to</em>&#160;</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>)</td>
+          <td></td><td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span><span class="mlabel">noexcept</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Records <code>to</code> as the source of every setting <code>from</code> set. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">from</td><td>The source to replace. </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">to</td><td>The source to replace it with.</td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="exception"><dt>Exceptions</dt><dd>
+  <table class="exception">
+    <tr><td class="paramname">None</td><td>No throw guarantee. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
 <a id="a4b8e5c891264b041d91fb7d250f16a88" name="a4b8e5c891264b041d91fb7d250f16a88"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a4b8e5c891264b041d91fb7d250f16a88">&#9670;&#160;</a></span>reset_cache()</h2>
 
@@ -1862,8 +1871,8 @@ Static Public Member Functions</h2></td></tr>
 
 </div>
 </div>
-<a id="ae90eaae20e5b337668db84711df9daac" name="ae90eaae20e5b337668db84711df9daac"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ae90eaae20e5b337668db84711df9daac">&#9670;&#160;</a></span>run_submods()</h2>
+<a id="a808781e7c2308b06b82ac543495956e9" name="a808781e7c2308b06b82ac543495956e9"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a808781e7c2308b06b82ac543495956e9">&#9670;&#160;</a></span>set_last_run()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -1872,63 +1881,11 @@ Static Public Member Functions</h2></td></tr>
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">const <a class="el" href="namespacepluginplay_1_1type.html#a5370b555a7f7fcf701f74d769905efd7">type::submodule_map</a> &amp; pluginplay::detail_::ModulePIMPL::run_submods </td>
+          <td class="memname">void pluginplay::detail_::ModulePIMPL::set_last_run </td>
           <td>(</td>
-          <td class="paramname"></td><td>)</td>
-          <td> const</td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">inline</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>The submodules *this runs with. </p>
-<p>For a driver whose requests are resolved, these are the submodules bound to the overlay modules. Otherwise they are <a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#a5c09d45268b236a5e1469c88f41bff1d" title="Returns the submodules bound to this module in a read/write state.">submods()</a>.</p>
-<p>If *this is a resolved driver which is not locked, the maps of its overlays are rebuilt from their originals first (see sync_overlay_).</p>
-<dl class="section return"><dt>Returns</dt><dd>The submodules *this runs with.</dd></dl>
-<dl class="exception"><dt>Exceptions</dt><dd>
-  <table class="exception">
-    <tr><td class="paramname">std::bad_alloc</td><td>if there is a problem rebuilding the maps of the overlays. Weak throw guarantee. </td></tr>
-  </table>
-  </dd>
-</dl>
-
-</div>
-</div>
-<a id="a8a0e1bb87b50a26b9ce084e4f26aa7c8" name="a8a0e1bb87b50a26b9ce084e4f26aa7c8"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a8a0e1bb87b50a26b9ce084e4f26aa7c8">&#9670;&#160;</a></span>set_resolution()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">void pluginplay::detail_::ModulePIMPL::set_resolution </td>
-          <td>(</td>
-          <td class="paramtype"><a class="el" href="namespacepluginplay_1_1type.html#a5370b555a7f7fcf701f74d769905efd7">type::submodule_map</a>&#160;</td>
-          <td class="paramname"><em>run_submods</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
+          <td class="paramtype">std::shared_ptr&lt; const <a class="el" href="classpluginplay_1_1CallGraph.html">CallGraph</a> &gt;&#160;</td>
+          <td class="paramname"><em>call_graph</em></td><td>)</td>
           <td></td>
-          <td class="paramtype">std::vector&lt; <a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#afa32eeea7004514ee4a646bd0f305316">module_ptr</a> &gt;&#160;</td>
-          <td class="paramname"><em>overlays</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype"><a class="el" href="classpluginplay_1_1detail___1_1ModulePIMPL.html#a92840177c0fc770b488d57c71a7efb02">inactive_list</a>&#160;</td>
-          <td class="paramname"><em>inactive</em>&#160;</td>
-        </tr>
-        <tr>
-          <td></td>
-          <td>)</td>
-          <td></td><td></td>
         </tr>
       </table>
   </td>
@@ -1938,13 +1895,11 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>Stores what the requests of the driver *this resolved into. </p>
-<p>Called by the <a class="el" href="classpluginplay_1_1ModuleManager.html" title="Class responsible for holding and managing modules.">ModuleManager</a> when it resolves the requests of *this.</p>
+<p>Keeps the <a class="el" href="classpluginplay_1_1CallGraph.html" title="The settings of one calculation, resolved and ready to run.">CallGraph</a> of the last run of *this. </p>
+<p>A module that is not locked runs through a temporary <a class="el" href="classpluginplay_1_1CallGraph.html" title="The settings of one calculation, resolved and ready to run.">CallGraph</a> (see <a class="el" href="classpluginplay_1_1Module.html#a2804d89909214cd9e2d8f85f4ead2fb5" title="The advanced API for running the module.">Module::run</a>). Keeping it lets profile_info report the timing of the run.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramdir">[in]</td><td class="paramname">run_submods</td><td>The submodule map *this runs with, which binds its submodules to overlay modules where needed. </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">overlays</td><td>The overlay modules reachable from <code>run_submods</code>, which *this owns. </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">inactive</td><td>The settings of *this which had no effect.</td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">call_graph</td><td>The <a class="el" href="classpluginplay_1_1CallGraph.html" title="The settings of one calculation, resolved and ready to run.">CallGraph</a> the module was last run with.</td></tr>
   </table>
   </dd>
 </dl>
@@ -1981,7 +1936,7 @@ Static Public Member Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Returns the submodules bound to this module in a read/write state. </p>
-<p>The submodules bound to a module are the union of those specified by the developer and any additional bound values set by the user. This function returns those submodule requests in a read/write state.</p>
+<p>The submodules bound to a module are the union of those specified by the developer and any additional bound values set by plugins and users. Submodules are bound with change_submod, which records who bound them. The read/write state is for giving the bound modules a runtime and caches, not for binding them.</p>
 <dl class="section return"><dt>Returns</dt><dd>The set of submodule requests bound to this module.</dd></dl>
 <dl class="exception"><dt>Exceptions</dt><dd>
   <table class="exception">
@@ -2027,8 +1982,8 @@ Static Public Member Functions</h2></td></tr>
 
 </div>
 </div>
-<a id="a49f26a59056f3f67d53eea95d8058f65" name="a49f26a59056f3f67d53eea95d8058f65"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a49f26a59056f3f67d53eea95d8058f65">&#9670;&#160;</a></span>turn_off_memoization()</h2>
+<a id="adea53edbc2fdc0dd7d4f6c2e1e0f7755" name="adea53edbc2fdc0dd7d4f6c2e1e0f7755"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#adea53edbc2fdc0dd7d4f6c2e1e0f7755">&#9670;&#160;</a></span>turn_off_memoization()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -2039,7 +1994,8 @@ Static Public Member Functions</h2></td></tr>
         <tr>
           <td class="memname">void pluginplay::detail_::ModulePIMPL::turn_off_memoization </td>
           <td>(</td>
-          <td class="paramname"></td><td>)</td>
+          <td class="paramtype"><a class="el" href="classpluginplay_1_1Source.html">Source</a>&#160;</td>
+          <td class="paramname"><em>source</em> = <code><a class="el" href="classpluginplay_1_1Source.html#a291df01e78537151c9f354e15ea11c8f">Source::user</a>()</code></td><td>)</td>
           <td></td>
         </tr>
       </table>
@@ -2052,6 +2008,12 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Turns off memoization for this module. </p>
 <p>This function will disable memoization for this module. Note that memoization is on for all modules except lambda_modules by default.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">source</td><td>Who turned memoization off. Defaults to the user.</td></tr>
+  </table>
+  </dd>
+</dl>
 <dl class="exception"><dt>Exceptions</dt><dd>
   <table class="exception">
     <tr><td class="paramname">std::runtime_error</td><td>if the current module does not have an implementation. Strong throw guarantee. </td></tr>
@@ -2061,8 +2023,8 @@ Static Public Member Functions</h2></td></tr>
 
 </div>
 </div>
-<a id="a05ce0463b30bc3fd4a26dd5df99d1824" name="a05ce0463b30bc3fd4a26dd5df99d1824"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a05ce0463b30bc3fd4a26dd5df99d1824">&#9670;&#160;</a></span>turn_on_memoization()</h2>
+<a id="a23fc78fa751fc1066af01506da20524d" name="a23fc78fa751fc1066af01506da20524d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a23fc78fa751fc1066af01506da20524d">&#9670;&#160;</a></span>turn_on_memoization()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -2073,7 +2035,8 @@ Static Public Member Functions</h2></td></tr>
         <tr>
           <td class="memname">void pluginplay::detail_::ModulePIMPL::turn_on_memoization </td>
           <td>(</td>
-          <td class="paramname"></td><td>)</td>
+          <td class="paramtype"><a class="el" href="classpluginplay_1_1Source.html">Source</a>&#160;</td>
+          <td class="paramname"><em>source</em> = <code><a class="el" href="classpluginplay_1_1Source.html#a291df01e78537151c9f354e15ea11c8f">Source::user</a>()</code></td><td>)</td>
           <td></td>
         </tr>
       </table>
@@ -2086,6 +2049,12 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Turns on memoization for this module. </p>
 <dl class="section warning"><dt>Warning</dt><dd>If the module doesn't have a cache, results will not be cached even if this function is called and <code>is_memoizable</code> is true .</dd></dl>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">source</td><td>Who turned memoization on. Defaults to the user.</td></tr>
+  </table>
+  </dd>
+</dl>
 <dl class="exception"><dt>Exceptions</dt><dd>
   <table class="exception">
     <tr><td class="paramname">std::runtime_error</td><td>if the current module does not have an implementation. Strong throw guarantee. </td></tr>
@@ -2130,8 +2099,8 @@ Static Public Member Functions</h2></td></tr>
 
 </div>
 </div>
-<a id="aced2258a99a142dac437e108d7f79152" name="aced2258a99a142dac437e108d7f79152"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aced2258a99a142dac437e108d7f79152">&#9670;&#160;</a></span>unlock()</h2>
+<a id="abfa4f3e6af6707e616afd56224ccd4c2" name="abfa4f3e6af6707e616afd56224ccd4c2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abfa4f3e6af6707e616afd56224ccd4c2">&#9670;&#160;</a></span>unlock()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -2148,17 +2117,16 @@ Static Public Member Functions</h2></td></tr>
       </table>
   </td>
   <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">inline</span></span>  </td>
+<span class="mlabels"><span class="mlabel">inline</span><span class="mlabel">noexcept</span></span>  </td>
   </tr>
 </table>
 </div><div class="memdoc">
 
 <p>Unlocks the module. </p>
 <p>This will not unlock the submodules because we can not do that safely. This function is only used internally within the <a class="el" href="classpluginplay_1_1Module.html" title="The public API of all modules.">Module</a> class. Users are not allowed to unlock modules.</p>
-<p>Unlocking a driver discards the overlays its requests were resolved into, so that the requests are resolved again when it is next locked. Unlocking an overlay module makes it an ordinary module, with copies of the inputs it referred to.</p>
 <dl class="exception"><dt>Exceptions</dt><dd>
   <table class="exception">
-    <tr><td class="paramname">std::bad_alloc</td><td>if there is a problem copying an overlay's inputs. Weak throw guarantee. </td></tr>
+    <tr><td class="paramname">None</td><td>No throw guarantee. </td></tr>
   </table>
   </dd>
 </dl>

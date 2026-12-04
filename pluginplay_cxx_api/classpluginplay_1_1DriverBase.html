@@ -295,10 +295,10 @@ Protected Member Functions</h2></td></tr>
 <tr class="memitem:a4fb1d515b7efea714744af2fcf66ae1d" id="r_a4fb1d515b7efea714744af2fcf66ae1d"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classpluginplay_1_1DriverSubmodule.html">DriverSubmodule</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1DriverBase.html#a4fb1d515b7efea714744af2fcf66ae1d">driver_submodule</a> (const <a class="el" href="namespacepluginplay_1_1type.html#ab8a1dcc0b6da631bd76087ca325a9359">type::key</a> &amp;key)</td></tr>
 <tr class="memdesc:a4fb1d515b7efea714744af2fcf66ae1d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Wraps a submodule which has already been added.  <br /></td></tr>
 <tr class="separator:a4fb1d515b7efea714744af2fcf66ae1d"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ad2d91afe30d29457a170d83b021a54ea" id="r_ad2d91afe30d29457a170d83b021a54ea"><td class="memTemplParams" colspan="2">template&lt;typename T &gt; </td></tr>
-<tr class="memitem:ad2d91afe30d29457a170d83b021a54ea"><td class="memTemplItemLeft" align="right" valign="top"><a class="el" href="classpluginplay_1_1ConditionalWiring.html">ConditionalWiring</a> &amp;&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1DriverBase.html#ad2d91afe30d29457a170d83b021a54ea">when</a> (<a class="el" href="namespacepluginplay_1_1type.html#ab8a1dcc0b6da631bd76087ca325a9359">type::key</a> input_key, T &amp;&amp;value)</td></tr>
-<tr class="memdesc:ad2d91afe30d29457a170d83b021a54ea"><td class="mdescLeft">&#160;</td><td class="mdescRight">Starts a chain whose first branch applies if the driver's input <code>input_key</code> equals <code>value</code>.  <br /></td></tr>
-<tr class="separator:ad2d91afe30d29457a170d83b021a54ea"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a0132f585c4a65dddcbbe3e14f7c08e38" id="r_a0132f585c4a65dddcbbe3e14f7c08e38"><td class="memTemplParams" colspan="2">template&lt;typename T &gt; </td></tr>
+<tr class="memitem:a0132f585c4a65dddcbbe3e14f7c08e38"><td class="memTemplItemLeft" align="right" valign="top"><a class="el" href="classpluginplay_1_1ConditionalWiring.html">ConditionalWiring</a> &amp;&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1DriverBase.html#a0132f585c4a65dddcbbe3e14f7c08e38">when</a> (<a class="el" href="classpluginplay_1_1Address.html">Address</a> setting, T &amp;&amp;value)</td></tr>
+<tr class="memdesc:a0132f585c4a65dddcbbe3e14f7c08e38"><td class="mdescLeft">&#160;</td><td class="mdescRight">Starts a chain whose first branch applies if the input at <code>setting</code> equals <code>value</code>.  <br /></td></tr>
+<tr class="separator:a0132f585c4a65dddcbbe3e14f7c08e38"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a75858fca5fe162e2b0ef4b80dac8714e" id="r_a75858fca5fe162e2b0ef4b80dac8714e"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1DriverBase.html#a75858fca5fe162e2b0ef4b80dac8714e">wire_memoization</a> (bool on, std::vector&lt; <a class="el" href="classpluginplay_1_1DriverBase.html#a03b2a1c1cc30eea91fd2321338020533">qualified_key</a> &gt; except={})</td></tr>
 <tr class="memdesc:a75858fca5fe162e2b0ef4b80dac8714e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Requests whether the modules below the driver memoize.  <br /></td></tr>
 <tr class="separator:a75858fca5fe162e2b0ef4b80dac8714e"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -349,7 +349,7 @@ Protected Member Functions</h2></td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>The base class of all drivers. </p>
-<p>A driver is a module that configures the modules below it. In addition to what a module's constructor declares, a driver's constructor declares how the driver's inputs and submodules are passed on to the modules below it (with set_target on the objects add_input and add_submodule return), conditional chains (with when), and a memoization policy (with wire_memoization). These are recorded in the driver's <a class="el" href="classpluginplay_1_1CallGraphRequest.html" title="What a driver sets on the modules below it.">CallGraphRequest</a>, which the <a class="el" href="classpluginplay_1_1ModuleManager.html" title="Class responsible for holding and managing modules.">ModuleManager</a> resolves when the driver is locked.</p>
+<p>A driver is a module that configures the modules below it. In addition to what a module's constructor declares, a driver's constructor declares how the driver's inputs and submodules are passed on to the modules below it (with set_target on the objects add_input and add_submodule return), conditional chains (with when), and a memoization policy (with wire_memoization). These are recorded in the driver's <a class="el" href="classpluginplay_1_1CallGraphRequest.html" title="What a driver sets on the modules below it.">CallGraphRequest</a>, which is applied when a <a class="el" href="classpluginplay_1_1CallGraph.html" title="The settings of one calculation, resolved and ready to run.">CallGraph</a> holding the driver is resolved (see <a class="el" href="classpluginplay_1_1CallGraph.html" title="The settings of one calculation, resolved and ready to run.">CallGraph</a>).</p>
 <p>A module is a driver exactly when its implementation derives from <a class="el" href="classpluginplay_1_1DriverBase.html" title="The base class of all drivers.">DriverBase</a>. See <a class="el" href="classpluginplay_1_1Module.html#a8dc2bf478e5fefad5d5fcf3d2f8c4726" title="Is this module a driver?">Module::is_driver</a>. </p>
 </div><h2 class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="aab6d3ab9a71a72609248da81cb5b7fee" name="aab6d3ab9a71a72609248da81cb5b7fee"></a>
@@ -601,8 +601,8 @@ template&lt;typename <a class="el" href="classpluginplay_1_1PropertyType.html">P
 
 </div>
 </div>
-<a id="ad2d91afe30d29457a170d83b021a54ea" name="ad2d91afe30d29457a170d83b021a54ea"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ad2d91afe30d29457a170d83b021a54ea">&#9670;&#160;</a></span>when()</h2>
+<a id="a0132f585c4a65dddcbbe3e14f7c08e38" name="a0132f585c4a65dddcbbe3e14f7c08e38"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0132f585c4a65dddcbbe3e14f7c08e38">&#9670;&#160;</a></span>when()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -615,8 +615,8 @@ template&lt;typename T &gt; </div>
         <tr>
           <td class="memname"><a class="el" href="classpluginplay_1_1ConditionalWiring.html">ConditionalWiring</a> &amp; pluginplay::DriverBase::when </td>
           <td>(</td>
-          <td class="paramtype"><a class="el" href="namespacepluginplay_1_1type.html#ab8a1dcc0b6da631bd76087ca325a9359">type::key</a>&#160;</td>
-          <td class="paramname"><em>input_key</em>, </td>
+          <td class="paramtype"><a class="el" href="classpluginplay_1_1Address.html">Address</a>&#160;</td>
+          <td class="paramname"><em>setting</em>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
@@ -637,7 +637,8 @@ template&lt;typename T &gt; </div>
 </table>
 </div><div class="memdoc">
 
-<p>Starts a chain whose first branch applies if the driver's input <code>input_key</code> equals <code>value</code>. </p>
+<p>Starts a chain whose first branch applies if the input at <code>setting</code> equals <code>value</code>. </p>
+<p>The address starts at the driver: a single key names an input of the driver, <em>e.g.</em>, <code>when("Screen", true)</code>, and a longer address starts with the key of one of the driver's submodules, <em>e.g.</em>, <code>when({"SCF", "DFT Functional"}, "SVWN3")</code>. See <a class="el" href="classpluginplay_1_1ConditionalWiring.html" title="A chain of branches, the first of which whose condition holds is applied.">ConditionalWiring</a> for which settings a condition may test.</p>
 <dl class="tparams"><dt>Template Parameters</dt><dd>
   <table class="tparams">
     <tr><td class="paramname">T</td><td>The type of the value.</td></tr>
@@ -646,7 +647,7 @@ template&lt;typename T &gt; </div>
 </dl>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramdir">[in]</td><td class="paramname">input_key</td><td>The driver's input to test. </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">setting</td><td>The address of the input to test. </td></tr>
     <tr><td class="paramdir">[in]</td><td class="paramname">value</td><td>The value the input must have.</td></tr>
   </table>
   </dd>
@@ -654,8 +655,8 @@ template&lt;typename T &gt; </div>
 <dl class="section return"><dt>Returns</dt><dd>The new chain, to which requests and branches are added.</dd></dl>
 <dl class="exception"><dt>Exceptions</dt><dd>
   <table class="exception">
-    <tr><td class="paramname">std::out_of_range</td><td>if the driver has no input <code>input_key</code>. Strong throw guarantee. </td></tr>
-    <tr><td class="paramname">std::invalid_argument</td><td>if <code>input_key</code> is an input of a property type the driver satisfies. Strong throw guarantee. </td></tr>
+    <tr><td class="paramname">std::out_of_range</td><td>if <code>setting</code> is one key and the driver has no input of that key, or if <code>setting</code> is longer and the driver has no submodule of its first key. Strong throw guarantee. </td></tr>
+    <tr><td class="paramname">std::invalid_argument</td><td>if <code>setting</code> is empty or starts with "/", or if it names an input of a property type the driver satisfies. Strong throw guarantee. </td></tr>
   </table>
   </dd>
 </dl>

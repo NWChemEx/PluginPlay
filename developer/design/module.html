@@ -21,7 +21,7 @@
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
     <link rel="next" title="Designing the Property Type Component" href="property_type.html" />
-    <link rel="prev" title="Designing the CallGraph Class" href="call_graph/call_graph_class.html" /> 
+    <link rel="prev" title="Designing the ModuleGraph and CallGraph Classes" href="call_graph/call_graph_class.html" /> 
 </head>
 
 <body class="wy-body-for-nav"> 
@@ -190,8 +190,10 @@ any additional inputs/results (beyond those specified by the property type),
 callback hooks used throughout, and the metadata (version, author, papers to
 cite, <em>etc.</em>). The actual state provided in the constructor is stored in the
 <code class="docutils literal notranslate"><span class="pre">ModuleBase</span></code> part of the object and preserved in the state provided. When
-users change inputs, or callbacks the user’s requests are actually stored in
-the <code class="docutils literal notranslate"><span class="pre">ModulePIMPL</span></code>.</p>
+plugins or users change inputs, or callbacks, their requests are stored in the
+module’s <code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code>, with who made them, and the <code class="docutils literal notranslate"><span class="pre">ModulePIMPL</span></code> points to
+that graph (see <a class="reference internal" href="call_graph/call_graph_class.html#call-graph-class-design"><span class="std std-ref">Designing the ModuleGraph and CallGraph Classes</span></a>). The <code class="docutils literal notranslate"><span class="pre">ModuleBase</span></code> is never
+changed after its constructor.</p>
 <p>The other half of implementing a module is done when the module developer
 overrides the <code class="docutils literal notranslate"><span class="pre">run_()</span></code> member. This member is assumed to be a pure function
 (a pure function always returns the same results for the same inputs, and has
@@ -242,7 +244,9 @@ executes the module.</p></li>
 <div><ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">ModuleBase</span></code> records the hooks (property types and associated tag) for
 each call back location.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">ModulePIMPl</span></code> holds the bound callbacks for each hook.</p></li>
+<li><p>The module’s <code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code> holds the bound callbacks for each hook.
+When the module runs, they are resolved into a <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> (see
+<a class="reference internal" href="call_graph/call_graph_class.html#call-graph-class-design"><span class="std std-ref">Designing the ModuleGraph and CallGraph Classes</span></a>).</p></li>
 </ul>
 </div></blockquote>
 </section>
@@ -252,7 +256,7 @@ each call back location.</p></li>
            </div>
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
-        <a href="call_graph/call_graph_class.html" class="btn btn-neutral float-left" title="Designing the CallGraph Class" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="call_graph/call_graph_class.html" class="btn btn-neutral float-left" title="Designing the ModuleGraph and CallGraph Classes" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
         <a href="property_type.html" class="btn btn-neutral float-right" title="Designing the Property Type Component" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 

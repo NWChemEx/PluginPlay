@@ -279,7 +279,10 @@ provider is not available yet. If the provider is loaded but has no module
 plugins’ hand-written <code class="docutils literal notranslate"><span class="pre">set_defaults</span></code> functions behave today.</p></li>
 </ul>
 <p>Wiring of the plugins is done when the user calls <code class="docutils literal notranslate"><span class="pre">wire_defaults</span></code> (see
-<a class="reference internal" href="pluginplay_initialization.html#pp-initialization-design"><span class="std std-ref">Initializing the ModuleManager</span></a>).</p>
+<a class="reference internal" href="pluginplay_initialization.html#pp-initialization-design"><span class="std std-ref">Initializing the ModuleManager</span></a>). The submodules it sets are recorded in the
+modules’ <code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code> objects as the plugin’s settings, so a user’s later
+<code class="docutils literal notranslate"><span class="pre">change_submod</span></code> overrides them without erasing them (see
+<a class="reference internal" href="call_graph/call_graph_class.html#call-graph-class-design"><span class="std std-ref">Designing the ModuleGraph and CallGraph Classes</span></a>).</p>
 </section>
 <section id="the-class">
 <h4>The Class<a class="headerlink" href="#the-class" title="Link to this heading"></a></h4>
@@ -389,6 +392,11 @@ with a tighter threshold.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">add_module(key,</span> <span class="pre">Module)</span></code>, which stores an already-created module, <em>e.g.</em>,
 a copy of a module.</p></li>
 </ul>
+<p>The settings <code class="docutils literal notranslate"><span class="pre">ModuleMap</span></code> makes, <em>i.e.</em>, with <code class="docutils literal notranslate"><span class="pre">change_input</span></code>,
+<code class="docutils literal notranslate"><span class="pre">change_submod</span></code>, and <code class="docutils literal notranslate"><span class="pre">default_submod</span></code>, are recorded in the modules’
+<code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code> objects as settings of the plugin that owns the map, rather
+than of the user. <code class="docutils literal notranslate"><span class="pre">ModuleMap::add_module</span></code> makes the <code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code> of the
+new module (see <a class="reference internal" href="call_graph/call_graph_class.html#call-graph-class-design"><span class="std std-ref">Designing the ModuleGraph and CallGraph Classes</span></a>).</p>
 <p><code class="docutils literal notranslate"><span class="pre">ModuleMap</span></code> enforces that module keys are unique within the map, which
 means they are unique within a plugin. Uniqueness across plugins is the
 <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>’s job (see <a class="reference internal" href="pluginplay_initialization.html#pp-initialization-design"><span class="std std-ref">Initializing the ModuleManager</span></a>).</p>

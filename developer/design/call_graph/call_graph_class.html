@@ -4,7 +4,7 @@
   <meta charset="utf-8" /><meta name="generator" content="Docutils 0.18.1: http://docutils.sourceforge.net/" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Designing the CallGraph Class &mdash; PluginPlay 1.0.0 documentation</title>
+  <title>Designing the ModuleGraph and CallGraph Classes &mdash; PluginPlay 1.0.0 documentation</title>
       <link rel="stylesheet" href="../../../_static/pygments.css" type="text/css" />
       <link rel="stylesheet" href="../../../_static/css/theme.css" type="text/css" />
       <link rel="stylesheet" href="../../../_static/custom.css" type="text/css" />
@@ -60,7 +60,7 @@
 <li class="toctree-l3 current"><a class="reference internal" href="index.html">Call Graph</a><ul class="current">
 <li class="toctree-l4"><a class="reference internal" href="call_graph.html">Designing the Call Graph Component</a></li>
 <li class="toctree-l4"><a class="reference internal" href="call_graph_state.html">State of a Call Graph</a></li>
-<li class="toctree-l4 current"><a class="current reference internal" href="#">Designing the CallGraph Class</a></li>
+<li class="toctree-l4 current"><a class="current reference internal" href="#">Designing the ModuleGraph and CallGraph Classes</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../module.html">Designing the Module Component</a></li>
@@ -101,7 +101,7 @@
           <li class="breadcrumb-item"><a href="../../index.html">Developer Documentation</a></li>
           <li class="breadcrumb-item"><a href="../index.html">Design Topics</a></li>
           <li class="breadcrumb-item"><a href="index.html">Call Graph</a></li>
-      <li class="breadcrumb-item active">Designing the CallGraph Class</li>
+      <li class="breadcrumb-item active">Designing the ModuleGraph and CallGraph Classes</li>
       <li class="wy-breadcrumbs-aside">
             <a href="../../../_sources/developer/design/call_graph/call_graph_class.rst.txt" rel="nofollow"> View page source</a>
       </li>
@@ -111,50 +111,733 @@
           <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
            <div itemprop="articleBody">
              
-  <section id="designing-the-callgraph-class">
-<span id="call-graph-class-design"></span><h1>Designing the CallGraph Class<a class="headerlink" href="#designing-the-callgraph-class" title="Link to this heading"></a></h1>
+  <section id="designing-the-modulegraph-and-callgraph-classes">
+<span id="call-graph-class-design"></span><h1>Designing the ModuleGraph and CallGraph Classes<a class="headerlink" href="#designing-the-modulegraph-and-callgraph-classes" title="Link to this heading"></a></h1>
+<p>This page describes the two classes that hold the settings of a call graph:
+<code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code>, which the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code> keeps for each of its modules,
+and <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code>, which resolving a module produces. The <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> is
+where a user configures and runs a calculation.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>This class has not been designed yet. This page records what it is for, so
-that the pages that refer to it have something to point at.</p>
+<p>This design is implemented.</p>
 </div>
-<section id="what-is-a-callgraph">
-<h2>What is a CallGraph?<a class="headerlink" href="#what-is-a-callgraph" title="Link to this heading"></a></h2>
-<p>A <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> is a read-only view of everything a module will run when it is
-called: the module, the modules bound to its submodules, the modules bound to
-their submodules, and so on. Its nodes are the <code class="docutils literal notranslate"><span class="pre">Module</span></code> objects themselves,
-including the overlay modules a driver makes (see
-<a class="reference internal" href="call_graph_state.html#call-graph-state-design"><span class="std std-ref">State of a Call Graph</span></a>). It holds no state of its own that affects a
-run. Modules run without it.</p>
-</section>
-<section id="why-do-we-need-a-callgraph">
-<h2>Why Do We Need a CallGraph?<a class="headerlink" href="#why-do-we-need-a-callgraph" title="Link to this heading"></a></h2>
-<p>Today the call graph is implicit: each <code class="docutils literal notranslate"><span class="pre">Module</span></code> holds the modules bound to
-its submodules. That is enough to run a module, but not to answer questions
-about the whole graph:</p>
+<section id="what-are-the-modulegraph-and-callgraph">
+<h2>What are the ModuleGraph and CallGraph?<a class="headerlink" href="#what-are-the-modulegraph-and-callgraph" title="Link to this heading"></a></h2>
+<p>Both classes are graphs (see <a class="reference internal" href="call_graph.html#call-graph-design"><span class="std std-ref">Designing the Call Graph Component</span></a>):</p>
 <ul class="simple">
-<li><p>What will this module run, and which of those modules did a driver change?</p></li>
-<li><p>Which of a driver’s settings would have no effect, before the driver is
-locked and a calculation is paid for?</p></li>
-<li><p>Where was time spent in the last run?</p></li>
+<li><p><strong>Nodes</strong> identify callables, <em>i.e.</em>, modules and drivers. A node holds the
+module’s implementation (its <code class="docutils literal notranslate"><span class="pre">ModuleBase</span></code>), the key of the module in the
+<code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>, and the module’s settings. It also records the
+module-specific inputs and the results the module declares. Module-specific
+inputs are the inputs that are not inputs of a property type the module
+satisfies.</p></li>
+<li><p><strong>Edges</strong> go from a module to the modules bound to its submodules. Each
+edge is labeled with the key of the submodule, <em>e.g.</em>, <code class="docutils literal notranslate"><span class="pre">&quot;Fock</span> <span class="pre">builder&quot;</span></code>.
+A module bound to several submodules is one node with several incoming
+edges, so the graph is a directed acyclic graph rather than a tree.</p></li>
 </ul>
-<p>The <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> answers them. It would also be the natural place for other
-operations on the whole graph, <em>e.g.</em>, finding a module by key, printing the
-graph, or recording it with a calculation’s results for provenance.</p>
+<p>The two classes differ in what they are for:</p>
+<ul class="simple">
+<li><p>A <code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code> is <em>unresolved</em>. The <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code> makes one for each
+module it holds. Its root node is that module, and its edges link to the
+<code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code> objects of the modules bound to its submodules. A change to
+a module’s settings is made to its <code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code>.</p></li>
+<li><p>A <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> is <em>resolved</em>. <code class="docutils literal notranslate"><span class="pre">ModuleManager::resolve</span></code> merges the
+<code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code> of a module with the graphs it links to, applies the wiring
+of every driver in the result, and checks that the result is ready to run.
+A <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> holds everything needed to run it. Its settings are the
+union of the module-specific inputs of every node and the settings of every
+driver, so it is the one place where a user configures a calculation.</p></li>
+</ul>
+<p>Using PluginPlay becomes three steps:</p>
+<div class="highlight-c++ notranslate"><div class="highlight"><pre><span></span><span class="c1">// 1. Resolve the module (or driver) into a call graph</span>
+<span class="k">auto</span><span class="w"> </span><span class="n">cg</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mm</span><span class="p">.</span><span class="n">resolve</span><span class="p">(</span><span class="s">&quot;QCUP SCF&quot;</span><span class="p">);</span>
+
+<span class="c1">// 2. Configure the call graph</span>
+<span class="n">cg</span><span class="p">.</span><span class="n">change_input</span><span class="p">(</span><span class="s">&quot;DFT Functional&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;SVWN3&quot;</span><span class="p">);</span>
+<span class="n">cg</span><span class="p">.</span><span class="n">change_input</span><span class="p">(</span><span class="s">&quot;J builder/Threshold&quot;</span><span class="p">,</span><span class="w"> </span><span class="mf">1.0e-12</span><span class="p">);</span>
+
+<span class="c1">// 3. Run the call graph, which locks it</span>
+<span class="k">auto</span><span class="w"> </span><span class="n">e</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cg</span><span class="p">.</span><span class="n">run_as</span><span class="o">&lt;</span><span class="n">simde</span><span class="o">::</span><span class="n">AOEnergy</span><span class="o">&gt;</span><span class="p">(</span><span class="n">aos</span><span class="p">,</span><span class="w"> </span><span class="n">sys</span><span class="p">);</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">ModuleManager::run_as</span></code> and <code class="docutils literal notranslate"><span class="pre">Module::run_as</span></code> keep working. They do the
+three steps for the user, without the second.</p>
+</section>
+<section id="why-do-we-need-the-graphs">
+<h2>Why Do We Need the Graphs?<a class="headerlink" href="#why-do-we-need-the-graphs" title="Link to this heading"></a></h2>
+<section id="settings-have-no-owner">
+<h3>Settings Have No Owner<a class="headerlink" href="#settings-have-no-owner" title="Link to this heading"></a></h3>
+<p>Today a <code class="docutils literal notranslate"><span class="pre">ModulePIMPL</span></code> copies the inputs and submodule requests of its
+<code class="docutils literal notranslate"><span class="pre">ModuleBase</span></code> when it is made, and every later change overwrites the copy.
+After a plugin sets a default and the user changes it, nothing records which
+of them set the value, although <a class="reference internal" href="../module_manager.html#module-manager-design"><span class="std std-ref">Designing the Module Manager</span></a> asks for
+configurations stored as differences so that provenance can be recorded.</p>
+</section>
+<section id="drivers-fight-the-one-stop-shop">
+<h3>Drivers Fight the One-Stop Shop<a class="headerlink" href="#drivers-fight-the-one-stop-shop" title="Link to this heading"></a></h3>
+<p>Drivers (see <a class="reference internal" href="../driver.html#driver-design"><span class="std std-ref">Designing Drivers</span></a>) were added so that one module could be the
+one place a user sets the settings of a whole call graph. The previous design
+resolved a driver’s wiring into overlay modules when the driver was locked
+(see <a class="reference internal" href="call_graph_state.html#call-graph-state-design"><span class="std std-ref">State of a Call Graph</span></a>). That design works for one driver, but
+not for nested ones:</p>
+<ul class="simple">
+<li><p>The QCUP SCF driver wraps the SCF driver. The SCF driver has a <code class="docutils literal notranslate"><span class="pre">&quot;DFT</span>
+<span class="pre">Functional&quot;</span></code> input. For the QCUP SCF driver to be a one-stop shop, it had
+to declare its own <code class="docutils literal notranslate"><span class="pre">&quot;DFT</span> <span class="pre">Functional&quot;</span></code> input and forward it to the SCF
+driver. Every setting of a nested driver must be declared again by every
+driver around it.</p></li>
+<li><p>Letting the QCUP SCF driver set modules below the SCF driver needed rules
+for reaching through a nested driver and for which driver wins. Those rules
+live in the resolution of each driver, where a user can not see them.</p></li>
+</ul>
+<p>The problem is that the settings belong to the driver, while a user wants
+them to belong to the calculation. A <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> holds the settings of every
+driver and module in a calculation, so nesting a driver no longer hides
+its settings.</p>
+</section>
+<section id="modules-are-locked-to-be-run">
+<h3>Modules Are Locked to Be Run<a class="headerlink" href="#modules-are-locked-to-be-run" title="Link to this heading"></a></h3>
+<p>Running a module locks it, and every module below it, so that its state can
+not change under it. A locked module of the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code> can not be
+changed afterwards, so trying other settings means copying modules. Since the
+state lives in the modules, this is the only way to protect it.</p>
+<p>When the state of a run lives in a <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code>, locking the <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code>
+protects the run, and the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>’s modules are never locked.</p>
+</section>
+<section id="mistakes-are-found-late">
+<h3>Mistakes Are Found Late<a class="headerlink" href="#mistakes-are-found-late" title="Link to this heading"></a></h3>
+<p>A driver’s wiring requests are checked when the driver is locked, <em>i.e.</em>,
+when it is run. A typo in a setting, or a setting that has no effect, is found
+only then. A <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> checks a setting when it is made, against the call
+graph that will run, and can be inspected before anything is run.</p>
+</section>
+</section>
+<section id="considerations">
+<h2>Considerations<a class="headerlink" href="#considerations" title="Link to this heading"></a></h2>
+<ol class="arabic simple">
+<li><p><strong>One place for the user.</strong></p>
+<ul class="simple">
+<li><p>The settings of every module and driver in a calculation are settings
+of the <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code>. A user does not need to know which module, or
+which driver, a setting belongs to.</p></li>
+</ul>
+</li>
+<li><p><strong>Settings are addressable.</strong></p>
+<ul class="simple">
+<li><p>A setting is addressed by its name when that name is unique, and by a
+path otherwise.</p></li>
+<li><p>An address that matches no setting, or several, is an error as soon as
+it is used.</p></li>
+</ul>
+</li>
+<li><p><strong>Settings have provenance.</strong></p>
+<ul class="simple">
+<li><p>Every value records who set it: the module’s developer, a plugin, a
+driver, or the user. Values that are overridden are kept.</p></li>
+<li><p>Who wins is decided by one precedence rule, which is the same for every
+setting.</p></li>
+</ul>
+</li>
+<li><p><strong>Modules hold only what their developer set.</strong></p>
+<ul class="simple">
+<li><p>A module’s implementation is never changed after it is made, so every
+module of a type can share it.</p></li>
+</ul>
+</li>
+<li><p><strong>The ModuleManager’s modules are not changed by resolving or running.</strong></p>
+<ul class="simple">
+<li><p>Configuring a <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> changes only that <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code>. The
+<code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>’s modules can still be changed, resolved, and run
+afterwards.</p></li>
+</ul>
+</li>
+<li><p><strong>Running locks the CallGraph, not the modules.</strong></p>
+<ul class="simple">
+<li><p>A <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> can not change while it runs, or after.</p></li>
+<li><p>No module of the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code> is ever locked.</p></li>
+</ul>
+</li>
+<li><p><strong>Sharing is preserved.</strong></p>
+<ul class="simple">
+<li><p>A module bound to several submodules is one node, so it runs, memoizes,
+and is configured as one module.</p></li>
+</ul>
+</li>
+<li><p><strong>Drivers compose.</strong></p>
+<ul class="simple">
+<li><p>The settings of nested drivers are all settings of the <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code>.
+A driver does not re-declare the settings of the drivers below it.</p></li>
+</ul>
+</li>
+<li><p><strong>Resolving checks readiness.</strong></p>
+<ul class="simple">
+<li><p>A <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> that is returned is ready to run. Resolving a module that
+is not ready fails, and says why.</p></li>
+</ul>
+</li>
+<li><p><strong>Existing code keeps working.</strong></p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">ModuleManager::run_as</span></code> and <code class="docutils literal notranslate"><span class="pre">Module::run_as</span></code> work as they do today.</p></li>
+<li><p>The <code class="docutils literal notranslate"><span class="pre">run_</span></code> of every module is unchanged.</p></li>
+<li><p>Memoization stays correct, and results are shared between calls with
+the same state.</p></li>
+</ul>
+</li>
+<li><p><strong>Python.</strong></p>
+<ul class="simple">
+<li><p>Users configure and run a <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> from Python as from C++.</p></li>
+</ul>
+</li>
+</ol>
+</section>
+<section id="strategy">
+<h2>Strategy<a class="headerlink" href="#strategy" title="Link to this heading"></a></h2>
+<p>The design has four kinds of objects:</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 35%" />
+<col style="width: 45%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Object</p></th>
+<th class="head"><p>Holds</p></th>
+<th class="head"><p>Made by</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ModuleBase</span></code></p></td>
+<td><p>The developer’s settings</p></td>
+<td><p>The module’s constructor</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code></p></td>
+<td><p>The settings of plugins and users, with their provenance, and links
+to other module graphs</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>, when a module is added</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">CallGraph</span></code></p></td>
+<td><p>A merged, self-contained copy of the module graphs below a module,
+plus the settings of drivers, and the user’s settings for this
+calculation</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ModuleManager::resolve</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Materialized <code class="docutils literal notranslate"><span class="pre">Module</span></code></p></td>
+<td><p>The resolved state of one node, locked</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">CallGraph::lock</span></code></p></td>
+</tr>
+</tbody>
+</table>
+<p><code class="docutils literal notranslate"><span class="pre">Module</span></code> stays the class a user holds and a module’s <code class="docutils literal notranslate"><span class="pre">run_</span></code> calls. A
+<code class="docutils literal notranslate"><span class="pre">Module</span></code> from the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code> points to its <code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code>. A
+materialized <code class="docutils literal notranslate"><span class="pre">Module</span></code> holds the resolved state of a node.</p>
+<section id="storing-settings">
+<h3>Storing Settings<a class="headerlink" href="#storing-settings" title="Link to this heading"></a></h3>
+<section id="developer-settings">
+<h4>Developer Settings<a class="headerlink" href="#developer-settings" title="Link to this heading"></a></h4>
+<p><code class="docutils literal notranslate"><span class="pre">ModuleBase</span></code>, and so <code class="docutils literal notranslate"><span class="pre">DriverBase</span></code>, hold only what the module’s developer
+declared: the property types, the inputs and their defaults, the submodules
+and their property types, the results, the description, the citations, and,
+for a driver, the developer’s <code class="docutils literal notranslate"><span class="pre">CallGraphRequest</span></code>. Nothing changes them after
+the constructor.</p>
+<p><code class="docutils literal notranslate"><span class="pre">ModulePIMPL</span></code> no longer copies the inputs and submodule requests of the
+<code class="docutils literal notranslate"><span class="pre">ModuleBase</span></code>. A <code class="docutils literal notranslate"><span class="pre">ModulePIMPL</span></code> of a module from the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code> holds a
+<code class="docutils literal notranslate"><span class="pre">std::shared_ptr</span></code> to its <code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code>, the pointer to its cache, and its
+timer.</p>
+</section>
+<section id="provenance">
+<h4>Provenance<a class="headerlink" href="#provenance" title="Link to this heading"></a></h4>
+<p>Every value of a setting in a <code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code> or <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> is stored with
+its <em>source</em>. The sources, from lowest to highest precedence, are:</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 35%" />
+<col style="width: 40%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Source</p></th>
+<th class="head"><p>Set with</p></th>
+<th class="head"><p>Stored in</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Developer</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">add_input</span></code>, <code class="docutils literal notranslate"><span class="pre">set_default</span></code>, <code class="docutils literal notranslate"><span class="pre">add_submodule</span></code>, in the module’s
+constructor</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ModuleBase</span></code>. The node reads it from there.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Plugin (named)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ModuleMap::change_input</span></code> and <code class="docutils literal notranslate"><span class="pre">ModuleMap::change_submod</span></code> in the
+plugin’s constructor, and <code class="docutils literal notranslate"><span class="pre">default_submod_from</span></code> records</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Driver (named by its path)</p></td>
+<td><p>The driver’s wiring requests: <code class="docutils literal notranslate"><span class="pre">set_target</span></code>, <code class="docutils literal notranslate"><span class="pre">when</span></code>,
+<code class="docutils literal notranslate"><span class="pre">wire_memoization</span></code>, and submodule defaults</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code>, when it is resolved</p></td>
+</tr>
+<tr class="row-odd"><td><p>User, on a module</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ModuleManager::change_input</span></code> and <code class="docutils literal notranslate"><span class="pre">change_submod</span></code>, and
+<code class="docutils literal notranslate"><span class="pre">Module::change_input</span></code> and <code class="docutils literal notranslate"><span class="pre">change_submod</span></code></p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>User, on a call graph</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">CallGraph::change_input</span></code> and <code class="docutils literal notranslate"><span class="pre">turn_off_memoization</span></code></p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code></p></td>
+</tr>
+</tbody>
+</table>
+<p>The value of a setting is the value of its highest source. Within the driver
+source, an enclosing driver wins over a driver nested inside it (see
+<a class="reference internal" href="#applying-driver-wiring">Applying Driver Wiring</a>). A user’s setting always wins: the user’s choice is
+the reason the setting is there.</p>
+<p>Values that lose are kept, not overwritten. <code class="docutils literal notranslate"><span class="pre">CallGraph::at</span></code> shows the value
+that wins, its source, and the values it overrode, so a user can see, <em>e.g.</em>,
+that a threshold is the plugin’s default rather than the user’s, or that the
+user overrode what a driver asked for.</p>
+<p>A setting has three kinds:</p>
+<ul class="simple">
+<li><p>an <em>input</em> value;</p></li>
+<li><p>a <em>submodule binding</em>, <em>i.e.</em>, the module an edge points to; and</p></li>
+<li><p>a <em>memoization flag</em>, <em>i.e.</em>, whether the module memoizes.</p></li>
+</ul>
+<p>Every kind has provenance, and the same precedence rule applies to all three.</p>
+</section>
+</section>
+<section id="the-modulegraph-class">
+<h3>The ModuleGraph Class<a class="headerlink" href="#the-modulegraph-class" title="Link to this heading"></a></h3>
+<p>A sketch:</p>
+<div class="highlight-c++ notranslate"><div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">ModuleGraph</span><span class="w"> </span><span class="p">{</span>
+<span class="k">public</span><span class="o">:</span>
+<span class="w">    </span><span class="c1">// Settings of the root node, written with the user source</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="n">change_input</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">type</span><span class="o">::</span><span class="n">key</span><span class="o">&amp;</span><span class="w"> </span><span class="n">input_key</span><span class="p">,</span><span class="w"> </span><span class="n">AnyField</span><span class="w"> </span><span class="n">value</span><span class="p">);</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">change_submod</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">type</span><span class="o">::</span><span class="n">key</span><span class="o">&amp;</span><span class="w"> </span><span class="n">callback_key</span><span class="p">,</span>
+<span class="w">                       </span><span class="n">std</span><span class="o">::</span><span class="n">shared_ptr</span><span class="o">&lt;</span><span class="n">ModuleGraph</span><span class="o">&gt;</span><span class="w"> </span><span class="n">submod</span><span class="p">);</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">turn_off_memoization</span><span class="p">();</span>
+
+<span class="w">    </span><span class="c1">// The same, written with the plugin source (used by ModuleMap)</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">change_input</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">type</span><span class="o">::</span><span class="n">key</span><span class="o">&amp;</span><span class="w"> </span><span class="n">input_key</span><span class="p">,</span><span class="w"> </span><span class="n">AnyField</span><span class="w"> </span><span class="n">value</span><span class="p">,</span>
+<span class="w">                      </span><span class="n">source_type</span><span class="w"> </span><span class="n">source</span><span class="p">);</span>
+<span class="w">    </span><span class="c1">// ...</span>
+
+<span class="w">    </span><span class="c1">// Read-only views of the root node&#39;s settings, with provenance</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">setting_type</span><span class="o">&amp;</span><span class="w"> </span><span class="nf">input</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">type</span><span class="o">::</span><span class="n">key</span><span class="o">&amp;</span><span class="w"> </span><span class="n">input_key</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">setting_type</span><span class="o">&amp;</span><span class="w"> </span><span class="nf">submod</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">type</span><span class="o">::</span><span class="n">key</span><span class="o">&amp;</span><span class="w"> </span><span class="n">callback_key</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
+
+<span class="w">    </span><span class="c1">// Merge with the linked graphs, apply driver wiring, and check</span>
+<span class="w">    </span><span class="n">CallGraph</span><span class="w"> </span><span class="nf">resolve</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
+<span class="p">};</span>
+</pre></div>
+</div>
+<ul class="simple">
+<li><p><strong>Made when a module is added.</strong> <code class="docutils literal notranslate"><span class="pre">ModuleManager::add_module</span></code> and
+<code class="docutils literal notranslate"><span class="pre">ModuleMap::add_module</span></code> make a <code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code> for the new module, whose
+root node is that module. A plugin’s modules get their graphs when the
+plugin adds them to its <code class="docutils literal notranslate"><span class="pre">ModuleMap</span></code>, so the plugin’s settings can be
+recorded before the plugin is loaded.</p></li>
+<li><p><strong>Links, not copies.</strong> An edge whose submodule is bound holds a
+<code class="docutils literal notranslate"><span class="pre">std::shared_ptr</span></code> to the <code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code> of the module bound to it. A
+change to a module is therefore seen the next time any module above it is
+resolved. An unbound submodule is an edge with no target.</p></li>
+<li><p><strong>The source of a change follows the API.</strong> Functions of <code class="docutils literal notranslate"><span class="pre">ModuleMap</span></code>,
+which a plugin’s constructor calls, write the plugin source. Functions of
+the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code> and <code class="docutils literal notranslate"><span class="pre">Module</span></code>, which a user calls, write the user
+source. <code class="docutils literal notranslate"><span class="pre">wire_defaults</span></code> applies <code class="docutils literal notranslate"><span class="pre">default_submod_from</span></code> records with the
+plugin source.</p></li>
+<li><p><strong>Finding modules by key.</strong> A driver’s wiring requests, and the defaults of
+its submodules, name modules by key. A <code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code> made by a
+<code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code> holds a non-owning reference to it, and uses it to find
+those modules when it is resolved. The <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code> owns its module
+graphs, so the reference can not dangle.</p></li>
+<li><p><strong>Copies.</strong> <code class="docutils literal notranslate"><span class="pre">ModuleManager::copy_module</span></code> copies the root node of the
+<code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code>, with its sources, and keeps its links. The copy shares the
+<code class="docutils literal notranslate"><span class="pre">ModuleBase</span></code>. Copying a <code class="docutils literal notranslate"><span class="pre">Module</span></code> copies its root node the same way.</p></li>
+<li><p><strong>Modules outside a ModuleManager.</strong> A <code class="docutils literal notranslate"><span class="pre">Module</span></code> made directly from a
+<code class="docutils literal notranslate"><span class="pre">ModuleBase</span></code>, <em>e.g.</em>, in a unit test, owns a <code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code> of its own,
+with no <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>. It is configured and run as today. Resolving a
+driver in such a graph throws if the driver’s requests name a module that
+is not linked, since there is nowhere to look for it, which is today’s rule
+for drivers run outside the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>.</p></li>
+</ul>
+</section>
+<section id="resolving-a-module">
+<h3>Resolving a Module<a class="headerlink" href="#resolving-a-module" title="Link to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">ModuleManager::resolve(key)</span></code> returns <code class="docutils literal notranslate"><span class="pre">at(key)</span></code>’s <code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code> resolved,
+<em>i.e.</em>, <code class="docutils literal notranslate"><span class="pre">ModuleGraph::resolve()</span></code>. Resolving has three steps.</p>
+<section id="merging">
+<h4>Merging<a class="headerlink" href="#merging" title="Link to this heading"></a></h4>
+<p>Resolving starts at the root node and follows the links, recursively, making
+one node of the <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> for each <code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code> it reaches. Two edges
+that link to the same <code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code> lead to the same node, which preserves
+sharing. A cycle is an error.</p>
+<p>A node copies the settings of its <code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code> with their sources. The
+values are shared, not copied: a value is immutable once set, and is shared by
+every graph that holds it until one of them sets a new value, <em>i.e.</em>, the
+values follow the
+<a class="reference external" href="https://nwchemex.github.io/author/idioms/copy_on_write/">copy-on-write</a>
+idiom. A large input, <em>e.g.</em>, a basis set, is therefore stored once however
+many graphs hold it.</p>
+<p>A driver may bind a module that its <code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code> does not link to, <em>e.g.</em>, a
+module named by <code class="docutils literal notranslate"><span class="pre">set_submod</span></code> in a branch of a conditional chain, or the
+default of one of its submodules. Merging finds every such module by key and
+merges it too, including the modules of branches that are not taken. The
+<code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> therefore holds every module its settings can switch to, and
+never needs the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code> again.</p>
+</section>
+<section id="applying-driver-wiring">
+<h4>Applying Driver Wiring<a class="headerlink" href="#applying-driver-wiring" title="Link to this heading"></a></h4>
+<p>The wiring requests of each driver in the graph (see <a class="reference internal" href="../driver.html#driver-design"><span class="std std-ref">Designing Drivers</span></a>) are
+then added to the <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code>, with the driver source:</p>
+<ul class="simple">
+<li><p>the <code class="docutils literal notranslate"><span class="pre">set_target</span></code> requests become <em>links</em> from an input or submodule of the
+driver to its targets;</p></li>
+<li><p>each conditional chain becomes a rule which, given the settings it tests,
+picks a branch and links its targets;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">wire_memoization</span></code> sets the memoization flag of the nodes below the
+driver; and</p></li>
+<li><p>the defaults of the driver’s submodules bind them, if nothing else did.</p></li>
+</ul>
+<p>A link is not a copy of a value: the target’s value is the driver’s value,
+whatever the driver’s value is, until the link is broken (see <a class="reference internal" href="#settings">Settings</a>).</p>
+<p>A driver’s requests apply to its <em>region</em>, <em>i.e.</em>, the nodes reachable from
+it. Drivers are applied <strong>innermost first</strong>: a driver nested in another one is
+applied before it, and the driver closest to the root is applied last. A
+request that sets a target an inner driver already set therefore wins. The
+outer driver is the one the user chose, and so is closer to the user.</p>
+<p>A driver’s settings apply only below it. The rule is: <strong>when a driver runs,
+it copies every module below it, and applies its requests to the copies.</strong>
+The <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> is not changed, so a module that is also used outside the
+driver runs there with its own settings, and two drivers that set a shared
+module differently each run their own copy. The copies are made of the
+modules that are active when the driver runs, <em>i.e.</em>, of the branches its
+inputs pick then. A copy keeps its node’s settings and their sources, and the
+driver’s requests are added with the driver source, so the usual precedence
+decides which value wins. A user’s setting on the node beats the driver’s.
+When a nested driver runs, it copies the copies its enclosing driver made,
+and the enclosing driver’s requests on them beat its own.</p>
+<p>The rule says what a run computes, not how. PluginPlay may skip any copy that
+can not change a result, <em>e.g.</em>, the copy of a module that is reachable only
+through the driver, or of a module that the driver’s requests change neither
+directly nor below it. The expected implementation makes the copies that are
+needed when the <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> is locked (see <a class="reference internal" href="#locking-and-running">Locking and Running</a>). This
+gives the same result as copying on each run: a condition never tests an
+input of a property type (see <a class="reference internal" href="../driver.html#driver-design"><span class="std std-ref">Designing Drivers</span></a>), so the branch a driver
+takes can not change during a run. Copies with the same settings share
+results through memoization (see <a class="reference internal" href="call_graph_state.html#call-graph-state-design"><span class="std std-ref">State of a Call Graph</span></a>).</p>
+<p>The copies are not nodes of the <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code>, so they have no addresses. A
+setting of a module that is used both below a driver and outside it is one
+setting, and a user who changes it changes it in both places (see
+<a class="reference internal" href="#settings">Settings</a>).</p>
+</section>
+<section id="checking-readiness">
+<h4>Checking Readiness<a class="headerlink" href="#checking-readiness" title="Link to this heading"></a></h4>
+<p>Last, resolving checks that the <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code>, with the branches its current
+settings pick, is ready to run. It fails, listing every problem, if:</p>
+<ul class="simple">
+<li><p>a submodule of a node in the graph is unbound;</p></li>
+<li><p>a module-specific input has no value and is not optional;</p></li>
+<li><p>a wiring request names a key that the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code> does not have (a
+qualified key whose plugin is not loaded is treated as an inactive request,
+as in <a class="reference internal" href="../driver.html#driver-design"><span class="std std-ref">Designing Drivers</span></a>); or</p></li>
+<li><p>a wiring request marked <code class="docutils literal notranslate"><span class="pre">required()</span></code> is inactive, or overridden by the
+user. The message names the request and the setting that overrode it.</p></li>
+</ul>
+<p>A wiring request whose target is not in the driver’s region is <em>inactive</em>. It
+is recorded, not an error, as described in <a class="reference internal" href="../driver.html#driver-design"><span class="std std-ref">Designing Drivers</span></a>. Inputs of a
+property type are not checked, since they are given when the graph is run.</p>
+</section>
+</section>
+<section id="the-callgraph-class">
+<h3>The CallGraph Class<a class="headerlink" href="#the-callgraph-class" title="Link to this heading"></a></h3>
+<p>A sketch:</p>
+<div class="highlight-c++ notranslate"><div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">CallGraph</span><span class="w"> </span><span class="p">{</span>
+<span class="k">public</span><span class="o">:</span>
+<span class="w">    </span><span class="c1">// Settings</span>
+<span class="w">    </span><span class="n">setting_list</span><span class="w"> </span><span class="n">settings</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
+<span class="w">    </span><span class="n">setting_view</span><span class="w"> </span><span class="nf">at</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">address_type</span><span class="o">&amp;</span><span class="w"> </span><span class="n">address</span><span class="p">)</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">change_input</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">address_type</span><span class="o">&amp;</span><span class="w"> </span><span class="n">address</span><span class="p">,</span><span class="w"> </span><span class="n">AnyField</span><span class="w"> </span><span class="n">value</span><span class="p">);</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">turn_off_memoization</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">address_type</span><span class="o">&amp;</span><span class="w"> </span><span class="n">address</span><span class="p">);</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">split</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">address_type</span><span class="o">&amp;</span><span class="w"> </span><span class="n">node_address</span><span class="p">);</span>
+<span class="w">    </span><span class="n">inactive_list</span><span class="w"> </span><span class="nf">inactive_settings</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
+
+<span class="w">    </span><span class="c1">// Structure</span>
+<span class="w">    </span><span class="n">node_view</span><span class="w"> </span><span class="nf">root</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
+<span class="w">    </span><span class="n">node_list</span><span class="w"> </span><span class="nf">nodes</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
+
+<span class="w">    </span><span class="c1">// Locking and running</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">lock</span><span class="p">();</span>
+<span class="w">    </span><span class="kt">bool</span><span class="w"> </span><span class="nf">locked</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="k">noexcept</span><span class="p">;</span>
+<span class="w">    </span><span class="n">CallGraph</span><span class="w"> </span><span class="nf">unlocked_copy</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="p">;</span>
+
+<span class="w">    </span><span class="k">template</span><span class="o">&lt;</span><span class="k">typename</span><span class="w"> </span><span class="nc">PropertyType</span><span class="p">,</span><span class="w"> </span><span class="k">typename</span><span class="p">...</span><span class="w"> </span><span class="n">Args</span><span class="o">&gt;</span>
+<span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="n">run_as</span><span class="p">(</span><span class="n">Args</span><span class="o">&amp;&amp;</span><span class="p">...</span><span class="w"> </span><span class="n">args</span><span class="p">);</span>
+<span class="w">    </span><span class="n">type</span><span class="o">::</span><span class="n">result_map</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="n">type</span><span class="o">::</span><span class="n">input_map</span><span class="w"> </span><span class="n">inputs</span><span class="p">);</span>
+<span class="p">};</span>
+</pre></div>
+</div>
+<p>A <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> holds its nodes, the settings of the nodes with their sources,
+the links and rules of the drivers, and what running needs from the
+<code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>: the pointers to the modules’ caches and the table of
+fingerprints (see <a class="reference internal" href="call_graph_state.html#call-graph-state-design"><span class="std std-ref">State of a Call Graph</span></a>). It holds no reference to the
+<code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>.</p>
+<section id="settings">
+<h4>Settings<a class="headerlink" href="#settings" title="Link to this heading"></a></h4>
+<p>Every input and memoization flag of every node, and every input of every
+driver, is a setting of the <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code>. Submodule bindings are listed too,
+but they are read-only: submodules are changed before resolving, through the
+<code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>. The one way to switch a submodule of a <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> is an
+input of a driver that picks a branch, whose modules were merged when the
+<code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> was resolved.</p>
+<p>A setting is <em>free</em> or <em>linked</em>:</p>
+<ul class="simple">
+<li><p>A setting is <strong>linked</strong> if, on every path to it from the root, a driver
+sets it, <em>i.e.</em>, it is the target of a <code class="docutils literal notranslate"><span class="pre">set_target</span></code> request, or of a
+request in a branch that is taken.</p></li>
+<li><p>Every other setting is <strong>free</strong>. The inputs of the outermost driver are
+free, and so are the module-specific inputs that no driver sets. A setting
+that a driver sets on some paths but not on others is free too, since it
+still matters outside that driver.</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">CallGraph::settings()</span></code> lists the free settings. This is the one-stop shop:
+the inputs of every driver in the graph, unless an enclosing driver sets them,
+and every module input that no driver sets. A linked setting is still there
+and can be addressed (see <a class="reference internal" href="#addressing-settings">Addressing Settings</a>). A user who changes a
+setting that a driver sets, linked or free, overrides the driver, which
+<code class="docutils literal notranslate"><span class="pre">inactive_settings()</span></code> reports, and the value of the driver no longer reaches
+it. To set a free setting only outside a driver, the user splits its node
+first, so that the driver and the rest of the graph use different nodes.</p>
+<p>Nested drivers need no special rules. In the motivating example, the QCUP SCF
+driver declares no <code class="docutils literal notranslate"><span class="pre">&quot;DFT</span> <span class="pre">Functional&quot;</span></code> input. Where it needs the functional,
+a condition of one of its chains tests the SCF driver’s input directly (see
+<a class="reference internal" href="../driver.html#driver-design"><span class="std std-ref">Designing Drivers</span></a>). The SCF driver’s <code class="docutils literal notranslate"><span class="pre">&quot;DFT</span> <span class="pre">Functional&quot;</span></code> input is free, so
+it is listed by the <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> of the QCUP SCF driver, and the user
+writes:</p>
+<div class="highlight-c++ notranslate"><div class="highlight"><pre><span></span><span class="k">auto</span><span class="w"> </span><span class="n">cg</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mm</span><span class="p">.</span><span class="n">resolve</span><span class="p">(</span><span class="s">&quot;QCUP SCF&quot;</span><span class="p">);</span>
+<span class="n">cg</span><span class="p">.</span><span class="n">change_input</span><span class="p">(</span><span class="s">&quot;DFT Functional&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;SVWN3&quot;</span><span class="p">);</span>
+</pre></div>
+</div>
+</section>
+<section id="addressing-settings">
+<h4>Addressing Settings<a class="headerlink" href="#addressing-settings" title="Link to this heading"></a></h4>
+<p>An address names one setting. Its canonical form is a sequence of keys: the
+keys of the edges on a path to a node, then the key of the setting on that
+node. The string form joins the keys with <code class="docutils literal notranslate"><span class="pre">/</span></code>, <em>e.g.</em>, <code class="docutils literal notranslate"><span class="pre">&quot;J</span>
+<span class="pre">builder/Threshold&quot;</span></code>. A key that contains <code class="docutils literal notranslate"><span class="pre">/</span></code> can be used with the sequence
+form.</p>
+<p>Consider the call graph:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>SCF Driver
+├── Guess ──┐
+│           ├── Fock builder ─┬── J builder   (Threshold)
+└── Loop ───┘                 └── K builder   (Threshold)
+    └── Diagonalizer          (Max iterations)
+</pre></div>
+</div>
+<p>The <code class="docutils literal notranslate"><span class="pre">Fock</span> <span class="pre">builder</span></code> node is shared, so <code class="docutils literal notranslate"><span class="pre">/Guess/Fock</span> <span class="pre">builder</span></code> and
+<code class="docutils literal notranslate"><span class="pre">/Loop/Fock</span> <span class="pre">builder</span></code> are two paths to one node. The rules are:</p>
+<ol class="arabic simple">
+<li><p><strong>An address is a suffix.</strong> It matches every setting that has a path from
+the root ending in the address. <code class="docutils literal notranslate"><span class="pre">&quot;Max</span> <span class="pre">iterations&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;Diagonalizer/Max</span>
+<span class="pre">iterations&quot;</span></code>, and <code class="docutils literal notranslate"><span class="pre">&quot;Loop/Diagonalizer/Max</span> <span class="pre">iterations&quot;</span></code> all match the
+same setting.</p></li>
+<li><p><strong>A leading</strong> <code class="docutils literal notranslate"><span class="pre">/</span></code> <strong>anchors it at the root.</strong> <code class="docutils literal notranslate"><span class="pre">&quot;/Loop/Diagonalizer/Max</span>
+<span class="pre">iterations&quot;</span></code> must start at the root.</p></li>
+<li><p><strong>Exactly one setting must match.</strong> <code class="docutils literal notranslate"><span class="pre">&quot;Threshold&quot;</span></code> matches two settings,
+so using it is an error that lists the canonical names of both.
+<code class="docutils literal notranslate"><span class="pre">&quot;J</span> <span class="pre">builder/Threshold&quot;</span></code> matches one. A shared node reached by several
+paths is one match: <code class="docutils literal notranslate"><span class="pre">&quot;Fock</span> <span class="pre">builder/J</span> <span class="pre">builder/Threshold&quot;</span></code> matches through
+both paths, but names one setting.</p></li>
+<li><p><strong>Free settings first.</strong> An address is matched against the free settings.
+Only if no free setting matches is it matched against the linked ones. A
+driver’s input therefore shadows the linked inputs it forwards to, which
+usually have the same name.</p></li>
+<li><p><strong>Canonical names.</strong> Listings name each setting by its shortest unique
+address: <code class="docutils literal notranslate"><span class="pre">&quot;Max</span> <span class="pre">iterations&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;J</span> <span class="pre">builder/Threshold&quot;</span></code>, and
+<code class="docutils literal notranslate"><span class="pre">&quot;K</span> <span class="pre">builder/Threshold&quot;</span></code>.</p></li>
+</ol>
+<p>Addresses name nodes, not places. Changing <code class="docutils literal notranslate"><span class="pre">&quot;/Guess/Fock</span> <span class="pre">builder/J</span>
+<span class="pre">builder/Threshold&quot;</span></code> changes the one <code class="docutils literal notranslate"><span class="pre">J</span> <span class="pre">builder</span></code> node, so the <code class="docutils literal notranslate"><span class="pre">Loop</span></code> sees
+the change too. This keeps sharing, and memoization, as they are. To configure
+one place differently, the user splits the node first:</p>
+<div class="highlight-c++ notranslate"><div class="highlight"><pre><span></span><span class="n">cg</span><span class="p">.</span><span class="n">split</span><span class="p">(</span><span class="s">&quot;/Guess/Fock builder&quot;</span><span class="p">);</span><span class="w">            </span><span class="c1">// Guess gets its own Fock builder</span>
+<span class="n">cg</span><span class="p">.</span><span class="n">split</span><span class="p">(</span><span class="s">&quot;/Guess/Fock builder/J builder&quot;</span><span class="p">);</span><span class="w">  </span><span class="c1">// and its own J builder</span>
+<span class="n">cg</span><span class="p">.</span><span class="n">change_input</span><span class="p">(</span><span class="s">&quot;/Guess/Fock builder/J builder/Threshold&quot;</span><span class="p">,</span><span class="w"> </span><span class="mf">1.0e-6</span><span class="p">);</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">split</span></code> gives the place a copy of the node, with its settings and sources.
+The copy’s children are still shared, until they are split too, so the
+<code class="docutils literal notranslate"><span class="pre">J</span> <span class="pre">builder</span></code> is split as well.</p>
+</section>
+<section id="configuring">
+<h4>Configuring<a class="headerlink" href="#configuring" title="Link to this heading"></a></h4>
+<p>A <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> is configured eagerly. Each change is checked and applied when
+it is made:</p>
+<ul class="simple">
+<li><p>An address is resolved against the active graph, <em>i.e.</em>, the nodes that
+the current settings make reachable. An address that matches no setting, or
+several, throws at once, so typos are found before anything runs.</p></li>
+<li><p>Changing an input of a driver that picks a branch switches the branch at
+once, so the nodes of the new branch become active, and their settings can
+be addressed. A setting that exists only for one choice is set after that
+choice is made.</p></li>
+<li><p>A value set on a node that later leaves the active graph stays on the node.
+It is reported by <code class="docutils literal notranslate"><span class="pre">inactive_settings()</span></code>, and it applies again if the node
+becomes active again.</p></li>
+</ul>
+</section>
+</section>
+<section id="locking-and-running">
+<h3>Locking and Running<a class="headerlink" href="#locking-and-running" title="Link to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">CallGraph::lock</span></code> checks readiness again, since an input of a driver may
+have switched to a branch whose modules are not ready, and fails as resolving
+does. It then:</p>
+<ol class="arabic simple">
+<li><p>records the inactive settings, and throws if a <code class="docutils literal notranslate"><span class="pre">required()</span></code> request is
+among them;</p></li>
+<li><p><em>materializes</em> the graph: it makes one locked <code class="docutils literal notranslate"><span class="pre">Module</span></code> for each active
+node, and for each copy a driver needs (see <a class="reference internal" href="#applying-driver-wiring">Applying Driver Wiring</a>).
+A materialized module shares its node’s <code class="docutils literal notranslate"><span class="pre">ModuleBase</span></code> and cache, holds
+the node’s resolved inputs, with a copy’s driver requests applied, and has
+its submodules bound to the materialized modules of the node’s children;
+and</p></li>
+<li><p>computes the fingerprint of each materialized module, for memoization (see
+<a class="reference internal" href="call_graph_state.html#call-graph-state-design"><span class="std std-ref">State of a Call Graph</span></a>).</p></li>
+</ol>
+<p><code class="docutils literal notranslate"><span class="pre">run_as</span></code> and <code class="docutils literal notranslate"><span class="pre">run</span></code> lock the <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> if it is not locked, and run the
+root’s materialized module. A module’s <code class="docutils literal notranslate"><span class="pre">run_</span></code> gets the materialized modules
+as its submodules, and calls them with <code class="docutils literal notranslate"><span class="pre">submods.at(key).run_as&lt;PT&gt;(...)</span></code>, as
+today. Nothing in a module’s code changes.</p>
+<p>A locked <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> can not be changed. <code class="docutils literal notranslate"><span class="pre">unlocked_copy</span></code> returns an
+unlocked copy with the same settings, which the user may configure and run
+again. Since memoization keys use fingerprints, which depend only on state,
+the copy reuses every result whose state did not change.</p>
+<p>The materialized modules have their own timers, so after a run the
+<code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> can report where time was spent, node by node.</p>
+</section>
+<section id="running-without-a-callgraph">
+<h3>Running Without a CallGraph<a class="headerlink" href="#running-without-a-callgraph" title="Link to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">ModuleManager::run_as</span></code> and <code class="docutils literal notranslate"><span class="pre">Module::run_as</span></code> keep their signatures and
+results:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">mm.run_as&lt;PT&gt;(key,</span> <span class="pre">args...)</span></code> is <code class="docutils literal notranslate"><span class="pre">mm.resolve(key).run_as&lt;PT&gt;(args...)</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Module::run_as</span></code> on a materialized module, which is locked, runs it. This
+is how a module’s <code class="docutils literal notranslate"><span class="pre">run_</span></code> calls its submodules.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Module::run_as</span></code> on any other module resolves the module’s <code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code>
+and runs the result. The module is not locked, and can be changed and run
+again. The <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> is temporary, but the results are memoized, so
+running again with the same state does not compute them again.</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">Module::lock</span></code> and <code class="docutils literal notranslate"><span class="pre">Module::unlocked_copy</span></code> are kept for compatibility, and
+deprecated. Since a module of the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code> holds no state of a run,
+locking it protects nothing.</p>
+</section>
+<section id="python">
+<h3>Python<a class="headerlink" href="#python" title="Link to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code> and <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> are exported with the same functions. An
+address is a string or a list of strings:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">cg</span> <span class="o">=</span> <span class="n">mm</span><span class="o">.</span><span class="n">resolve</span><span class="p">(</span><span class="s2">&quot;QCUP SCF&quot;</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">setting</span> <span class="ow">in</span> <span class="n">cg</span><span class="o">.</span><span class="n">settings</span><span class="p">():</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">setting</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">setting</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="n">setting</span><span class="o">.</span><span class="n">source</span><span class="p">)</span>
+
+<span class="n">cg</span><span class="o">.</span><span class="n">change_input</span><span class="p">(</span><span class="s2">&quot;DFT Functional&quot;</span><span class="p">,</span> <span class="s2">&quot;SVWN3&quot;</span><span class="p">)</span>
+<span class="n">cg</span><span class="o">.</span><span class="n">change_input</span><span class="p">([</span><span class="s2">&quot;Loop&quot;</span><span class="p">,</span> <span class="s2">&quot;Diagonalizer&quot;</span><span class="p">,</span> <span class="s2">&quot;Max iterations&quot;</span><span class="p">],</span> <span class="mi">50</span><span class="p">)</span>
+<span class="n">e</span> <span class="o">=</span> <span class="n">cg</span><span class="o">.</span><span class="n">run_as</span><span class="p">(</span><span class="n">simde</span><span class="o">.</span><span class="n">AOEnergy</span><span class="p">(),</span> <span class="n">aos</span><span class="p">,</span> <span class="n">sys</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>No new ownership rules are needed: a <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> is a value, and its nodes
+hold the <code class="docutils literal notranslate"><span class="pre">ModuleBase</span></code> objects by <code class="docutils literal notranslate"><span class="pre">std::shared_ptr</span></code>, as modules do today.</p>
+</section>
+</section>
+<section id="alternatives-considered">
+<h2>Alternatives Considered<a class="headerlink" href="#alternatives-considered" title="Link to this heading"></a></h2>
+<section id="overlay-modules">
+<h3>Overlay Modules<a class="headerlink" href="#overlay-modules" title="Link to this heading"></a></h3>
+<p>The previous design kept the settings in the modules and resolved a driver’s
+wiring into overlay modules when the driver was locked (see
+<a class="reference internal" href="call_graph_state.html#call-graph-state-design"><span class="std std-ref">State of a Call Graph</span></a>). It is replaced because the settings of a
+nested driver had to be re-declared by every driver around it, the rules for
+nested drivers lived where a user could not see them, mistakes were found
+only when the driver ran, and modules had to be locked to be run.</p>
+</section>
+<section id="one-graph-class">
+<h3>One Graph Class<a class="headerlink" href="#one-graph-class" title="Link to this heading"></a></h3>
+<p>One class with an unresolved and a resolved state would avoid a second class,
+but merging and linking only make sense before resolving, and running only
+after. Two classes make the misuse a compile error.</p>
+</section>
+<section id="a-callgraph-that-can-change-submodules">
+<h3>A CallGraph That Can Change Submodules<a class="headerlink" href="#a-callgraph-that-can-change-submodules" title="Link to this heading"></a></h3>
+<p>If a <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> kept a reference to the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>, it could bind any
+module to a submodule after it was resolved. It would then depend on the
+<code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code> for as long as it lives, and a change could bring in modules
+that were never checked for readiness. Submodules are therefore changed
+before resolving, and the modules that a driver’s inputs can switch to are
+merged when resolving.</p>
+</section>
+<section id="outermost-driver-first">
+<h3>Outermost Driver First<a class="headerlink" href="#outermost-driver-first" title="Link to this heading"></a></h3>
+<p>Applying the outermost driver first, and letting it win by refusing later
+requests, was the rule of the previous design. Applying the innermost first
+gives the same winner, needs no refusals, and reads as the precedence rule:
+later, outer, requests override earlier, inner, ones.</p>
+</section>
+<section id="copying-shared-nodes-when-resolving">
+<h3>Copying Shared Nodes When Resolving<a class="headerlink" href="#copying-shared-nodes-when-resolving" title="Link to this heading"></a></h3>
+<p>An earlier draft of this design kept a driver’s settings below it by copying
+nodes of the <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> when resolving: a node that a driver changed, and
+that was also used outside the driver, got a second node for the driver.
+That put nodes the user never made into the <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code>, gave one module
+several addresses, and left open whether a branch that is not taken should be
+copied too. Copying when the driver runs states the same behavior as one
+rule, leaves the <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> as the user configured it, and makes skipping
+copies an implementation detail.</p>
+</section>
+<section id="places-instead-of-nodes">
+<h3>Places Instead of Nodes<a class="headerlink" href="#places-instead-of-nodes" title="Link to this heading"></a></h3>
+<p>Addresses could name places, so that changing a shared node through one path
+would copy it for that place. That would break sharing whenever a setting is
+changed, and a bare name of a shared setting would always be ambiguous. An
+explicit <code class="docutils literal notranslate"><span class="pre">split</span></code> keeps the choice with the user.</p>
+</section>
+<section id="paths-from-the-root-only">
+<h3>Paths From the Root Only<a class="headerlink" href="#paths-from-the-root-only" title="Link to this heading"></a></h3>
+<p>Accepting only bare names and paths from the root would be simpler, but a
+user would need to know the whole path to a module to set it. Suffixes are
+matched against the active graph, which is small, so the extra rule is cheap.</p>
+</section>
+<section id="checking-addresses-when-locked">
+<h3>Checking Addresses When Locked<a class="headerlink" href="#checking-addresses-when-locked" title="Link to this heading"></a></h3>
+<p>The previous design resolved the user’s requests when the driver was locked.
+That lets settings be made in any order, but finds mistakes only when the
+calculation runs. Checking each change when it is made finds them at once,
+at the cost of making a branch’s choice before setting what only matters for
+that branch.</p>
+</section>
 </section>
 <section id="further-considerations">
 <h2>Further Considerations<a class="headerlink" href="#further-considerations" title="Link to this heading"></a></h2>
 <ul class="simple">
-<li><p><strong>History.</strong> An earlier version of this page designed a <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> that
-was what ran: every module ran as a <code class="docutils literal notranslate"><span class="pre">CallGraphNode</span></code>, which pointed to its
-module and held the values a driver changed. It was replaced by overlay
-modules, which hold the same values in a <code class="docutils literal notranslate"><span class="pre">Module</span></code>, so no node class is
-needed and modules run as before. <a class="reference internal" href="call_graph_state.html#call-graph-state-design"><span class="std std-ref">State of a Call Graph</span></a> compares
-the two.</p></li>
-<li><p><strong>Considerations to carry over.</strong> The view should be cheap to make, since it
-only refers to modules, and it must not change any module. A view of a module
-that is not locked should show what locking would do, without locking
-anything.</p></li>
+<li><p><strong>Recording a CallGraph.</strong> A <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> holds every setting of a
+calculation with its source, so it is a natural record of provenance to save
+with the results.</p></li>
+<li><p><strong>Comparing CallGraphs.</strong> Showing the settings in which two <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code>
+objects differ would help users understand why two calculations differ.</p></li>
+<li><p><strong>Caching resolved graphs.</strong> <code class="docutils literal notranslate"><span class="pre">Module::run_as</span></code> resolves a new <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code>
+on each call from outside a run. If resolving proves costly, the
+<code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code> could keep the last <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> of each module, and make
+a new one only after a module graph it depends on changed.</p></li>
+<li><p><strong>Lifetime of a CallGraph.</strong> A <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> holds the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>’s
+caches and fingerprint table, not the <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>. Since the table holds
+Python objects, a <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> should still not outlive the Python
+interpreter.</p></li>
+<li><p><strong>Deprecating locking of modules.</strong> When to remove <code class="docutils literal notranslate"><span class="pre">Module::lock</span></code> and
+<code class="docutils literal notranslate"><span class="pre">Module::unlocked_copy</span></code> is left open.</p></li>
+<li><p><strong>History.</strong> An earlier version of this page designed a <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> in
+which every module ran as a <code class="docutils literal notranslate"><span class="pre">CallGraphNode</span></code> that pointed to its module.
+That design was replaced by overlay modules, which are in turn replaced by
+this one. Unlike <code class="docutils literal notranslate"><span class="pre">CallGraphNode</span></code>, a node of this design holds the settings
+of its module, and running materializes the nodes into <code class="docutils literal notranslate"><span class="pre">Module</span></code> objects,
+so modules run as before.</p></li>
 </ul>
 </section>
 </section>

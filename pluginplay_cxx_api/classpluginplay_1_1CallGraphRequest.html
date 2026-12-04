@@ -123,9 +123,7 @@ using&#160;</td><td class="memItemRight" valign="bottom"><b>memoization_policy_t
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
-<tr class="memitem:a702ac0d7990033ddd63da5b9e18fad74" id="r_a702ac0d7990033ddd63da5b9e18fad74"><td class="memItemLeft" align="right" valign="top"><a id="a702ac0d7990033ddd63da5b9e18fad74" name="a702ac0d7990033ddd63da5b9e18fad74"></a>
-&#160;</td><td class="memItemRight" valign="bottom"><b>CallGraphRequest</b> ()=default</td></tr>
-<tr class="memdesc:a702ac0d7990033ddd63da5b9e18fad74"><td class="mdescLeft">&#160;</td><td class="mdescRight">Makes an empty request, e.g., the user's request of a driver. <br /></td></tr>
+<tr class="memitem:a702ac0d7990033ddd63da5b9e18fad74" id="r_a702ac0d7990033ddd63da5b9e18fad74"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1CallGraphRequest.html#a702ac0d7990033ddd63da5b9e18fad74">CallGraphRequest</a> ()=default</td></tr>
 <tr class="separator:a702ac0d7990033ddd63da5b9e18fad74"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a39bc6f68fa0a6664d60cacc172b3dd5e" id="r_a39bc6f68fa0a6664d60cacc172b3dd5e"><td class="memItemLeft" align="right" valign="top"><a id="a39bc6f68fa0a6664d60cacc172b3dd5e" name="a39bc6f68fa0a6664d60cacc172b3dd5e"></a>
 &#160;</td><td class="memItemRight" valign="bottom"><b>CallGraphRequest</b> (const <a class="el" href="classpluginplay_1_1CallGraphRequest.html">CallGraphRequest</a> &amp;rhs)</td></tr>
@@ -147,17 +145,6 @@ Public Member Functions</h2></td></tr>
 &#160;</td><td class="memItemRight" valign="bottom"><b>~CallGraphRequest</b> () noexcept=default</td></tr>
 <tr class="memdesc:a3caba54227d3697dfbb1d401ea8d95ef"><td class="mdescLeft">&#160;</td><td class="mdescRight">Default no-throw dtor. <br /></td></tr>
 <tr class="separator:a3caba54227d3697dfbb1d401ea8d95ef"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a6ecf133b25b8aa757aef542322038641" id="r_a6ecf133b25b8aa757aef542322038641"><td class="memTemplParams" colspan="2">template&lt;typename T &gt; </td></tr>
-<tr class="memitem:a6ecf133b25b8aa757aef542322038641"><td class="memTemplItemLeft" align="right" valign="top"><a class="el" href="classpluginplay_1_1WiringRequest.html">WiringRequest</a> &amp;&#160;</td><td class="memTemplItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1CallGraphRequest.html#a6ecf133b25b8aa757aef542322038641">set_input</a> (<a class="el" href="classpluginplay_1_1CallGraphRequest.html#a58d6311a09b16aa690e1c998902efbf0">qualified_key</a> module_key, <a class="el" href="classpluginplay_1_1CallGraphRequest.html#a941fa7c84b0e390d8ae18598fdf4f3ed">key_type</a> input_key, T &amp;&amp;value)</td></tr>
-<tr class="memdesc:a6ecf133b25b8aa757aef542322038641"><td class="mdescLeft">&#160;</td><td class="mdescRight">Requests that an input of a module below the driver is set to <code>value</code>.  <br /></td></tr>
-<tr class="separator:a6ecf133b25b8aa757aef542322038641"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a0d48471d24d7b61bdc16865782e3aa98" id="r_a0d48471d24d7b61bdc16865782e3aa98"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classpluginplay_1_1WiringRequest.html">WiringRequest</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpluginplay_1_1CallGraphRequest.html#a0d48471d24d7b61bdc16865782e3aa98">set_submod</a> (<a class="el" href="classpluginplay_1_1CallGraphRequest.html#a58d6311a09b16aa690e1c998902efbf0">qualified_key</a> module_key, <a class="el" href="classpluginplay_1_1CallGraphRequest.html#a941fa7c84b0e390d8ae18598fdf4f3ed">key_type</a> callback_key, <a class="el" href="classpluginplay_1_1CallGraphRequest.html#a58d6311a09b16aa690e1c998902efbf0">qualified_key</a> submod_key)</td></tr>
-<tr class="memdesc:a0d48471d24d7b61bdc16865782e3aa98"><td class="mdescLeft">&#160;</td><td class="mdescRight">Requests that a submodule of a module below the driver is bound to the module with the key <code>submod_key</code>.  <br /></td></tr>
-<tr class="separator:a0d48471d24d7b61bdc16865782e3aa98"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a4c8a9bc9c74fef7c7287c1b830a99227" id="r_a4c8a9bc9c74fef7c7287c1b830a99227"><td class="memItemLeft" align="right" valign="top"><a id="a4c8a9bc9c74fef7c7287c1b830a99227" name="a4c8a9bc9c74fef7c7287c1b830a99227"></a>
-bool&#160;</td><td class="memItemRight" valign="bottom"><b>is_locked</b> () const noexcept</td></tr>
-<tr class="memdesc:a4c8a9bc9c74fef7c7287c1b830a99227"><td class="mdescLeft">&#160;</td><td class="mdescRight">Is *this locked, i.e., can it no longer be changed? No throw guarantee. <br /></td></tr>
-<tr class="separator:a4c8a9bc9c74fef7c7287c1b830a99227"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a679c14eef0c188b30c73ff766969f504" id="r_a679c14eef0c188b30c73ff766969f504"><td class="memItemLeft" align="right" valign="top"><a id="a679c14eef0c188b30c73ff766969f504" name="a679c14eef0c188b30c73ff766969f504"></a>
 const <a class="el" href="classpluginplay_1_1CallGraphRequest.html#a3fa1b97e6994c8c7934cd0334e1eef2a">request_list_type</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>requests</b> () const noexcept</td></tr>
 <tr class="memdesc:a679c14eef0c188b30c73ff766969f504"><td class="mdescLeft">&#160;</td><td class="mdescRight">The requests outside of chains, in the order they were made. <br /></td></tr>
@@ -200,24 +187,39 @@ class&#160;</td><td class="memItemRight" valign="bottom"><b>DriverSubmodule</b><
 <tr class="memitem:a470f38d7dd050d8e3638ca3f2cb5895f" id="r_a470f38d7dd050d8e3638ca3f2cb5895f"><td class="memItemLeft" align="right" valign="top"><a id="a470f38d7dd050d8e3638ca3f2cb5895f" name="a470f38d7dd050d8e3638ca3f2cb5895f"></a>
 class&#160;</td><td class="memItemRight" valign="bottom"><b>ConditionalWiring</b></td></tr>
 <tr class="separator:a470f38d7dd050d8e3638ca3f2cb5895f"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a870125b0a6a604d75b9faa348d370587" id="r_a870125b0a6a604d75b9faa348d370587"><td class="memItemLeft" align="right" valign="top"><a id="a870125b0a6a604d75b9faa348d370587" name="a870125b0a6a604d75b9faa348d370587"></a>
-class&#160;</td><td class="memItemRight" valign="bottom"><b>WiringRequest</b></td></tr>
-<tr class="separator:a870125b0a6a604d75b9faa348d370587"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a9e73c3f0e020c5f43bd36666e0fe9541" id="r_a9e73c3f0e020c5f43bd36666e0fe9541"><td class="memItemLeft" align="right" valign="top"><a id="a9e73c3f0e020c5f43bd36666e0fe9541" name="a9e73c3f0e020c5f43bd36666e0fe9541"></a>
-class&#160;</td><td class="memItemRight" valign="bottom"><b>detail_::ModulePIMPL</b></td></tr>
-<tr class="separator:a9e73c3f0e020c5f43bd36666e0fe9541"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>What a driver sets on the modules below it. </p>
-<p>A <a class="el" href="classpluginplay_1_1CallGraphRequest.html" title="What a driver sets on the modules below it.">CallGraphRequest</a> is an ordered list of wiring requests (see <a class="el" href="classpluginplay_1_1WiringRequest.html" title="One input or submodule a driver sets on a module below it.">WiringRequest</a>), plus the conditional chains (see <a class="el" href="classpluginplay_1_1ConditionalWiring.html" title="A chain of branches, the first of which whose condition holds is applied.">ConditionalWiring</a>), the default modules of the driver's submodules, and the memoization policy of a driver. It is data: it names its targets by key and resolves nothing itself. The <a class="el" href="classpluginplay_1_1ModuleManager.html" title="Class responsible for holding and managing modules.">ModuleManager</a> resolves it when the driver is locked.</p>
-<p>A driver has two requests:</p>
-<ul>
-<li>the developer's, filled in the driver's constructor through <a class="el" href="classpluginplay_1_1DriverBase.html" title="The base class of all drivers.">DriverBase</a>, <a class="el" href="classpluginplay_1_1DriverInput.html" title="An input of a driver, as it is declared.">DriverInput</a>, and <a class="el" href="classpluginplay_1_1DriverSubmodule.html" title="A submodule of a driver, as it is declared.">DriverSubmodule</a>; and</li>
-<li>the user's, returned by <a class="el" href="classpluginplay_1_1Module.html#a9199506341ef59b11e4c06d8cc70d3a1" title="The user&#39;s call graph request of this driver.">Module::call_graph_request()</a>, to which the user may only add fixed values, with set_input and set_submod.</li>
-</ul>
-<p>The user's requests are applied after the developer's, so they win.</p>
-<p>A request is locked while the driver holding it is, i.e., once the driver has run. Changing a locked request throws, since the driver's requests are only resolved before it locks. </p>
-</div><h2 class="groupheader">Member Function Documentation</h2>
+<p>A <a class="el" href="classpluginplay_1_1CallGraphRequest.html" title="What a driver sets on the modules below it.">CallGraphRequest</a> is an ordered list of wiring requests (see <a class="el" href="classpluginplay_1_1WiringRequest.html" title="One input or submodule a driver sets on a module below it.">WiringRequest</a>), plus the conditional chains (see <a class="el" href="classpluginplay_1_1ConditionalWiring.html" title="A chain of branches, the first of which whose condition holds is applied.">ConditionalWiring</a>), the default modules of the driver's submodules, and the memoization policy of a driver. It is data: it names its targets by key and resolves nothing itself.</p>
+<p>The request of a driver is filled in the driver's constructor through <a class="el" href="classpluginplay_1_1DriverBase.html" title="The base class of all drivers.">DriverBase</a>, <a class="el" href="classpluginplay_1_1DriverInput.html" title="An input of a driver, as it is declared.">DriverInput</a>, and <a class="el" href="classpluginplay_1_1DriverSubmodule.html" title="A submodule of a driver, as it is declared.">DriverSubmodule</a>. It is resolved when a <a class="el" href="classpluginplay_1_1CallGraph.html" title="The settings of one calculation, resolved and ready to run.">CallGraph</a> holding the driver is resolved (see <a class="el" href="classpluginplay_1_1CallGraph.html" title="The settings of one calculation, resolved and ready to run.">CallGraph</a>). </p>
+</div><h2 class="groupheader">Constructor &amp; Destructor Documentation</h2>
+<a id="a702ac0d7990033ddd63da5b9e18fad74" name="a702ac0d7990033ddd63da5b9e18fad74"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a702ac0d7990033ddd63da5b9e18fad74">&#9670;&#160;</a></span>CallGraphRequest()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">pluginplay::CallGraphRequest::CallGraphRequest </td>
+          <td>(</td>
+          <td class="paramname"></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">default</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>Makes an empty request, e.g., the request of a module which is not a driver </p>
+
+</div>
+</div>
+<h2 class="groupheader">Member Function Documentation</h2>
 <a id="a973a98938198f77c3653307321d77e3d" name="a973a98938198f77c3653307321d77e3d"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a973a98938198f77c3653307321d77e3d">&#9670;&#160;</a></span>operator==()</h2>
 
@@ -253,126 +255,6 @@ class&#160;</td><td class="memItemRight" valign="bottom"><b>detail_::ModulePIMPL
 <dl class="exception"><dt>Exceptions</dt><dd>
   <table class="exception">
     <tr><td class="paramname">None</td><td>No throw guarantee. </td></tr>
-  </table>
-  </dd>
-</dl>
-
-</div>
-</div>
-<a id="a6ecf133b25b8aa757aef542322038641" name="a6ecf133b25b8aa757aef542322038641"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a6ecf133b25b8aa757aef542322038641">&#9670;&#160;</a></span>set_input()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<div class="memtemplate">
-template&lt;typename T &gt; </div>
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname"><a class="el" href="classpluginplay_1_1WiringRequest.html">WiringRequest</a> &amp; pluginplay::CallGraphRequest::set_input </td>
-          <td>(</td>
-          <td class="paramtype"><a class="el" href="classpluginplay_1_1CallGraphRequest.html#a58d6311a09b16aa690e1c998902efbf0">qualified_key</a>&#160;</td>
-          <td class="paramname"><em>module_key</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype"><a class="el" href="classpluginplay_1_1CallGraphRequest.html#a941fa7c84b0e390d8ae18598fdf4f3ed">key_type</a>&#160;</td>
-          <td class="paramname"><em>input_key</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">T &amp;&amp;&#160;</td>
-          <td class="paramname"><em>value</em>&#160;</td>
-        </tr>
-        <tr>
-          <td></td>
-          <td>)</td>
-          <td></td><td></td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">inline</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Requests that an input of a module below the driver is set to <code>value</code>. </p>
-<dl class="tparams"><dt>Template Parameters</dt><dd>
-  <table class="tparams">
-    <tr><td class="paramname">T</td><td>The type of the value.</td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramdir">[in]</td><td class="paramname">module_key</td><td>The module whose input is set. </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">input_key</td><td>The input of <code>module_key</code> to set. </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">value</td><td>The value to set the input to.</td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd>The new request, so that it can be marked as required.</dd></dl>
-<dl class="exception"><dt>Exceptions</dt><dd>
-  <table class="exception">
-    <tr><td class="paramname">std::runtime_error</td><td>if *this is locked. Strong throw guarantee. </td></tr>
-    <tr><td class="paramname">std::bad_alloc</td><td>if there is a problem allocating the request. Strong throw guarantee. </td></tr>
-  </table>
-  </dd>
-</dl>
-
-</div>
-</div>
-<a id="a0d48471d24d7b61bdc16865782e3aa98" name="a0d48471d24d7b61bdc16865782e3aa98"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a0d48471d24d7b61bdc16865782e3aa98">&#9670;&#160;</a></span>set_submod()</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname"><a class="el" href="classpluginplay_1_1WiringRequest.html">WiringRequest</a> &amp; pluginplay::CallGraphRequest::set_submod </td>
-          <td>(</td>
-          <td class="paramtype"><a class="el" href="classpluginplay_1_1CallGraphRequest.html#a58d6311a09b16aa690e1c998902efbf0">qualified_key</a>&#160;</td>
-          <td class="paramname"><em>module_key</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype"><a class="el" href="classpluginplay_1_1CallGraphRequest.html#a941fa7c84b0e390d8ae18598fdf4f3ed">key_type</a>&#160;</td>
-          <td class="paramname"><em>callback_key</em>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype"><a class="el" href="classpluginplay_1_1CallGraphRequest.html#a58d6311a09b16aa690e1c998902efbf0">qualified_key</a>&#160;</td>
-          <td class="paramname"><em>submod_key</em>&#160;</td>
-        </tr>
-        <tr>
-          <td></td>
-          <td>)</td>
-          <td></td><td></td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-
-<p>Requests that a submodule of a module below the driver is bound to the module with the key <code>submod_key</code>. </p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramdir">[in]</td><td class="paramname">module_key</td><td>The module whose submodule is set. </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">callback_key</td><td>The submodule of <code>module_key</code> to set. </td></tr>
-    <tr><td class="paramdir">[in]</td><td class="paramname">submod_key</td><td>The key of the module to bind.</td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd>The new request, so that it can be marked as required.</dd></dl>
-<dl class="exception"><dt>Exceptions</dt><dd>
-  <table class="exception">
-    <tr><td class="paramname">std::runtime_error</td><td>if *this is locked. Strong throw guarantee. </td></tr>
-    <tr><td class="paramname">std::bad_alloc</td><td>if there is a problem allocating the request. Strong throw guarantee. </td></tr>
   </table>
   </dd>
 </dl>

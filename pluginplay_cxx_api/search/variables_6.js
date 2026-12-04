@@ -1,4 +1,4 @@
 var searchData=
 [
-  ['provider_5fkey_0',['provider_key',['../structpluginplay_1_1Plugin_1_1DefaultSubmod.html#a6a19e67988f8bd34622ff62ea3a2093f',1,'pluginplay::Plugin::DefaultSubmod']]]
+  ['key_0',['key',['../structpluginplay_1_1detail___1_1CallGraphPIMPL_1_1Effect.html#a0f6fca47ae735e49a47421746810c94d',1,'pluginplay::detail_::CallGraphPIMPL::Effect']]]
 ];

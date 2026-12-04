@@ -1,0 +1,7 @@
+<map id="pluginplay::detail_::CallGraphPIMPL::Node" name="pluginplay::detail_::CallGraphPIMPL::Node">
+<area shape="rect" id="Node000001" title="A node of the call graph." alt="" coords="5,183,188,223"/>
+<area shape="rect" id="Node000002" href="$classpluginplay_1_1Module.html" title="The public API of all modules." alt="" coords="24,95,169,120"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="99,134,99,182,94,182,94,134"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="12,5,181,45"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="99,59,99,94,94,94,94,59"/>
+</map>

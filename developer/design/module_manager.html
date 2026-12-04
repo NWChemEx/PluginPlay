@@ -228,6 +228,16 @@ recorded.  The third, and primary reason for preserving the original state is
 we necessarily treat each module as a black-box. Therefore we want to avoid
 copying the module on account of not knowing how expensive the copy actually
 will be.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p><a class="reference internal" href="call_graph/call_graph_class.html#call-graph-class-design"><span class="std std-ref">Designing the ModuleGraph and CallGraph Classes</span></a> realizes this design. The <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>
+keeps a <code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code> for each module key. It holds the plugin’s and the
+user’s settings for the module, as differences from the module’s defaults,
+each with who set it. <code class="docutils literal notranslate"><span class="pre">&quot;Module</span> <span class="pre">B&quot;</span></code> above is a second key whose
+<code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code> holds a different value of <code class="docutils literal notranslate"><span class="pre">Member</span> <span class="pre">C</span></code> and shares the
+module’s implementation. <code class="docutils literal notranslate"><span class="pre">ModuleManager::resolve</span></code> combines the module
+graphs below a module into a <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code>, which is configured and run.</p>
+</div>
 </section>
 <section id="summary">
 <h3>Summary<a class="headerlink" href="#summary" title="Link to this heading"></a></h3>
@@ -261,6 +271,9 @@ More specifically:</p>
 <ul class="simple">
 <li><p>Running the call graph done through <code class="docutils literal notranslate"><span class="pre">ModuleManager</span></code>, but actual execution
 falls to call graph component</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">ModuleManager::resolve</span></code> returns a <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code>, which the user
+configures and runs. <code class="docutils literal notranslate"><span class="pre">ModuleManager::run_as</span></code> resolves and runs in one
+call</p></li>
 <li><p>Efficiency tied to memoization and falls to the cache and call graph
 components</p></li>
 </ul>
