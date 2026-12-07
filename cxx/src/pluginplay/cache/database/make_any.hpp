@@ -23,8 +23,10 @@ namespace pluginplay::cache::database {
 /// Specialize MakeAny for ModuleInputs
 template<>
 struct MakeAny<ModuleInput> {
+    /// An optional input with no value becomes an AnyField with no value
     template<typename U>
     static any::AnyField convert(U&& v) {
+        if(!v.has_value()) return any::AnyField{};
         return v.template value<any::AnyField>();
     }
 }; // namespace pluginplay::template<>structMakeAny<ModuleInput>

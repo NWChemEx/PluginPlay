@@ -175,6 +175,20 @@ TEST_CASE("Module : reset_cache") {
     REQUIRE(mod_pimpl.is_cached(in));
 }
 
+TEST_CASE("Module : memoizes with an unset optional input") {
+    auto mod_pimpl = make_module_pimpl_with_cache<UnsetOptionModule>();
+    auto mod       = pluginplay::Module(
+      std::make_unique<pluginplay::detail_::ModulePIMPL>(mod_pimpl));
+
+    auto in = mod.inputs();
+    in.at("Option 1").change(3);
+    REQUIRE_FALSE(in.at("Unset option").has_value());
+
+    REQUIRE(mod.run(in).at("Result 1").value<int>() == 3);
+    REQUIRE(mod_pimpl.is_cached(in));
+    REQUIRE(mod.run(in).at("Result 1").value<int>() == 3);
+}
+
 TEST_CASE("Module : reset_internal_cache") {
     auto mod_base_ptr = std::make_shared<testing::NullModule>();
     auto mod          = pluginplay::Module(

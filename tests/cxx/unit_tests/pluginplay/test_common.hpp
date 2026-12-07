@@ -93,6 +93,23 @@ struct ReadyModule : pluginplay::ModuleBase {
     }
 };
 
+// A module with an optional input which is not set
+struct UnsetOptionModule : pluginplay::ModuleBase {
+    UnsetOptionModule() : pluginplay::ModuleBase(this) {
+        satisfies_property_type<OptionalInput>();
+        add_input<int>("Unset option").make_optional();
+    }
+    pluginplay::type::result_map run_(
+      pluginplay::type::input_map inputs,
+      pluginplay::type::submodule_map) const override {
+        auto [opt1]       = OptionalInput::unwrap_inputs(inputs);
+        const auto& unset = inputs.at("Unset option");
+        auto rv           = results();
+        return OptionalInput::wrap_results(
+          rv, unset.has_value() ? unset.value<int>() : opt1);
+    }
+};
+
 // Returns the int it is made with, i.e., it is configured when it is made. If
 // shareable is false, it says so with not_shareable.
 struct ConfiguredModule : pluginplay::ModuleBase {

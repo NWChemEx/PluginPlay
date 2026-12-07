@@ -86,6 +86,15 @@ TEST_CASE("MakeAny<ModuleInput>") {
         REQUIRE(&any::any_cast<ref>(corr) != &any::any_cast<ref>(rv));
     }
 
+    SECTION("Optional with no value") {
+        input_type input;
+        input.set_type<int>();
+        input.make_optional();
+        auto rv = make_any_type::convert(input);
+        REQUIRE_FALSE(rv.has_value());
+        REQUIRE(rv == any::AnyField{});
+    }
+
     SECTION("const std::vector<int>&") {
         using type = const std::vector<int>&;
         using ref  = const std::vector<int>&;
