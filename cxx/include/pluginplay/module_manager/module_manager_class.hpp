@@ -18,6 +18,7 @@
 #include <memory>
 #include <parallelzone/runtime/runtime_view.hpp>
 #include <pluginplay/cache/module_manager_cache.hpp>
+#include <pluginplay/call_graph/call_graph_class.hpp>
 #include <pluginplay/module/module_base.hpp>
 #include <pluginplay/module/module_class.hpp>
 #include <pluginplay/module_manager/module_map.hpp>
@@ -348,34 +349,31 @@ public:
                        const type::key& callback_key,
                        const qualified_key& submod_key);
 
-    /** @brief Resolves the call graph requests of the drivers reachable from
-     *         a module.
+    /** @brief Resolves the call graph of a module.
      *
-     *  A driver's requests name the modules they configure by key, so the
-     *  ModuleManager resolves them, into overlay modules the driver owns,
-     *  before the driver runs. This function resolves the requests of every
-     *  driver reachable from the module @p key, including that module, that
-     *  is not already locked. The ModuleManager's modules are not changed.
-     *  run_as calls this function, so users normally do not need to.
+     *  The CallGraph holds a copy of the settings of the module and of every
+     *  module below it. It is configured and run without changing the modules
+     *  of *this, which can still be changed, resolved, and run afterwards.
      *
-     *  @param[in] key The key of the module about to be run.
+     *  @param[in] key The key of the module to resolve.
      *
-     *  @throw std::out_of_range if @p key, or a module or target named by a
-     *                           request, does not exist. Strong throw
-     *                           guarantee for the ModuleManager's modules.
-     *  @throw std::invalid_argument if a key is ambiguous, or two of a
-     *                               driver's settings set the same target.
-     *                               Same guarantee.
-     *  @throw std::runtime_error if a required setting has no effect, or a
-     *                            setting targets a module below a nested
-     *                            driver. Same guarantee.
+     *  @return The resolved call graph.
+     *
+     *  @throw std::out_of_range if @p key does not refer to a module. Strong
+     *                           throw guarantee.
+     *  @throw std::invalid_argument if @p key is key-only and more than one
+     *                               map has the key. Strong throw guarantee.
+     *  @throw std::runtime_error if the module can not be resolved, see
+     *                            CallGraph::CallGraph. Strong throw
+     *                            guarantee.
      */
-    void resolve_drivers(const qualified_key& key);
+    CallGraph resolve(const qualified_key& key) const;
 
     /** @brief Runs a given module
      *
-     *  Resolves the requests of the drivers reachable from the module (see
-     *  resolve_drivers), and then runs the module as the property type @p T.
+     *  Runs the module as the property type @p T. Running the module runs a
+     *  temporary CallGraph (see Module::run and resolve), so the modules of
+     *  *this are not changed or locked.
      *
      *  @tparam T The property type to run the module as.
      *  @tparam Args The types of the inputs of @p T.
@@ -387,7 +385,6 @@ public:
      */
     template<typename T, typename... Args>
     auto run_as(const qualified_key& key, Args&&... args) {
-        resolve_drivers(key);
         return at(key).run_as<T>(std::forward<Args>(args)...);
     }
 

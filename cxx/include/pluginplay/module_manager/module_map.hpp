@@ -16,6 +16,7 @@
 
 #pragma once
 #include <memory>
+#include <pluginplay/call_graph/source.hpp>
 #include <pluginplay/module/module_base.hpp>
 #include <pluginplay/module/module_class.hpp>
 #include <pluginplay/types.hpp>
@@ -33,11 +34,18 @@ namespace pluginplay {
  *
  *  Copies of a ModuleMap are shallow, *i.e.*, the copy and the original
  *  share the same Module objects.
+ *
+ *  Changes made to modules through a ModuleMap are recorded as made by the
+ *  map's source (see Source), which is a plugin unless set otherwise. A
+ *  Plugin names its map's source after itself when it sets its name.
  */
 class ModuleMap {
 public:
     /// Type used for module keys
     using key_type = type::key;
+
+    /// Type of who changes are recorded as made by
+    using source_type = Source;
 
     /// Type of a pointer to a usable module
     using module_pointer = std::shared_ptr<Module>;
@@ -56,6 +64,39 @@ public:
 
     /// Type of a container holding the module keys
     using key_container_type = std::vector<key_type>;
+
+    /** @brief Makes an empty map whose changes are recorded as made by a
+     *         plugin with no name yet.
+     *
+     *  @throw None No throw guarantee.
+     */
+    ModuleMap() = default;
+
+    /** @brief Makes an empty map whose changes are recorded as made by
+     *         @p source.
+     *
+     *  @param[in] source Who changes made through *this are recorded as made
+     *                    by.
+     *
+     *  @throw None No throw guarantee.
+     */
+    explicit ModuleMap(source_type source) noexcept :
+      m_source_(std::move(source)) {}
+
+    /// Who changes made through *this are recorded as made by
+    const source_type& source() const noexcept { return m_source_; }
+
+    /** @brief Changes who changes made through *this are recorded as made by.
+     *
+     *  Changes already made through *this, to the modules in *this and to the
+     *  modules bound below them, are recorded as made by @p source too.
+     *
+     *  @param[in] source Who changes are recorded as made by from now on.
+     *
+     *  @throw std::bad_alloc if there is a problem tracking the modules
+     *                        visited. Weak throw guarantee.
+     */
+    void set_source(source_type source);
 
     /** @brief Creates a module with the default-constructed implementation
      *         @p T and stores it under @p key.
@@ -149,7 +190,7 @@ public:
     template<typename T>
     void change_input(const key_type& key, const key_type& option,
                       T&& new_value) {
-        at(key)->change_input(option, std::forward<T>(new_value));
+        at(key)->change_input_(option, std::forward<T>(new_value), m_source_);
     }
 
     /** @brief Determines if *this contains a module with key @p key.
@@ -283,6 +324,9 @@ public:
 private:
     /// The modules in *this
     map_type m_modules_;
+
+    /// Who changes made through *this are recorded as made by
+    source_type m_source_ = source_type::plugin();
 };
 
 } // namespace pluginplay

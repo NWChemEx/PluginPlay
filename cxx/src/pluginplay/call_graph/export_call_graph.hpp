@@ -16,12 +16,27 @@
 
 #pragma once
 #include "../export_pluginplay.hpp"
+#include <pluginplay/call_graph/address.hpp>
+#include <string>
 
 namespace pluginplay {
 
+/// Converts @p address, a string or a list of keys, to an Address
+inline Address to_address(const py::object& address) {
+    if(py::isinstance<py::str>(address))
+        return Address(address.cast<std::string>());
+    return Address(address.cast<Address::key_list>());
+}
+
 void export_call_graph_request(py_module_reference m);
 
+void export_module_graph(py_module_reference m);
+
+void export_call_graph_class(py_module_reference m);
+
 inline void export_call_graph(py_module_reference m) {
+    export_module_graph(m);
+    export_call_graph_class(m);
     export_call_graph_request(m);
 }
 

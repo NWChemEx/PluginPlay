@@ -107,10 +107,10 @@ Conditional Wiring
 ------------------
 
 Sometimes one setting changes several things, picks between fixed values, or
-decides whether another setting matters. ``when(input, value)`` starts a
-*chain* of branches. The first branch applies if the driver's input ``input``
-equals ``value``. ``otherwise(input, value)`` starts another branch with its
-own condition, and ``otherwise()`` starts a branch that applies if no other
+decides whether another setting matters. ``when(setting, value)`` starts a
+*chain* of branches. The first branch applies if ``setting``, *e.g.*, an input
+of the driver, equals ``value``. ``otherwise(setting, value)`` starts another
+branch with its own condition, and ``otherwise()`` starts a branch that applies if no other
 does. Only the first branch whose condition holds is applied. A branch can
 hold:
 
@@ -143,6 +143,18 @@ its "threshold" on only when the screened field is used:
 Because "threshold" is forwarded only in the "screen" branch, it is ignored
 quietly when "screen" is false, unless the user changed it, in which case the
 user is warned that it has no effect (see :ref:`using_a_driver`).
+
+A condition can also test an input of a module below the driver. Its address
+then starts with the key of one of the driver's submodules: ``when({"SCF",
+"DFT Functional"}, "SVWN3")`` in C++, or ``self.when(["SCF", "DFT
+Functional"], "SVWN3")`` in Python, tests the input "DFT Functional" of the
+module bound to the driver's submodule "SCF". A driver can thus react to an
+input of a driver nested in it, without declaring an input of its own. The
+condition sees the value the input has before the driver runs, so it must not
+test a setting that the driver, or a driver below it, sets. Resolving such a
+driver fails, and the message names the setting to test instead. If the
+address can not be followed, *e.g.*, because the user bound a module without
+that input, the condition does not hold, and the user is warned.
 
 A chain only sets fixed values and forwards the driver's settings. A choice
 that needs more logic than that is better written as its own module or

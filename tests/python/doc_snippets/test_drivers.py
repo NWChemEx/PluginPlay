@@ -20,13 +20,25 @@ import pluginplay as pp
 import pluginplay_examples as ppe
 
 
-def make_mm():
+class ForceModules(pp.Plugin):
     """The modules the tutorial's drivers configure, written in Python"""
+
+    def __init__(self):
+        pp.Plugin.__init__(self)
+        self.set_name("force_modules")
+        self.add_module("Coulomb's Law", clf.CoulombsLaw())
+        self.add_module(
+            "Coulomb's Law with screening", clf.ScreenedCoulombsLaw()
+        )
+        self.add_module("Classical Force", clf.ClassicalForce())
+        self.change_submod(
+            "Classical Force", "electric field", "Coulomb's Law"
+        )
+
+
+def make_mm():
     mm = pp.ModuleManager()
-    mm.add_module("Coulomb's Law", clf.CoulombsLaw())
-    mm.add_module("Coulomb's Law with screening", clf.ScreenedCoulombsLaw())
-    mm.add_module("Classical Force", clf.ClassicalForce())
-    mm.change_submod("Classical Force", "electric field", "Coulomb's Law")
+    mm.load_plugin(ForceModules())
     return mm
 
 
@@ -46,12 +58,7 @@ class TestDrivers(unittest.TestCase):
         q, m, a, charges, pt = self.q, self.m, self.a, self.charges, self.pt
 
         mm = pp.ModuleManager()
-        mm.add_module("Coulomb's Law", clf.CoulombsLaw())
-        mm.add_module(
-            "Coulomb's Law with screening", clf.ScreenedCoulombsLaw()
-        )
-        mm.add_module("Classical Force", clf.ClassicalForce())
-        mm.change_submod("Classical Force", "electric field", "Coulomb's Law")
+        mm.load_plugin(ForceModules())
         mm.add_module("Force driver", fd.ForceDriver())
         mm.change_submod("Force driver", "force", "Classical Force")
 
@@ -59,7 +66,6 @@ class TestDrivers(unittest.TestCase):
         F = mm.run_as(pt, "Force driver", q, m, a, charges)
 
         self.assertEqual(F, [5.5, 0.0, 0.0])
-        self.assertEqual(mm.at("Force driver").inactive_settings(), [])
 
         # Use other settings by copying the driver
         mm.copy_module("Force driver", "Screened force driver")
@@ -68,40 +74,45 @@ class TestDrivers(unittest.TestCase):
         F_screened = mm.run_as(pt, "Screened force driver", q, m, a, charges)
 
         self.assertEqual(F_screened, [5.0, 0.0, 0.0])
-        screened = mm.at("Screened force driver")
-        self.assertEqual(screened.inactive_settings(), [])
 
         # The ModuleManager's modules are not changed by the driver
         efield = mm.at("Classical Force").submods()["electric field"].value()
         self.assertEqual(efield.get_name(), "Coulomb's Law")
         self.assertEqual(mm.run_as(pt, "Force driver", q, m, a, charges), F)
 
-        # Change "threshold" without turning on "screen"
-        mm.copy_module("Force driver", "Unscreened force driver")
-        mm.change_input("Unscreened force driver", "threshold", 1.5)
-        mm.run_as(pt, "Unscreened force driver", q, m, a, charges)
+        # Configure a call graph instead
+        cg = mm.resolve("Force driver")
+        cg.change_input("screen", True)
+        cg.change_input("threshold", 1.5)
+        F_cg = cg.run_as(pt, q, m, a, charges)
 
-        inactive = mm.at("Unscreened force driver").inactive_settings()
+        self.assertEqual(F_cg, [5.0, 0.0, 0.0])
+        self.assertEqual(cg.inactive_settings(), [])
+
+        # Change "threshold" without turning on "screen"
+        unscreened = mm.resolve("Force driver")
+        unscreened.change_input("threshold", 1.5)
+        inactive = unscreened.inactive_settings()
         # "threshold" is inactive: the branch that forwards it was not taken
 
         self.assertEqual(
             inactive,
             [
-                '"Unscreened force driver": "threshold" has no effect because '
-                "no branch that forwards it was taken"
+                '"Force driver": "threshold" has no effect because no '
+                "branch that forwards it was taken"
             ],
         )
 
         # Override one of the driver's choices
-        mm.copy_module("Force driver", "My force driver")
-        request = mm.at("My force driver").call_graph_request()
-        request.set_submod(
+        mm.change_submod(
             "Classical Force", "electric field", "Coulomb's Law with screening"
         )
-        request.set_input("Coulomb's Law with screening", "threshold", 1.5)
-        F_mine = mm.run_as(pt, "My force driver", q, m, a, charges)
+        mine = mm.resolve("Force driver")
+        mine.change_input("electric field/threshold", 1.5)
+        F_mine = mine.run_as(pt, q, m, a, charges)
 
         self.assertEqual(F_mine, [5.0, 0.0, 0.0])
+        self.assertEqual(len(mine.inactive_settings()), 1)
 
     def test_wiring_a_drivers_submodule(self):
         q, m, a, charges, pt = self.q, self.m, self.a, self.charges, self.pt

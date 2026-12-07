@@ -15,12 +15,14 @@
  */
 
 #pragma once
+#include "../../call_graph/detail_/module_graph_pimpl.hpp"
 #include "fingerprint_table.hpp"
 #include <chrono>
 #include <iomanip> // for put_time
 #include <optional>
 #include <pluginplay/cache/module_cache.hpp>
 #include <pluginplay/cache/module_manager_cache.hpp>
+#include <pluginplay/call_graph/call_graph_class.hpp>
 #include <pluginplay/driver/driver_base.hpp>
 #include <pluginplay/module/module_base.hpp>
 #include <pluginplay/types.hpp>
@@ -28,6 +30,8 @@
 #include <vector>
 
 namespace pluginplay::detail_ {
+
+struct ModuleManagerPIMPL;
 
 // TODO: This function doesn't belong here (move unit test too)
 /** @brief Creates a string whose contents is a time stamp.
@@ -55,12 +59,12 @@ inline auto time_stamp() {
 
 /** @brief The class that actually contains a module's state.
  *
- *  This class contains a module's actual state in the sense that whenever the
- *  module is called the values in this class are taken to be the bound values
- *  for the inputs, submodules, and property types. Of particular note is it is
- *  these values, and not the values in the developer-provided ModuleBase
- *  instance, that are used. This allows us to preserve the developer's default
- *  state while allowing users to override it.
+ *  The settings of the module, *i.e.*, its inputs, submodules, and memoization
+ *  flag, are held by its ModuleGraph, with who set them. The values the
+ *  ModuleGraph settles on, and not the developer's defaults in the ModuleBase,
+ *  are what the module runs with. This preserves the developer's defaults
+ *  while allowing plugins and users to override them. This class also holds
+ *  the property types the module may be run as, its cache, and its timer.
  *
  *  As an implementation note, we choose to punt locked checks to the Module
  *  class itself. This is because this is best done in templated functions,
@@ -102,11 +106,11 @@ public:
     /// Type of a fingerprint
     using fingerprint_type = FingerprintTable::fingerprint_type;
 
-    /// Type of a pointer to a module, e.g., an overlay module
+    /// Type of a pointer to a module
     using module_ptr = std::shared_ptr<Module>;
 
-    /// Type of the list of a driver's inactive settings
-    using inactive_list = std::vector<std::string>;
+    /// Type of the handle to a ModuleManager (see module_manager)
+    using mm_handle = std::shared_ptr<const ModuleManagerPIMPL*>;
 
     /** @brief Makes a module with no implementation.
      *
@@ -125,6 +129,8 @@ public:
      *
      *  This ctor will make a deep copy of @p rhs. The resulting ModulePIMPL
      *  instance will have the same state. Of note this includes locked-ness.
+     *  The CallGraph of the last run of @p rhs (see set_last_run) is not
+     *  copied.
      *
      *  @param[in] rhs The instance to deep copy.
      *
@@ -321,15 +327,9 @@ public:
      *  This function is only used internally within the Module class. Users are
      *  not allowed to unlock modules.
      *
-     *  Unlocking a driver discards the overlays its requests were resolved
-     *  into, so that the requests are resolved again when it is next locked.
-     *  Unlocking an overlay module makes it an ordinary module, with copies of
-     *  the inputs it referred to.
-     *
-     *  @throw std::bad_alloc if there is a problem copying an overlay's
-     *                        inputs. Weak throw guarantee.
+     *  @throw None No throw guarantee.
      */
-    void unlock();
+    void unlock() noexcept;
 
     /** @brief Returns the set of results computed by this module.
      *
@@ -349,24 +349,11 @@ public:
      */
     const auto& results() const;
 
-    /** @brief Returns the inputs bound to this module in a read/write state.
-     *
-     *  The inputs bound to a module are the union of those specified by the
-     *  developer and any additional bound values set by the user. This function
-     *  returns those inputs in a read/write state.
-     *
-     * @return The set of inputs bound to this module.
-     *
-     * @throw std::runtime_error if the implementation of this module has not
-     *                           been set. Strong throw guarantee.
-     */
-    auto& inputs();
-
     /** @brief Returns the inputs bound to this module in a read-only state.
      *
      *  The inputs bound to a module are the union of those specified by the
-     *  developer and any additional bound values set by the user. This function
-     *  returns those inputs in a read-only state.
+     *  developer and any additional bound values set by plugins and users.
+     *  Inputs are changed with change_input, which records who changed them.
      *
      * @return The set of inputs bound to this module.
      *
@@ -379,8 +366,10 @@ public:
      *        state.
      *
      *  The submodules bound to a module are the union of those specified by the
-     *  developer and any additional bound values set by the user. This function
-     *  returns those submodule requests in a read/write state.
+     *  developer and any additional bound values set by plugins and users.
+     *  Submodules are bound with change_submod, which records who bound them.
+     *  The read/write state is for giving the bound modules a runtime and
+     *  caches, not for binding them.
      *
      * @return The set of submodule requests bound to this module.
      *
@@ -401,6 +390,84 @@ public:
      *                           been set. Strong throw guarantee.
      */
     auto& submods() const;
+
+    /** @brief Sets input @p key to @p input, recording @p source.
+     *
+     *  @param[in] key The key of the input.
+     *  @param[in] input The input with its new value, *e.g.*, a copy of the
+     *                   current input whose value was changed.
+     *  @param[in] source Who set the value.
+     *
+     *  @throw std::runtime_error if the module has no implementation. Strong
+     *                            throw guarantee.
+     *  @throw std::out_of_range if the module has no input @p key. Strong
+     *                           throw guarantee.
+     */
+    void change_input(const type::key& key, ModuleInput input, Source source);
+
+    /** @brief Binds submodule @p key to @p submod, recording @p source.
+     *
+     *  @param[in] key The key of the submodule.
+     *  @param[in] submod The module to bind.
+     *  @param[in] source Who bound the module.
+     *
+     *  @throw std::runtime_error if the module has no implementation, or if
+     *                            @p submod does not satisfy the property type
+     *                            of the submodule. Strong throw guarantee.
+     *  @throw std::out_of_range if the module has no submodule @p key. Strong
+     *                           throw guarantee.
+     */
+    void change_submod(const type::key& key, module_ptr submod, Source source);
+
+    /** @brief Binds submodule @p key to @p submod without recording it.
+     *
+     *  Used to bind the submodules of a module materialized for a CallGraph
+     *  node to the modules materialized for its children. The records of the
+     *  binding are not changed, so they still name the modules that were
+     *  resolved.
+     *
+     *  @param[in] key The key of the submodule.
+     *  @param[in] submod The materialized module to bind.
+     *
+     *  @throw std::out_of_range if *this has no submodule @p key. Strong
+     *                           throw guarantee.
+     *  @throw std::runtime_error if @p submod does not satisfy the property
+     *                            type of the submodule. Strong throw
+     *                            guarantee.
+     */
+    void bind_materialized(const type::key& key, module_ptr submod);
+
+    /** @brief Keeps the CallGraph of the last run of *this.
+     *
+     *  A module that is not locked runs through a temporary CallGraph (see
+     *  Module::run). Keeping it lets profile_info report the timing of the
+     *  run.
+     *
+     *  @param[in] call_graph The CallGraph the module was last run with.
+     *
+     *  @throw None No throw guarantee.
+     */
+    void set_last_run(std::shared_ptr<const CallGraph> call_graph) noexcept {
+        m_last_run_ = std::move(call_graph);
+    }
+
+    /** @brief The ModuleGraph holding the settings of the module.
+     *
+     *  @return The ModuleGraph of the module.
+     *
+     *  @throw std::runtime_error if the module has no implementation. Strong
+     *                            throw guarantee.
+     */
+    const ModuleGraph& graph() const;
+
+    /** @brief Records @p to as the source of every setting @p from set.
+     *
+     *  @param[in] from The source to replace.
+     *  @param[in] to The source to replace it with.
+     *
+     *  @throw None No throw guarantee.
+     */
+    void rename_source(const Source& from, const Source& to) noexcept;
 
     /** @brief Returns the set of property types that this module can be run
      *         as in a read/write state.
@@ -492,7 +559,8 @@ public:
      *  pluginplay overhead) is recorded. This also occurs for all calls to
      * submodules' run members. This function creates a formatted string with
      * this module's timing data, including the breakdown in terms of submodule
-     * calls.
+     * calls. If *this was last run through a CallGraph (see set_last_run),
+     * the timing data are that CallGraph's.
      *
      *  @return All timing data collected for this module and its submodules as
      *          a formatted string.
@@ -530,6 +598,8 @@ public:
      *  @param[in] cache_key The key of the module cache *this should use.
      *  @param[in] fingerprints The table *this assigns fingerprints with. If
      *                          null, *this keeps its current table.
+     *  @param[in] mm The handle to the ModuleManager (see module_manager). If
+     *                null, *this keeps its current handle.
      *
      *  @throw std::runtime_error if *this does not have an implementation.
      *                            Strong throw guarantee.
@@ -538,7 +608,7 @@ public:
      */
     void attach(runtime_ptr runtime, const mm_cache_ptr& caches,
                 const type::key& cache_key,
-                fingerprint_table_ptr fingerprints = {});
+                fingerprint_table_ptr fingerprints = {}, mm_handle mm = {});
 
     /** @brief Resets cache.
      *
@@ -577,20 +647,24 @@ public:
      *  This function will disable memoization for this module. Note that
      *  memoization is on for all modules except lambda_modules by default.
      *
+     *  @param[in] source Who turned memoization off. Defaults to the user.
+     *
      *  @throw std::runtime_error if the current module does not have an
      *                            implementation. Strong throw guarantee.
      */
-    void turn_off_memoization();
+    void turn_off_memoization(Source source = Source::user());
 
     /** @brief Turns on memoization for this module
      *
      *  @warning If the module doesn't have a cache, results will not be cached
      *  even if this function is called and `is_memoizable` is true .
      *
+     *  @param[in] source Who turned memoization on. Defaults to the user.
+     *
      *  @throw std::runtime_error if the current module does not have an
      *                            implementation. Strong throw guarantee.
      */
-    void turn_on_memoization();
+    void turn_on_memoization(Source source = Source::user());
 
     /** @brief Actually runs the module
      *
@@ -698,14 +772,6 @@ public:
         return m_base_->property_type_inputs();
     }
 
-    /// The user's request, empty for modules which are not drivers
-    CallGraphRequest& user_request() noexcept { return m_user_request_; }
-
-    /// The user's request, empty for modules which are not drivers
-    const CallGraphRequest& user_request() const noexcept {
-        return m_user_request_;
-    }
-
     /// The inputs as the developer declared them, before the user's changes
     const type::input_map& default_inputs() const {
         assert_mod_();
@@ -713,131 +779,25 @@ public:
     }
 
     /// Does *this memoize, regardless of the modules below it?
-    bool memoizes() const noexcept { return m_memoizable_; }
+    bool memoizes() const {
+        assert_mod_();
+        return graph_().m_memoizes;
+    }
 
-    /// Have the requests of the driver *this been resolved?
-    bool is_resolved() const noexcept { return m_resolved_.has_value(); }
-
-    /** @brief Stores what the requests of the driver *this resolved into.
+    /** @brief The ModuleManager *this belongs to.
      *
-     *  Called by the ModuleManager when it resolves the requests of *this.
+     *  Drivers name modules by key, so resolving a driver looks the keys up in
+     *  its ModuleManager. A module holds a handle to its ModuleManager, which
+     *  is reset when the ModuleManager is destroyed.
      *
-     *  @param[in] run_submods The submodule map *this runs with, which binds
-     *                         its submodules to overlay modules where needed.
-     *  @param[in] overlays The overlay modules reachable from @p run_submods,
-     *                      which *this owns.
-     *  @param[in] inactive The settings of *this which had no effect.
+     *  @return The ModuleManager, or null if *this was not given one, or if it
+     *          was destroyed.
      *
      *  @throw None No throw guarantee.
      */
-    void set_resolution(type::submodule_map run_submods,
-                        std::vector<module_ptr> overlays,
-                        inactive_list inactive) noexcept;
-
-    /** @brief The submodules *this runs with.
-     *
-     *  For a driver whose requests are resolved, these are the submodules
-     *  bound to the overlay modules. Otherwise they are submods().
-     *
-     *  If *this is a resolved driver which is not locked, the maps of its
-     *  overlays are rebuilt from their originals first (see sync_overlay_).
-     *
-     *  @return The submodules *this runs with.
-     *
-     *  @throw std::bad_alloc if there is a problem rebuilding the maps of the
-     *                        overlays. Weak throw guarantee.
-     */
-    const type::submodule_map& run_submods() const;
-
-    /// The settings of a resolved driver which had no effect
-    const inactive_list& inactive_settings() const noexcept;
-
-    // -------------------------------------------------------------------------
-    // -- Overlay modules
-    // -------------------------------------------------------------------------
-
-    /** @brief Makes an overlay module of @p original.
-     *
-     *  An overlay module points to @p original and stores only the inputs,
-     *  submodules, and memoization setting that differ from it. Reading an
-     *  input it does not change reads the original's value, without copying
-     *  it. It shares the original's implementation and caches.
-     *
-     *  @param[in] original The module to overlay. Must have an implementation.
-     *
-     *  @return The new overlay module, which is unlocked and changes nothing.
-     *
-     *  @throw std::runtime_error if @p original has no implementation. Strong
-     *                            throw guarantee.
-     *  @throw std::bad_alloc if there is a problem allocating the overlay.
-     *                        Strong throw guarantee.
-     */
-    static module_ptr make_overlay(const module_ptr& original);
-
-    /// Is *this an overlay module?
-    bool is_overlay() const noexcept { return m_overlay_.has_value(); }
-
-    /// The module *this overlays. Throws if *this is not an overlay module
-    const Module& original() const;
-
-    /** @brief Sets the input @p key of the overlay module *this.
-     *
-     *  @param[in] key The input to set.
-     *  @param[in] value The new value of the input.
-     *
-     *  @throw std::runtime_error if *this is not an unlocked overlay module.
-     *                            Strong throw guarantee.
-     *  @throw std::out_of_range if *this has no input @p key. Strong throw
-     *                           guarantee.
-     *  @throw std::invalid_argument if @p value fails the input's checks.
-     *                               Strong throw guarantee.
-     */
-    void override_input(const type::key& key, type::any value);
-
-    /** @brief Binds the submodule @p key of the overlay module *this.
-     *
-     *  @param[in] key The submodule to set.
-     *  @param[in] mod The module to bind.
-     *
-     *  @throw std::runtime_error if *this is not an unlocked overlay module,
-     *                            or if @p mod does not satisfy the
-     *                            submodule's property type. Strong throw
-     *                            guarantee.
-     *  @throw std::out_of_range if *this has no submodule @p key. Strong
-     *                           throw guarantee.
-     */
-    void override_submod(const type::key& key, module_ptr mod);
-
-    /** @brief Sets whether the overlay module *this memoizes.
-     *
-     *  @param[in] on Whether *this should memoize.
-     *
-     *  @throw std::runtime_error if *this is not an unlocked overlay module.
-     *                            Strong throw guarantee.
-     */
-    void override_memoization(bool on);
-
-    /** @brief Does *this, or an overlay it points to, change input @p key?
-     *
-     *  The overlays a module points to are those of the drivers enclosing it,
-     *  so this tells whether an enclosing driver set the input.
-     *
-     *  @param[in] key The input to check.
-     *
-     *  @return False if *this is not an overlay module. No throw guarantee.
-     */
-    bool overrides_input(const type::key& key) const noexcept;
-
-    /** @brief Same as overrides_input, but for the submodule @p key.
-     *
-     *  Binding the submodule to an overlay of the module it was bound to is
-     *  not a change: a driver does that for every module above a module it
-     *  changes.
-     */
-    bool overrides_submod(const type::key& key) const noexcept;
-
-    /// Same as overrides_input, but for the memoization setting
-    bool overrides_memoization() const noexcept;
+    const ModuleManagerPIMPL* module_manager() const noexcept {
+        return m_mm_ ? *m_mm_ : nullptr;
+    }
 
     /** @brief Identifies the state of *this and of everything below it.
      *
@@ -855,51 +815,27 @@ public:
      */
     fingerprint_type fingerprint() const;
 
+    /** @brief The table *this assigns fingerprints with.
+     *
+     *  A module given no table by a ModuleManager makes its own the first
+     *  time it needs one. Copies of a module share its table, so a table is
+     *  made before a module is copied for a CallGraph: copies with the same
+     *  state then get the same fingerprint, and share memoized results.
+     *
+     *  @return The table, made if *this did not have one.
+     *
+     *  @throw std::bad_alloc if there is a problem making the table. Strong
+     *                        throw guarantee.
+     */
+    const fingerprint_table_ptr& fingerprint_table() const {
+        if(!m_fingerprints_)
+            m_fingerprints_ = std::make_shared<FingerprintTable>();
+        return m_fingerprints_;
+    }
+
 private:
-    /// What an overlay module stores, on top of a ModulePIMPL
-    struct OverlayState {
-        /// The module the overlay points to
-        module_ptr original;
-
-        /// The inputs the overlay changes
-        type::input_map input_overrides;
-
-        /// The submodules the overlay changes
-        type::submodule_map submod_overrides;
-
-        /// The memoization setting, if the overlay changes it
-        std::optional<bool> memoizes;
-    };
-
-    /// What the requests of a driver resolved into
-    struct DriverState {
-        /// The submodule map the driver runs with
-        type::submodule_map run_submods;
-
-        /// The overlay modules the driver owns
-        std::vector<module_ptr> overlays;
-
-        /// The settings of the driver which had no effect
-        inactive_list inactive;
-    };
-
-    /// The submodules *this runs with (see run_submods)
-    type::submodule_map& active_submods_();
-
-    /// Rebuilds the maps of the overlay *this from its original and changes
-    void sync_overlay_();
-
-    /// Syncs the overlays of an unlocked, resolved driver, see sync_overlay_
-    void sync_overlays_() const;
-
-    /// Throws unless *this is an unlocked overlay module
-    void assert_unlocked_overlay_() const;
-
     /// Computes the fingerprint, and whether it can be stored
     fingerprint_type fingerprint_(bool& is_final) const;
-
-    /// Locks the module an overlay points to, as far as it can be locked
-    static void lock_original_(Module& original);
 
     /** @brief Code factorization for merging two sets of inputs.
      *
@@ -941,11 +877,14 @@ private:
     /// Code factorization for asserting that we have a module pointer
     void assert_mod_() const;
 
+    /// The state of the ModuleGraph, which holds the settings
+    ModuleGraphPIMPL& graph_() { return m_graph_->pimpl_(); }
+
+    /// The state of the ModuleGraph, which holds the settings
+    const ModuleGraphPIMPL& graph_() const { return m_graph_->pimpl_(); }
+
     /// Is the current module locked or not?
     bool m_locked_ = false;
-
-    /// Is the current module memoizable?
-    bool m_memoizable_ = true;
 
     /// The object actually implementing the algorithm
     base_ptr m_base_;
@@ -953,11 +892,8 @@ private:
     /// The object used to cache calls to this module
     cache_ptr m_cache_;
 
-    /// The inputs bound to this module
-    type::input_map m_inputs_;
-
-    /// The submodules bound to this module
-    type::submodule_map m_submods_;
+    /// The settings of this module. Null if there is no implementation.
+    std::shared_ptr<ModuleGraph> m_graph_;
 
     /// The set of property types that his module satisfies
     std::set<type::rtti> m_property_types_;
@@ -968,20 +904,17 @@ private:
     /// Timer used to time runs of this module
     utilities::Timer m_timer_;
 
-    /// The user's call graph request, for drivers
-    CallGraphRequest m_user_request_;
-
-    /// What the requests of a driver resolved into, once they are resolved
-    std::optional<DriverState> m_resolved_;
-
-    /// The state of an overlay module, if *this is one
-    std::optional<OverlayState> m_overlay_;
-
     /// The table fingerprints are assigned with
     mutable fingerprint_table_ptr m_fingerprints_;
 
     /// The fingerprint, once it can no longer change
     mutable std::optional<fingerprint_type> m_fingerprint_;
+
+    /// The CallGraph *this was last run with, if it was run through one
+    std::shared_ptr<const CallGraph> m_last_run_;
+
+    /// The ModuleManager *this belongs to, if any (see module_manager)
+    mm_handle m_mm_;
 }; // class ModulePIMPL
 
 } // namespace pluginplay::detail_

@@ -499,9 +499,11 @@ TEST_CASE("ModulePIMPL") {
             REQUIRE_FALSE(mod == mod2);
         }
         SECTION("Different inputs") {
-            auto mod  = make_module_pimpl<NotReadyModule>();
-            auto mod2 = make_module_pimpl<NotReadyModule>();
-            mod.inputs().at("Option 1").change(int{3});
+            auto mod   = make_module_pimpl<NotReadyModule>();
+            auto mod2  = make_module_pimpl<NotReadyModule>();
+            auto input = mod.inputs().at("Option 1").cref_clone();
+            input.change(int{3});
+            mod.change_input("Option 1", std::move(input), Source::user());
             REQUIRE(mod != mod2);
             REQUIRE_FALSE(mod == mod2);
         }

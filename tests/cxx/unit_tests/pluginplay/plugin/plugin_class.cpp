@@ -97,6 +97,23 @@ TEST_CASE("Plugin") {
         REQUIRE(defaulted.name() == "a_name");
     }
 
+    SECTION("The plugin's settings are recorded as the plugin's") {
+        auto prism = my_plugin.get_modules().at("Prism");
+        REQUIRE(prism->module_graph().submod("area").source() ==
+                Source::plugin("my_plugin"));
+        REQUIRE(my_plugin.get_modules().source() ==
+                Source::plugin("my_plugin"));
+    }
+
+    SECTION("set_name records earlier settings as the plugin's") {
+        defaulted.add_module<Rectangle>("Rectangle");
+        defaulted.modules().change_input("Rectangle", "Dimension 1", 1.0);
+        defaulted.set_name("a_name");
+        auto rect = defaulted.get_modules().at("Rectangle");
+        REQUIRE(rect->module_graph().input("Dimension 1").source() ==
+                Source::plugin("a_name"));
+    }
+
     SECTION("is_valid_name") {
         for(const auto* good : {"a", "_a", "my_plugin", "Plugin2", "SCF"})
             REQUIRE(Plugin::is_valid_name(good));

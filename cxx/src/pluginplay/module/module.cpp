@@ -16,7 +16,7 @@
 
 #include "detail_/module_pimpl.hpp"
 #include <algorithm>
-#include <pluginplay/call_graph/call_graph_request.hpp>
+#include <pluginplay/call_graph/call_graph_class.hpp>
 #include <pluginplay/module/module_class.hpp>
 #include <utilities/printing/demangler.hpp>
 #include <utility>
@@ -81,27 +81,12 @@ void Module::lock() { m_pimpl_->lock(); }
 
 bool Module::is_driver() const { return m_pimpl_->is_driver(); }
 
-CallGraphRequest& Module::call_graph_request() {
-    const auto& rv = std::as_const(*this).call_graph_request();
-    assert_not_locked_();
-    return const_cast<CallGraphRequest&>(rv);
-}
-
-const CallGraphRequest& Module::call_graph_request() const {
-    if(!is_driver()) {
-        std::string msg = " is not a driver, so it has no call graph request";
-        throw std::runtime_error(
-          (has_name() ? "Module \"" + get_name() + "\"" : "Unnamed module") +
-          msg);
-    }
-    return m_pimpl_->user_request();
-}
-
-typename Module::inactive_list Module::inactive_settings() const {
-    return m_pimpl_->inactive_settings();
-}
-
 void Module::change_submod(type::key key, std::shared_ptr<Module> new_module) {
+    change_submod_(std::move(key), std::move(new_module), Source::user());
+}
+
+void Module::change_submod_(type::key key, std::shared_ptr<Module> new_module,
+                            Source source) {
     assert_not_locked_();
     if(!submods().count(key)) {
         std::string msg = " does not have submodule \"" + key + "\"";
@@ -111,7 +96,7 @@ void Module::change_submod(type::key key, std::shared_ptr<Module> new_module) {
             msg = "Unnamed module" + msg;
         throw std::out_of_range(msg);
     }
-    m_pimpl_->submods().at(key).change(new_module);
+    m_pimpl_->change_submod(key, std::move(new_module), std::move(source));
 }
 
 //-------------------------------Getters----------------------------------------
@@ -122,6 +107,8 @@ const type::input_map& Module::inputs() const { return m_pimpl_->inputs(); }
 const type::submodule_map& Module::submods() const {
     return m_pimpl_->submods();
 }
+
+const ModuleGraph& Module::module_graph() const { return m_pimpl_->graph(); }
 const std::set<type::rtti>& Module::property_types() const {
     return m_pimpl_->property_types();
 }
@@ -131,7 +118,12 @@ const std::set<std::string>& Module::python_property_types() const {
 }
 
 type::result_map Module::run(type::input_map ps) {
-    return m_pimpl_->run(std::move(ps));
+    if(!has_module() || locked()) return m_pimpl_->run(std::move(ps));
+
+    auto call_graph = std::make_shared<CallGraph>(*this);
+    auto rv         = call_graph->run(std::move(ps));
+    m_pimpl_->set_last_run(std::move(call_graph));
+    return rv;
 }
 
 bool Module::operator==(const Module& rhs) const {
@@ -162,8 +154,9 @@ typename Module::submod_uuid_map Module::submod_uuids() const {
 
 void Module::unlock_() { m_pimpl_->unlock(); }
 
-ModuleInput& Module::get_input_(const type::key& key) {
-    return m_pimpl_->inputs().at(key);
+void Module::set_input_(const type::key& key, ModuleInput input,
+                        Source source) {
+    m_pimpl_->change_input(key, std::move(input), std::move(source));
 }
 
 void Module::add_property_type_(pluginplay::type::rtti prop_type) {

@@ -140,6 +140,16 @@ we necessarily treat each module as a black-box. Therefore we want to avoid
 copying the module on account of not knowing how expensive the copy actually
 will be.
 
+.. note::
+
+   :ref:`call_graph_class_design` realizes this design. The ``ModuleManager``
+   keeps a ``ModuleGraph`` for each module key. It holds the plugin's and the
+   user's settings for the module, as differences from the module's defaults,
+   each with who set it. ``"Module B"`` above is a second key whose
+   ``ModuleGraph`` holds a different value of ``Member C`` and shares the
+   module's implementation. ``ModuleManager::resolve`` combines the module
+   graphs below a module into a ``CallGraph``, which is configured and run.
+
 Summary
 =======
 
@@ -167,6 +177,9 @@ More specifically:
 
    - Running the call graph done through ``ModuleManager``, but actual execution
      falls to call graph component
+   - ``ModuleManager::resolve`` returns a ``CallGraph``, which the user
+     configures and runs. ``ModuleManager::run_as`` resolves and runs in one
+     call
    - Efficiency tied to memoization and falls to the cache and call graph
      components
 

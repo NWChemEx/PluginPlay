@@ -469,7 +469,7 @@ TEST_CASE("Module : run_as") {
     SECTION("Works") {
         auto mod = make_module<ResultModule>();
         REQUIRE(mod->run_as<OneOut>() == 4);
-        SECTION("Locks module") { REQUIRE(mod->locked()); }
+        SECTION("Does not lock the module") { REQUIRE_FALSE(mod->locked()); }
     }
 }
 
@@ -489,7 +489,7 @@ TEST_CASE("Module : run") {
     SECTION("Works") {
         auto mod = make_module<ResultModule>();
         REQUIRE(mod->run().at("Result 1").value<int>() == 4);
-        SECTION("Locks module") { REQUIRE(mod->locked()); }
+        SECTION("Does not lock the module") { REQUIRE_FALSE(mod->locked()); }
     }
 }
 
