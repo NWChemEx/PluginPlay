@@ -227,6 +227,44 @@ TEST_CASE("ModuleMap") {
           std::out_of_range);
     }
 
+    SECTION("source") {
+        REQUIRE(defaulted.source() == Source::plugin());
+        ModuleMap user_map(Source::user());
+        REQUIRE(user_map.source() == Source::user());
+        REQUIRE(user_map.empty());
+    }
+
+    SECTION("Changes are recorded as made by the source") {
+        has_mods.change_input("Rectangle", "Dimension 1", 1.23);
+        has_mods.change_submod("Prism", "area", "Rectangle");
+        const auto& rect  = has_mods.at("Rectangle")->module_graph();
+        const auto& prism = has_mods.at("Prism")->module_graph();
+        REQUIRE(rect.input("Dimension 1").source() == Source::plugin());
+        REQUIRE(prism.submod("area").source() == Source::plugin());
+    }
+
+    SECTION("set_source") {
+        has_mods.change_input("Rectangle", "Dimension 1", 1.23);
+        has_mods.change_submod("Prism", "area", "Rectangle");
+        // Rectangle is still bound below Prism, so it is renamed too
+        has_mods.erase("Rectangle");
+        has_mods.set_source(Source::plugin("p"));
+        REQUIRE(has_mods.source() == Source::plugin("p"));
+
+        auto prism = has_mods.at("Prism");
+        REQUIRE(prism->module_graph().submod("area").source() ==
+                Source::plugin("p"));
+        const auto& rect = prism->submods().at("area").value();
+        REQUIRE(rect.module_graph().input("Dimension 1").source() ==
+                Source::plugin("p"));
+
+        // Later changes are recorded with the new source
+        has_mods.add_module<Rectangle>("Rectangle 2");
+        has_mods.change_input("Rectangle 2", "Dimension 1", 2.0);
+        const auto& rect2 = has_mods.at("Rectangle 2")->module_graph();
+        REQUIRE(rect2.input("Dimension 1").source() == Source::plugin("p"));
+    }
+
     SECTION("copies share modules") {
         ModuleMap copy(has_mods);
         REQUIRE(copy.at("Prism") == has_mods.at("Prism"));

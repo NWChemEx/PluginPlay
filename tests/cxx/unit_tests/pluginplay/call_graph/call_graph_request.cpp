@@ -39,7 +39,7 @@ struct TestDriver : DriverBase {
         when("flag", true)
           .set_input("Module C", "y", 2)
           .forward_submod("Module C", "helper", "helper")
-          .otherwise("x", 3)
+          .otherwise({"helper", "z"}, 3)
           .required()
           .set_submod("Module C", "helper", "Another helper")
           .otherwise()
@@ -115,21 +115,6 @@ TEST_CASE("CallGraphRequest") {
     CallGraphRequest request;
     REQUIRE(request.empty());
 
-    SECTION("The user's API") {
-        request.set_input("A", "x", "a string");
-        request.set_submod({"plugin", "A"}, "s", "B").required();
-        REQUIRE_FALSE(request.empty());
-        REQUIRE(request.requests().size() == 2);
-        // C-strings are stored as std::string
-        REQUIRE(request.requests()[0].value() ==
-                any::make_any_field<std::string>("a string"));
-        REQUIRE(request.requests()[1].module_key() ==
-                QualifiedKey("plugin", "A"));
-        REQUIRE(request.requests()[1].is_required());
-        // The user's requests may set the same target twice
-        REQUIRE_NOTHROW(request.set_input("A", "x", 2));
-    }
-
     SECTION("Copies and comparisons") {
         TestDriver driver;
         const auto& dev = driver.call_graph_request();
@@ -175,13 +160,14 @@ TEST_CASE("DriverBase") {
         const auto& branches = chains[0].branches();
         REQUIRE(branches.size() == 3);
 
-        REQUIRE(branches[0].input_key() == "flag");
+        REQUIRE(branches[0].setting() == Address("flag"));
         REQUIRE(branches[0].value() == any::make_any_field<bool>(true));
         REQUIRE(branches[0].condition_string() == "\"flag\" is 1");
         REQUIRE(branches[0].requests().size() == 2);
         REQUIRE_FALSE(branches[0].is_required());
 
-        REQUIRE(branches[1].input_key() == "x");
+        REQUIRE(branches[1].setting() == Address{"helper", "z"});
+        REQUIRE(branches[1].condition_string() == "\"helper/z\" is 3");
         REQUIRE(branches[1].is_required());
         REQUIRE(branches[1].requests()[0].is_required());
 
@@ -203,6 +189,35 @@ TEST_CASE("DriverBase") {
                 add_input<int>("x");
                 when("y", 1);
             }
+            result_map_type run_(input_map_type,
+                                 submodule_map_type) const override {
+                return results();
+            }
+        };
+        // A longer address starts with one of the driver's submodules
+        struct UnknownSubmod : DriverBase {
+            UnknownSubmod() : DriverBase(this) {
+                add_input<int>("x");
+                when({"x", "y"}, 1);
+            }
+            result_map_type run_(input_map_type,
+                                 submodule_map_type) const override {
+                return results();
+            }
+        };
+        // The address of a condition starts at the driver
+        struct Anchored : DriverBase {
+            Anchored() : DriverBase(this) {
+                add_input<int>("x");
+                when("/x", 1);
+            }
+            result_map_type run_(input_map_type,
+                                 submodule_map_type) const override {
+                return results();
+            }
+        };
+        struct Empty : DriverBase {
+            Empty() : DriverBase(this) { when(Address{}, 1); }
             result_map_type run_(input_map_type,
                                  submodule_map_type) const override {
                 return results();
@@ -263,6 +278,9 @@ TEST_CASE("DriverBase") {
             }
         };
         REQUIRE_THROWS_AS(UnknownInput{}, std::out_of_range);
+        REQUIRE_THROWS_AS(UnknownSubmod{}, std::out_of_range);
+        REQUIRE_THROWS_AS(Anchored{}, std::invalid_argument);
+        REQUIRE_THROWS_AS(Empty{}, std::invalid_argument);
         REQUIRE_THROWS_AS(UnknownForward{}, std::out_of_range);
         REQUIRE_THROWS_AS(BranchAfterFinal{}, std::logic_error);
         REQUIRE_THROWS_AS(PTCondition{}, std::invalid_argument);

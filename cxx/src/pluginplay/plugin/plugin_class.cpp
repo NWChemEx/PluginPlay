@@ -56,6 +56,7 @@ void Plugin::set_name(name_type name) {
           "'" + name +
           "' is not a valid plugin name. Plugin names must be identifiers: "
           "letters, digits, and underscores, not starting with a digit.");
+    m_modules_.set_source(Source::plugin(name));
     m_name_ = std::move(name);
 }
 

@@ -328,6 +328,9 @@ TEST_CASE("ModuleManager : QualifiedKey lookup") {
         mm.change_input(a_shared, "Dimension 1", 2.0);
         const auto& inputs = mm.at(a_shared).inputs();
         REQUIRE(inputs.at("Dimension 1").value<double>() == 2.0);
+        const auto& graph = mm.at(a_shared).module_graph();
+        REQUIRE(graph.input("Dimension 1").source() ==
+                pluginplay::Source::user());
         REQUIRE_FALSE(mm.at(b_shared).inputs().at("Dimension 1").has_value());
         REQUIRE_THROWS_AS(mm.change_input("Shared", "Dimension 1", 2.0),
                           std::invalid_argument);
@@ -405,6 +408,15 @@ TEST_CASE("ModuleManager : wire_defaults") {
         REQUIRE(submod(mm, "Prism 2", "area") == mm.at("B area"));
     }
 
+    SECTION("Defaults are recorded as the consuming plugin's") {
+        mm.load_plugin<Consumer>();
+        mm.load_plugin<ProviderA>();
+        mm.wire_defaults();
+        const auto& graph = mm.at("Prism").module_graph();
+        REQUIRE(graph.submod("area").source() ==
+                pluginplay::Source::plugin("consumer"));
+    }
+
     SECTION("Lower priority provider is used if higher is not loaded") {
         mm.load_plugin<Consumer>();
         mm.load_plugin<ProviderB>();
@@ -433,6 +445,8 @@ TEST_CASE("ModuleManager : wire_defaults") {
         mm.change_submod("Prism", "area", "B area");
         mm.wire_defaults();
         REQUIRE(submod(mm, "Prism", "area") == mm.at("B area"));
+        const auto& graph = mm.at("Prism").module_graph();
+        REQUIRE(graph.submod("area").source() == pluginplay::Source::user());
     }
 
     SECTION("Can be called again after loading another plugin") {

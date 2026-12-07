@@ -28,8 +28,8 @@ Adding the Driver
 
 A driver is added to the ``ModuleManager`` like any other module, and its
 submodules are set with ``change_submod``. Here the modules the driver
-configures come from the ``pluginplay_examples`` plugin (in Python, from
-Python versions of the same modules):
+configures come from the ``pluginplay_examples`` plugin (in Python, from a
+plugin of Python versions of the same modules):
 
 .. tabs::
 
@@ -44,7 +44,7 @@ Python versions of the same modules):
 
       .. literalinclude:: ../../../../tests/python/doc_snippets/test_drivers.py
          :language: python
-         :lines: 48-56
+         :lines: 60-63
          :dedent: 8
 
 Running the Driver
@@ -67,33 +67,23 @@ A driver is run like any other module. With its default settings,
 
       .. literalinclude:: ../../../../tests/python/doc_snippets/test_drivers.py
          :language: python
-         :lines: 58-59
+         :lines: 65-66
          :dedent: 8
 
-The first time a driver runs, it is locked, like any module. When a driver is
-locked, the ``ModuleManager`` applies the driver's settings to *overlays* of
-the modules below it: modules that point to the ``ModuleManager``'s modules
-and hold only what the driver changed. The modules themselves are not changed.
-Other modules that use "Classical Force", for example, still get the
-unscreened electric field. As for any module, the modules below the driver are
-locked too.
-
-.. note::
-
-   A driver's settings are applied by the ``ModuleManager``, so a driver must
-   be run with ``ModuleManager::run_as`` (or as a submodule of a module that
-   was). Running a driver with ``Module::run_as`` before it has run through the
-   ``ModuleManager`` throws.
+Running a module resolves it into a call graph (see
+:ref:`call_graph_class_design`), and the driver's settings are applied to the
+modules below it in that call graph only. The ``ModuleManager``'s modules are
+not changed, so other modules that use "Classical Force", for example, still
+get the unscreened electric field. Nothing is locked, so the driver can be
+changed and run again.
 
 Changing the Settings
 =====================
 
 The driver's settings are its inputs and submodules, so they are changed with
-``change_input`` and ``change_submod``. Since a driver that has run is locked,
-using other settings afterwards means copying the driver first. The copy
-starts from the driver's settings before it was locked, and applies them
-again when it runs. With screening on and a threshold of 1.5, only the
-charge at :math:`x=1` contributes to the electric field, and the force is
+``change_input`` and ``change_submod``. To keep the driver's defaults around,
+copy it first. With screening on and a threshold of 1.5, only the charge at
+:math:`x=1` contributes to the electric field, and the force is
 :math:`(5, 0, 0)`:
 
 .. tabs::
@@ -102,25 +92,25 @@ charge at :math:`x=1` contributes to the electric field, and the force is
 
       .. literalinclude:: ../../../../tests/cxx/doc_snippets/test_drivers.cpp
          :language: c++
-         :lines: 44-49
+         :lines: 43-48
          :dedent: 4
 
    .. tab:: Python
 
       .. literalinclude:: ../../../../tests/python/doc_snippets/test_drivers.py
          :language: python
-         :lines: 64-68
+         :lines: 70-74
          :dedent: 8
 
-Settings With No Effect
-=======================
+Configuring a Call Graph
+========================
 
-A setting has no effect if the module it targets is not called by the driver,
-or if it belongs to a branch of the driver that is not taken. ``ForceDriver``
-passes "threshold" on only when "screen" is true. If the user changes
-"threshold" but leaves "screen" false, the change does nothing. Such settings
-are *inactive*. Inactive settings are logged as warnings when the driver is
-locked, and a locked driver's ``inactive_settings()`` lists them:
+Settings can also be made for one calculation, without changing any module.
+``ModuleManager::resolve`` returns the call graph of the driver, whose
+settings are the inputs of the driver and of every module below it. A setting
+is named by its key, or, if several modules have an input with that key, by
+the keys of the submodules on the way to it, *e.g.*,
+``"electric field/threshold"``. Running the call graph locks it:
 
 .. tabs::
 
@@ -128,14 +118,46 @@ locked, and a locked driver's ``inactive_settings()`` lists them:
 
       .. literalinclude:: ../../../../tests/cxx/doc_snippets/test_drivers.cpp
          :language: c++
-         :lines: 63-69
+         :lines: 61-65
          :dedent: 4
 
    .. tab:: Python
 
       .. literalinclude:: ../../../../tests/python/doc_snippets/test_drivers.py
          :language: python
-         :lines: 79-85
+         :lines: 83-87
+         :dedent: 8
+
+"threshold" names the driver's input. "Coulomb's Law with screening" has a
+"threshold" too, but the driver sets it, so a bare name matches the driver's.
+Changing "screen" switches the driver's branch at once, so the screened
+module's settings can be named right after it.
+
+Settings With No Effect
+=======================
+
+A setting has no effect if the module it targets is not called by the driver,
+if another setting overrides it, or if it belongs to a branch of the driver
+that is not taken. ``ForceDriver`` passes "threshold" on only when "screen" is
+true. If the user changes "threshold" but leaves "screen" false, the change
+does nothing. Such settings are *inactive*. The call graph's
+``inactive_settings()`` lists them, and they are logged as warnings when the
+call graph is locked:
+
+.. tabs::
+
+   .. tab:: C++
+
+      .. literalinclude:: ../../../../tests/cxx/doc_snippets/test_drivers.cpp
+         :language: c++
+         :lines: 70-74
+         :dedent: 4
+
+   .. tab:: Python
+
+      .. literalinclude:: ../../../../tests/python/doc_snippets/test_drivers.py
+         :language: python
+         :lines: 92-96
          :dedent: 8
 
 With its default settings, ``ForceDriver`` reports nothing: "threshold" was
@@ -145,17 +167,16 @@ Overriding the Driver's Choices
 ===============================
 
 Most choices a driver makes are its inputs and submodules, and are changed as
-above. For the rest, a user can set an input or submodule of a module below
-the driver to a fixed value. The driver's ``call_graph_request()`` holds the
-user's requests, and its ``set_input`` and ``set_submod`` work like the ones in
-a chain (see :ref:`writing_a_driver`). ``call_graph_request()`` throws if the
-module is not a driver. Values the user sets are applied after all of the
-driver's settings, so they win.
+above. For the rest, the user sets the input or submodule of the module below
+the driver directly. The user's settings win over the driver's: a submodule
+is bound with the ``ModuleManager``'s ``change_submod``, and an input is set on
+the ``ModuleManager``'s module or on the call graph. The driver's setting that
+was overridden is listed by ``inactive_settings()``. If the driver marked the
+setting as required, resolving the call graph throws instead.
 
 Here the user picks the screened electric field without turning on "screen".
 Since the "screen" branch is not taken, the driver does not pass its
-"threshold" on, so the user also sets the screened module's threshold
-directly:
+"threshold" on, so the user also sets the screened module's threshold:
 
 .. tabs::
 
@@ -163,15 +184,12 @@ directly:
 
       .. literalinclude:: ../../../../tests/cxx/doc_snippets/test_drivers.cpp
          :language: c++
-         :lines: 76-82
+         :lines: 80-85
          :dedent: 4
 
    .. tab:: Python
 
       .. literalinclude:: ../../../../tests/python/doc_snippets/test_drivers.py
          :language: python
-         :lines: 95-102
+         :lines: 106-112
          :dedent: 8
-
-Like the driver's inputs, these values must be set before the driver is
-locked.

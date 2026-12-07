@@ -31,7 +31,8 @@ namespace pluginplay {
  *  (with set_target on the objects add_input and add_submodule return),
  *  conditional chains (with when), and a memoization policy (with
  *  wire_memoization). These are recorded in the driver's CallGraphRequest,
- *  which the ModuleManager resolves when the driver is locked.
+ *  which is applied when a CallGraph holding the driver is resolved (see
+ *  CallGraph).
  *
  *  A module is a driver exactly when its implementation derives from
  *  DriverBase. See Module::is_driver.
@@ -131,26 +132,35 @@ protected:
         return DriverSubmodule(key, submods().at(key), m_request_);
     }
 
-    /** @brief Starts a chain whose first branch applies if the driver's input
-     *         @p input_key equals @p value.
+    /** @brief Starts a chain whose first branch applies if the input at
+     *         @p setting equals @p value.
+     *
+     *  The address starts at the driver: a single key names an input of the
+     *  driver, *e.g.*, `when("Screen", true)`, and a longer address starts
+     *  with the key of one of the driver's submodules, *e.g.*,
+     *  `when({"SCF", "DFT Functional"}, "SVWN3")`. See ConditionalWiring for
+     *  which settings a condition may test.
      *
      *  @tparam T The type of the value.
      *
-     *  @param[in] input_key The driver's input to test.
+     *  @param[in] setting The address of the input to test.
      *  @param[in] value The value the input must have.
      *
      *  @return The new chain, to which requests and branches are added.
      *
-     *  @throw std::out_of_range if the driver has no input @p input_key.
-     *                           Strong throw guarantee.
-     *  @throw std::invalid_argument if @p input_key is an input of a property
-     *                               type the driver satisfies. Strong throw
-     *                               guarantee.
+     *  @throw std::out_of_range if @p setting is one key and the driver has
+     *                           no input of that key, or if @p setting is
+     *                           longer and the driver has no submodule of its
+     *                           first key. Strong throw guarantee.
+     *  @throw std::invalid_argument if @p setting is empty or starts with
+     *                               "/", or if it names an input of a
+     *                               property type the driver satisfies.
+     *                               Strong throw guarantee.
      */
     template<typename T>
-    ConditionalWiring& when(type::key input_key, T&& value) {
-        return m_request_.when(std::move(input_key), detail_::make_wiring_value(
-                                                       std::forward<T>(value)));
+    ConditionalWiring& when(Address setting, T&& value) {
+        return m_request_.when(std::move(setting), detail_::make_wiring_value(
+                                                     std::forward<T>(value)));
     }
 
     /** @brief Requests whether the modules below the driver memoize.

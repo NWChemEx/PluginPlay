@@ -17,6 +17,8 @@
 #pragma once
 #include "pluginplay/types.hpp"
 #include <memory>
+#include <pluginplay/call_graph/module_graph.hpp>
+#include <pluginplay/call_graph/source.hpp>
 #include <pluginplay/fields/fields.hpp>
 #include <pluginplay/property_type/python_only_property_type.hpp>
 #include <pluginplay/utility/uuid.hpp>
@@ -27,9 +29,11 @@ namespace pluginplay {
 // Needed b/c Module and SubmoduleRequest use each other in their declarations
 class SubmoduleRequest;
 class ModuleBase;
-class CallGraphRequest;
+class CallGraph;
+class ModuleMap;
 
 namespace detail_ {
+class CallGraphPIMPL;
 class ModulePIMPL;
 struct ModuleManagerPIMPL;
 } // namespace detail_
@@ -70,9 +74,6 @@ public:
 
     /// Type of a submodule to UUID map
     using submod_uuid_map = std::map<type::key, uuid_type>;
-
-    /// Type of the list of a driver's inactive settings
-    using inactive_list = std::vector<std::string>;
 
     /** @brief Makes a module with no implementation.
      *
@@ -182,6 +183,10 @@ public:
      *  The copy ctor copies all aspects of the module including lockedness. If
      *  you want to change the state of a locked module you need to make an
      *  unlocked copy. This function will do that for you.
+     *
+     *  @deprecated Running a module no longer locks it (see run), so this is
+     *              only needed for modules locked by lock, or for the locked
+     *              modules a module's run_ is given as its submodules.
      *
      *  @return An unlocked deep copy of this module.
      *
@@ -392,6 +397,9 @@ public:
      *
      *  This call also locks all submodules
      *
+     *  @deprecated Running a module no longer locks it (see run). The state of
+     *              a run is held, and locked, by a CallGraph.
+     *
      *  @throws std;:runtime_error if a submodule is not ready. Strong throw
      *                             guarantee.
      */
@@ -409,48 +417,6 @@ public:
      *                            implementation. Strong throw guarantee.
      */
     bool is_driver() const;
-
-    /** @brief The user's call graph request of this driver.
-     *
-     *  Most of a driver's choices are its inputs and submodules, which are
-     *  changed with change_input and change_submod. For the rest, the user
-     *  adds fixed values to the call graph request returned by this function,
-     *  with CallGraphRequest::set_input and CallGraphRequest::set_submod. The
-     *  user's requests are applied after the driver's, so they win.
-     *
-     *  @return The user's call graph request, in a read/write state.
-     *
-     *  @throw std::runtime_error if this module does not have an
-     *                            implementation, is not a driver, or is
-     *                            locked. Strong throw guarantee.
-     */
-    CallGraphRequest& call_graph_request();
-
-    /** @brief The user's call graph request of this driver, read-only.
-     *
-     *  @return The user's call graph request.
-     *
-     *  @throw std::runtime_error if this module does not have an
-     *                            implementation or is not a driver. Strong
-     *                            throw guarantee.
-     */
-    const CallGraphRequest& call_graph_request() const;
-
-    /** @brief The settings of this driver which had no effect.
-     *
-     *  When a driver's setting requests are resolved, any submodule whose
-     *  target is not in the call graph, or any input a user-changed for a
-     *  in branch that was not taken, has no effect. Such settings are
-     *  logged and recorded here.
-     *
-     *  @return One message per inactive setting. Empty for modules which are
-     *          not drivers, and for drivers whose requests have not been
-     *          resolved.
-     *
-     *  @throw std::bad_alloc if there is a problem copying the messages.
-     *                        Strong throw guarantee.
-     */
-    inactive_list inactive_settings() const;
 
     /** @brief Returns the set of results that can be computed by this module.
      *
@@ -500,6 +466,21 @@ public:
      *                           been set. Strong throw guarantee.
      */
     const type::submodule_map& submods() const;
+
+    /** @brief The settings of this module, with who set them.
+     *
+     *  The ModuleGraph of a module holds the values of its inputs, its
+     *  submodule bindings, and its memoization flag, with the source of each
+     *  value, *e.g.*, the developer, a plugin, or the user. Settings are
+     *  changed through the module, *e.g.*, with change_input, not through the
+     *  ModuleGraph.
+     *
+     *  @return The ModuleGraph of this module.
+     *
+     *  @throw std::runtime_error if this module does not have an
+     *                            implementation. Strong throw guarantee.
+     */
+    const ModuleGraph& module_graph() const;
 
     /** @brief Returns the set of property types that this module can be run
      *         as.
@@ -589,7 +570,8 @@ public:
      *
      *  Inputs to a module can be set in one of two ways: by passing the inputs
      *  to run_as/run or by binding them to a module instance. This function is
-     *  used to bind an input value to a module instance.
+     *  used to bind an input value to a module instance. The value is recorded
+     *  as the user's (see module_graph).
      *
      * @tparam T The type of value being bound. Must be convertible to the type
      *           of the input field.
@@ -639,7 +621,7 @@ public:
      *
      *  Each module maintains a list of callback points that it will use. Users
      *  can bind a particular module to a particular callback point using this
-     *  function.
+     *  function. The binding is recorded as the user's (see module_graph).
      *
      * @param[in] key The callback point to bind the module to.
      * @param[in] new_module The module to bind to the callback point.
@@ -679,7 +661,7 @@ public:
      *  When a user runs a module they typically go through this API. The input
      *  to this API are the property type to run the module as and the inputs
      *  defined by the property type. The results are the results defined by the
-     *  property type.
+     *  property type. The module is run with run, so it is not locked.
      *
      * @tparam property_type The class codifying the property type that the
      *                       module should be run as. An error will be raised if
@@ -743,6 +725,11 @@ public:
      *  the accrual of technical debt resulting from code coupling. The
      *  technical debt can be avoided by creating/modifying a property type so
      *  that it takes/returns the additional inputs/results.
+     *
+     *  A module that is not locked is run by resolving it into a temporary
+     *  CallGraph and running that, so the module, and the modules below it,
+     *  are not locked and can be changed and run again. A locked module,
+     * *e.g.*, a submodule given to a module's run_, is run directly.
      *
      * @param[in] ps A list of inputs and the values to bind to them.
      *
@@ -813,21 +800,37 @@ private:
     /// Lets the ModuleManager attach its runtime and caches to the module
     friend struct detail_::ModuleManagerPIMPL;
 
-    /// Lets PIMPLs read the state of the modules below them, e.g., overlays
+    /// Lets PIMPLs read the state of the modules below them
     friend class detail_::ModulePIMPL;
+
+    /// Lets a plugin's ModuleMap record the plugin as the source of a setting
+    friend class ModuleMap;
+
+    /// Lets a CallGraph record changes as its own, and materialize modules
+    friend class CallGraph;
+
+    /// Lets a CallGraph record changes as its own, and materialize modules
+    friend class detail_::CallGraphPIMPL;
 
     /** @brief Unlocks a locked module
      *
      *  There are very select circumstances when we need to unlock a locked
      *  module. This function will do it.
      *
-     * @throw std::bad_alloc if there is a problem copying the inputs of an
-     *                       overlay module. Weak throw guarantee.
+     * @throw None No throw guarantee.
      */
     void unlock_();
 
-    /// Returns the inputs in a read/write state
-    ModuleInput& get_input_(const type::key& key);
+    /// change_input, recording @p source as who set the value
+    template<typename T>
+    void change_input_(const type::key& key, T&& value, Source source);
+
+    /// change_submod, recording @p source as who bound the module
+    void change_submod_(type::key key, std::shared_ptr<Module> new_module,
+                        Source source);
+
+    /// Sets input @p key to @p input, recording @p source
+    void set_input_(const type::key& key, ModuleInput input, Source source);
 
     /// Guts for adding a property type
     void add_property_type_(type::rtti prop_type);
@@ -867,6 +870,11 @@ bool Module::ready() const {
 
 template<typename T>
 void Module::change_input(const type::key& key, T&& value) {
+    change_input_(key, std::forward<T>(value), Source::user());
+}
+
+template<typename T>
+void Module::change_input_(const type::key& key, T&& value, Source source) {
     assert_not_locked_();
     if(!inputs().count(key)) {
         std::string msg = " does not have input \"" + key + "\"";
@@ -876,7 +884,10 @@ void Module::change_input(const type::key& key, T&& value) {
             msg = "Unnamed module" + msg;
         throw std::out_of_range(msg);
     }
-    get_input_(key).change(std::forward<T>(value));
+    // The new value is checked with the input's type and bounds checks
+    auto input = inputs().at(key).cref_clone();
+    input.change(std::forward<T>(value));
+    set_input_(key, std::move(input), std::move(source));
 }
 
 inline void Module::change_submod(type::key key, Module new_mod) {

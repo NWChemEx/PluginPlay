@@ -39,7 +39,6 @@ TEST_CASE("Using a driver") {
     auto F = mm.run_as<Force>("Force driver", q, m, a, charges);
 
     REQUIRE(F == Point{5.5, 0.0, 0.0});
-    REQUIRE(mm.at("Force driver").inactive_settings().empty());
 
     // Use other settings by copying the driver
     mm.copy_module("Force driver", "Screened force driver");
@@ -49,7 +48,6 @@ TEST_CASE("Using a driver") {
       mm.run_as<Force>("Screened force driver", q, m, a, charges);
 
     REQUIRE(F_screened == Point{5.0, 0.0, 0.0});
-    REQUIRE(mm.at("Screened force driver").inactive_settings().empty());
 
     // The ModuleManager's modules are not changed by the driver
     const auto& efield =
@@ -60,28 +58,34 @@ TEST_CASE("Using a driver") {
     REQUIRE(threshold.value<double>() == std::numeric_limits<double>::max());
     REQUIRE(mm.run_as<Force>("Force driver", q, m, a, charges) == F);
 
-    // Change "threshold" without turning on "screen"
-    mm.copy_module("Force driver", "Unscreened force driver");
-    mm.change_input("Unscreened force driver", "threshold", 1.5);
-    mm.run_as<Force>("Unscreened force driver", q, m, a, charges);
+    // Configure a call graph instead
+    auto cg = mm.resolve("Force driver");
+    cg.change_input("screen", true);
+    cg.change_input("threshold", 1.5);
+    auto F_cg = cg.run_as<Force>(q, m, a, charges);
 
-    auto inactive = mm.at("Unscreened force driver").inactive_settings();
+    REQUIRE(F_cg == Point{5.0, 0.0, 0.0});
+    REQUIRE(cg.inactive_settings().empty());
+
+    // Change "threshold" without turning on "screen"
+    auto unscreened = mm.resolve("Force driver");
+    unscreened.change_input("threshold", 1.5);
+    auto inactive = unscreened.inactive_settings();
     // "threshold" is inactive: the branch that forwards it was not taken
 
     REQUIRE(inactive.size() == 1);
-    REQUIRE(inactive[0] == "\"Unscreened force driver\": \"threshold\" has no "
-                           "effect because no branch that forwards it was "
-                           "taken");
+    REQUIRE(inactive[0] == "\"Force driver\": \"threshold\" has no effect "
+                           "because no branch that forwards it was taken");
 
     // Override one of the driver's choices
-    mm.copy_module("Force driver", "My force driver");
-    auto& request = mm.at("My force driver").call_graph_request();
-    request.set_submod("Classical Force", "electric field",
-                       "Coulomb's Law with screening");
-    request.set_input("Coulomb's Law with screening", "threshold", 1.5);
-    auto F_mine = mm.run_as<Force>("My force driver", q, m, a, charges);
+    mm.change_submod("Classical Force", "electric field",
+                     "Coulomb's Law with screening");
+    auto mine = mm.resolve("Force driver");
+    mine.change_input("electric field/threshold", 1.5);
+    auto F_mine = mine.run_as<Force>(q, m, a, charges);
 
     REQUIRE(F_mine == Point{5.0, 0.0, 0.0});
+    REQUIRE(mine.inactive_settings().size() == 1);
 }
 
 TEST_CASE("Wiring a driver's submodule") {
