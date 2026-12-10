@@ -26,4 +26,5 @@ PluginPlay work and why things are designed the way they are.
    :caption: Contents:
 
    design/index
+   designv2/index
    how_does_run_as_work
