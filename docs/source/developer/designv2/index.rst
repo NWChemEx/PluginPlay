@@ -19,6 +19,7 @@ Design Topics (v2)
 ##################
 
 These pages are the second design of PluginPlay. Read them in order: the
+overview summarizes how the second design differs from the first, the
 statement of need says why a second design is needed, the key concepts fix
 the vocabulary, the required operations say what the design must be able to
 do, and the component pages, which are still to be written, design each
@@ -31,6 +32,7 @@ Until then, :ref:`pp_design` describes the code as it is.
    :maxdepth: 2
    :caption: Contents:
 
+   overview
    statement_of_need
    concepts
    operations

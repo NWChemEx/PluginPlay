@@ -237,10 +237,13 @@ A module is an *immutable value*. It consists of:
   it.
 
 The parameter and submodule bindings are the module's configuration. A change
-to a module, made by a user, a plugin, or a driver, does not modify the
-module. It returns a new module, which shares every part the change did not
-touch with the old one (see the `copy-on-write idiom`_). Because no module is
-ever modified, no module needs to be locked.
+to a module, made by a user, a plugin, or a driver, is a patch (see `Patch`_).
+Applying the patch does not modify the module. It returns a new module, which
+shares every part the patch did not touch with the old one (see the
+`copy-on-write idiom`_). A patch is not always applied when it is made, *e.g.*,
+a plugin's patches are applied when its patched modules are looked up (see
+`Patched Module`_). Because no module is ever modified, no module needs to be
+locked.
 
 - **Responsible for:** being a complete, self-describing configuration of a
   computation. Two modules with the same implementation and the same
@@ -486,7 +489,7 @@ Invariants
 
 The design keeps these true at all times:
 
-#. Modules are immutable. Every change makes a new module.
+#. Modules are immutable. Applying a patch makes a new module.
 #. A module satisfies exactly one property type.
 #. Configuration bindings change only through patches. Call bindings are made
    only by callers and modules.
