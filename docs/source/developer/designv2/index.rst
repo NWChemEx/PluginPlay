@@ -22,8 +22,8 @@ These pages are the second design of PluginPlay. Read them in order: the
 overview summarizes how the second design differs from the first, the
 statement of need says why a second design is needed, the key concepts fix
 the vocabulary, the required operations say what the design must be able to
-do, and the component pages, which are still to be written, design each
-component.
+do, and the class pages design the classes which implement them, one class
+per page.
 
 This design replaces the one in :ref:`pp_design` once it is implemented.
 Until then, :ref:`pp_design` describes the code as it is.
@@ -36,4 +36,5 @@ Until then, :ref:`pp_design` describes the code as it is.
    statement_of_need
    concepts
    operations
+   classes/index
    proposals/index
