@@ -87,7 +87,7 @@ two groups:
      - As for parameter bindings; a driver may also change it while it runs
 
 **Call bindings** exist for one call, and only the caller and the module make
-them. **Configuration bindings** are what a module holds, and what patches
+them. **Configuration bindings** are what a module holds, and what overlays
 change. A parameter or a submodule may be unbound, which makes the module not
 ready to run.
 
@@ -95,7 +95,7 @@ Configuration bindings come from several users and the order of importance is
 fixed. The order is:
 
 #. the developer, in the module's constructor;
-#. a plugin, through the patches of its patched modules;
+#. a plugin, through the overlays of its variants;
 #. a driver, when it configures or rewires its subtree;
 #. the user, on a module of the module manager; and
 #. the user, on a module graph.
@@ -135,20 +135,20 @@ Overview
        of its subtree
      - A developer
      - At distribution
-   * - Patch
+   * - Overlay
      - Ordered rules that change configuration bindings
      - A plugin, the user, or a driver
      - Whenever configuration changes
-   * - Patched module
-     - A base module's name and a patch
+   * - Variant
+     - A base module's name and an overlay
      - A plugin or the user
      - At distribution, for a plugin; when it is registered, for the user
    * - Plugin
-     - Implementations and patched modules
+     - Implementations and variants
      - A developer
      - At distribution
    * - Module manager
-     - A name for each module and patched module
+     - A name for each module and variant
      - The user
      - At start up
    * - Path
@@ -237,12 +237,12 @@ A module is an *immutable value*. It consists of:
   it.
 
 The parameter and submodule bindings are the module's configuration. A change
-to a module, made by a user, a plugin, or a driver, is a patch (see `Patch`_).
-Applying the patch does not modify the module. It returns a new module, which
-shares every part the patch did not touch with the old one (see the
-`copy-on-write idiom`_). A patch is not always applied when it is made, *e.g.*,
-a plugin's patches are applied when its patched modules are looked up (see
-`Patched Module`_). Because no module is ever modified, no module needs to be
+to a module, made by a user, a plugin, or a driver, is an overlay (see
+`Overlay`_). Applying the overlay does not modify the module. It returns a new
+module, which shares every part the overlay did not touch with the old one
+(see the `copy-on-write idiom`_). An overlay is not always applied when it is
+made, *e.g.*, a plugin's overlays are applied when its variants are looked up
+(see `Variant`_). Because no module is ever modified, no module needs to be
 locked.
 
 - **Responsible for:** being a complete, self-describing configuration of a
@@ -265,8 +265,9 @@ given, as they are given. A driver may also:
 
 - **configure** its subtree from its parameter bindings. Before the
   calculation runs, the driver is given its parameter bindings, and those of
-  the modules below it, and returns a patch. This is a pure function of those
-  bindings, so its result can be shown to the user before anything runs.
+  the modules below it, and returns an overlay. This is a pure function of
+  those bindings, so its result can be shown to the user before anything
+  runs.
 - **rewire** its submodules while it runs, from data, *e.g.*, by binding a
   constant module made from a result. A rewired submodule is a new module,
   used only by this call. The rest of the calculation, including other users
@@ -282,20 +283,21 @@ In summary:
 - **Relations:** drivers nest. When an outer driver and an inner driver bind
   the same variable, the outer driver wins.
 
-Before it makes a patch, a driver inspects the bindings it will change. If a
+Before it makes an overlay, a driver inspects the bindings it will change. If a
 change it needs has no target, it throws. If an optional change has no
 target, it leaves the change out. A user's binding always beats a driver's,
 so a driver whose results would be wrong if the user overrode one of its
 bindings checks for that when it runs, and throws.
 
-.. _designv2_patch:
+.. _designv2_overlay:
 
-*****
-Patch
-*****
+*******
+Overlay
+*******
 
-A patch is an ordered list of rules. Each rule is a **path**, which names the
-variables it binds (see `Path`_), and a **value**, which they are bound to:
+An overlay is an ordered list of rules. Each rule is a **path**, which names
+the variables it binds (see `Path`_), and a **value**, which they are bound
+to:
 
 - for a parameter, a value of the parameter's type;
 - for a submodule, a module, or a *wrap* of a module: the wrapping module is
@@ -305,28 +307,28 @@ variables it binds (see `Path`_), and a **value**, which they are bound to:
 
 A rule whose path matches nothing does nothing, and is reported as
 *inactive*. A driver which needs a rule to take effect checks, before it makes
-the patch, that the rule's target exists (see `Driver`_).
+the overlay, that the rule's target exists (see `Driver`_).
 
 - **Responsible for:** every change of a configuration binding. The user,
-  plugins, and drivers all change configuration bindings by applying patches,
+  plugins, and drivers all change configuration bindings by applying overlays,
   and by no other means.
 - **Is not:** able to make call bindings, which only callers and modules
   make. It is also not applied to what it inserts: a rule's path matches the
-  modules as they were before the patch.
+  modules as they were before the overlay.
 
-.. _designv2_patched_module:
+.. _designv2_variant:
 
-**************
-Patched Module
-**************
+*******
+Variant
+*******
 
-A patched module is an entry of the module manager defined as the name of a
-base module plus a patch. Looking it up gives an ordinary module: the base
-module's *current* value with the patch applied. Later changes to the base
-module therefore reach the patched module, unless the patch also changes the
-same configuration (the patch's change wins).
+A variant is an entry of the module manager defined as the name of a
+base module plus an overlay. Looking it up gives an ordinary module: the base
+module's *current* value with the overlay applied. Later changes to the base
+module therefore reach the variant, unless the overlay also changes the
+same configuration (the overlay's change wins).
 
-Storing the result of applying the patch would be a new module: since
+Storing the result of applying the overlay would be a new module: since
 modules are immutable, later changes to the base module would not reach it,
 and which bindings it has would depend on the order in which the base module
 was changed and the new module was taken.
@@ -335,8 +337,8 @@ was changed and the new module was taken.
   base module.
 - **Is not:** a different kind of module, nor a copy. Once looked up it is a
   module like any other. Registering a module again under a new key, and then
-  changing the copy, is replaced by a patched module.
-- **Relations:** the base may itself be a patched module.
+  changing the copy, is replaced by a variant.
+- **Relations:** the base may itself be a variant.
 
 .. _designv2_plugin:
 
@@ -348,7 +350,7 @@ A plugin is a distribution vessel. It carries:
 
 - module implementations, whose default bindings are declared by their
   developers; and
-- patched modules, *i.e.*, modules whose configuration bindings differ from
+- variants, *i.e.*, modules whose configuration bindings differ from
   those defaults.
 
 Its contents are fixed when it is distributed. Importing it registers them in
@@ -368,9 +370,9 @@ Module Manager
 **************
 
 The module manager is the user's registry. It maps names to modules and
-patched modules, imports plugins, and resolves module graphs.
+variants, imports plugins, and resolves module graphs.
 
-- **Responsible for:** the modules a user can choose from. Tracking patches to
+- **Responsible for:** the modules a user can choose from. Tracking overlays to
   registered modules.
 - **Is not:** changed by resolving or running anything.
 
@@ -397,7 +399,7 @@ variable's name, *e.g.*, ``"SCF/Fock builder/Threshold"``.
 In summary:
 
 - **Responsible for:** naming variables wherever configuration bindings are
-  made or inspected, *i.e.*, in patches and in module graphs.
+  made or inspected, *i.e.*, in overlays and in module graphs.
 - **Is not:** a place. Paths name the variables of modules, so all paths that
   reach a module bound in several places name the same variables. Paths also
   name a module where it is declared, not where a driver binds it at run
@@ -489,9 +491,9 @@ Invariants
 
 The design keeps these true at all times:
 
-#. Modules are immutable. Applying a patch makes a new module.
+#. Modules are immutable. Applying an overlay makes a new module.
 #. A module satisfies exactly one property type.
-#. Configuration bindings change only through patches. Call bindings are made
+#. Configuration bindings change only through overlays. Call bindings are made
    only by callers and modules.
 #. Only drivers change the configuration bindings of the modules below them.
 #. A driver binds at run time only its own submodules and constant modules,

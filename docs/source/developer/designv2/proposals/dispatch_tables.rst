@@ -47,7 +47,7 @@ Considerations
    configured, inspected, and run like any other module.
 #. **Every case is a submodule binding.** The module of each case can be
    inspected and changed, and a parameter all cases share can be bound by one
-   patch rule whose path has a wildcard.
+   overlay rule whose path has a wildcard.
 #. **The key is computed from the inputs.** It is often the type of an input,
    but not always; for AO integrals it is the type of the operator inside the
    braket input.

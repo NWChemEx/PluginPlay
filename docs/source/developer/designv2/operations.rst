@@ -95,12 +95,12 @@ driver adds.
 
   - The configuring code is a pure function: it reads the driver's parameter
     bindings, and the configuration bindings of the modules below it, and
-    returns a patch. It can not read input bindings (see
+    returns an overlay. It can not read input bindings (see
     `Configure a Subtree`_).
   - The code which computes the results may also rewire the driver's
     submodules, binding only the driver's own submodules and constant
     modules (see `Rewire at Run Time`_).
-  - Before either makes a patch, it may inspect the bindings of the
+  - Before either makes an overlay, it may inspect the bindings of the
     driver's subtree. If a change it needs has no target, it throws; if an
     optional change has no target, it leaves the change out.
   - A user's binding always beats the driver's. If the driver's results
@@ -113,10 +113,10 @@ Define a Plugin
 ===============
 
 - **Actor:** a developer.
-- **Takes / gives:** module implementations, each with a key, and patched
-  modules / a plugin.
+- **Takes / gives:** module implementations, each with a key, and variants /
+  a plugin.
 - **Rules:** a plugin's contents are fixed when it is distributed. A plugin
-  configures modules only through its patched modules, never by changing
+  configures modules only through its variants, never by changing
   modules of a module manager, so its configuration does not depend on the
   order in which plugins are imported.
 - **Addresses:** P5.
@@ -130,7 +130,7 @@ Import a Plugin
 
 - **Actor:** the user.
 - **Takes / gives:** a plugin and a module manager / the module manager,
-  holding the plugin's implementations and patched modules, each registered
+  holding the plugin's implementations and variants, each registered
   as below.
 - **Rules:** importing never resolves anything, so plugins may be imported in
   any order. A default submodule binding that names another plugin's module
@@ -144,16 +144,16 @@ Register an Implementation
   developer's defaults, stored under that name.
 - **Rules:** a name is unique within a module manager.
 
-Register a Patched Module
-=========================
+Register a Variant
+==================
 
 - **Actor:** the framework, when a plugin is imported, or the user.
-- **Takes / gives:** a name, the name of a base module, and a patch / a
-  patched module stored under that name.
-- **Rules:** the patched module is derived from the base module's value when
+- **Takes / gives:** a name, the name of a base module, and an overlay / a
+  variant stored under that name.
+- **Rules:** the variant is derived from the base module's value when
   it is looked up, not when it is registered, so the order in which a plugin
-  registers patched modules and changes base modules does not matter. A
-  patched module may be the base of another patched module; a cycle is an
+  registers variants and changes base modules does not matter. A
+  variant may be the base of another variant; a cycle is an
   error.
 - **Addresses:** P5.
 
@@ -166,11 +166,11 @@ Resolve a Module Graph
 
 - **Actor:** the user, or the framework when the user runs a module of the
   module manager directly.
-- **Takes / gives:** the name of a (patched) module / a module graph.
+- **Takes / gives:** the name of a module or variant / a module graph.
 - **Rules:**
 
   #. Bind every submodule, following its submodule binding, which may be
-     the developer's default, and looking up keys and patched modules in the
+     the developer's default, and looking up keys and variants in the
      module manager. A key that names no module leaves the submodule
      unbound.
   #. Let every driver configure its subtree (see `Driver Reconfiguration`_).
@@ -200,7 +200,7 @@ Change a Binding
 - **Takes / gives:** the path of a parameter and a value, or of a
   submodule and a module / a module or module graph with that configuration
   binding changed.
-- **Rules:** changing a binding is applying a one-rule patch made by the
+- **Rules:** changing a binding is applying a one-rule overlay made by the
   user. On a module graph, the module graph is resolved again, so drivers
   configure their subtrees with the new binding. A path without a wildcard
   that matches no variable, or more than one, is an error.
@@ -210,27 +210,27 @@ Change a Binding
 A driver changes the bindings of its subtree by `Configure a Subtree`_,
 before the calculation runs, and by `Rewire at Run Time`_, while it runs.
 
-Apply a Patch
-=============
+Apply an Overlay
+================
 
 - **Actor:** the user, a plugin, or a driver.
-- **Takes / gives:** a module and a patch / a new module.
+- **Takes / gives:** a module and an overlay / a new module.
 - **Rules:**
 
   - Rules are applied in order. A later rule wins over an earlier one of the
-    same patch.
-  - Paths match the modules as they were before the patch, so a rule
-    never matches what another rule of the same patch inserted.
+    same overlay.
+  - Paths match the modules as they were before the overlay, so a rule
+    never matches what another rule of the same overlay inserted.
   - A rule that matches nothing is inactive: it does nothing, and it is
     reported.
-  - Whether a binding the patch makes wins over one made by someone else,
+  - Whether a binding the overlay makes wins over one made by someone else,
     *e.g.*, a driver or the user, is decided by the order of importance of
     configuration bindings (see :ref:`designv2_variables_and_bindings`).
 
 Wrap a Submodule
 ================
 
-- **Actor:** the user, a plugin, or a driver, as the value of a patch rule.
+- **Actor:** the user, a plugin, or a driver, as the value of an overlay rule.
 - **Takes / gives:** a path, a module, and the name of one of that
   module's submodules / the module bound in place of each match, with the
   module that was there bound to the named submodule.
@@ -250,14 +250,14 @@ Configure a Subtree
 
 - **Actor:** a driver.
 - **Takes / gives:** the driver's parameter bindings, and the configuration
-  bindings of the modules below it / a patch.
+  bindings of the modules below it / an overlay.
 - **Rules:**
 
   - Configuring is a pure function of configuration bindings. It can not see
     input bindings, which are only made when the driver is called. It is run
     whenever a module graph is resolved, so the same configuration bindings
-    always give the same patch.
-  - Before it makes its patch, the driver may inspect its subtree, which
+    always give the same overlay.
+  - Before it makes its overlay, the driver may inspect its subtree, which
     shows the bindings of the user and of outer drivers (see
     `Order of Configuration`_). If a change it needs has no target, it
     throws. If an optional change has no target, it leaves the change out.
@@ -274,19 +274,19 @@ have already applied above it:
 #. Those rules are applied to *D*'s subtree, so *D* sees what an outer
    driver or the user bound, *e.g.*, a parameter of *D*, or a submodule
    below it.
-#. *D* configures its subtree, reading those bindings, and its patch is
+#. *D* configures its subtree, reading those bindings, and its overlay is
    applied.
 #. The rules from above are applied again over the result. The outer driver,
    or the user, wins, and its paths also match modules that *D* just
    bound.
 #. The children of *D* are configured the same way, with the rules from above
-   and *D*'s patch.
+   and *D*'s overlay.
 
 Conflicting Reads and Writes
 ----------------------------
 
-A driver that reads a configuration binding which its own patch, or the
-patch of a driver below it, changes, would see a value which its patch then
+A driver that reads a configuration binding which its own overlay, or the
+overlay of a driver below it, changes, would see a value which its overlay then
 replaces. Resolving records the bindings each driver reads and reports such a
 conflict as an error.
 
@@ -307,11 +307,11 @@ Rewire at Run Time
 ==================
 
 - **Actor:** a driver, while it runs.
-- **Takes / gives:** one of the driver's submodules and a patch / a new
+- **Takes / gives:** one of the driver's submodules and an overlay / a new
   module, which the driver may run.
 - **Rules:**
 
-  - The patch may bind only the driver's own submodules and constant
+  - The overlay may bind only the driver's own submodules and constant
     modules. Every module it binds is therefore already in the module graph,
     where its configuration bindings can be inspected and changed.
   - The new module is resolved like a module graph: the drivers below it
@@ -320,10 +320,10 @@ Rewire at Run Time
     time, a configuration which resolving would not allow.
   - The new module is used only by the driver's call. Other users of the
     submodule see it unchanged.
-  - Before it makes the patch, the driver may inspect the submodule, whose
+  - Before it makes the overlay, the driver may inspect the submodule, whose
     configuration is final. If a change it needs has no target, it throws;
     if an optional change has no target, it leaves the change out.
-  - The patch is the driver's, so a user's binding beats it. If that would
+  - The overlay is the driver's, so a user's binding beats it. If that would
     make the driver's results wrong, the driver checks the new module, and
     throws.
 - **Addresses:** need 1 (two different configurations) of the motivating
@@ -398,7 +398,7 @@ Dispatch
     proposed module implementation, shipped with PluginPlay, which makes
     such modules declarative.
   - A parameter that the dispatched-to modules share is bound on all of them
-    by one patch rule, whose path matches each of them with a wildcard.
+    by one overlay rule, whose path matches each of them with a wildcard.
 - **Addresses:** P6.
 
 Record the Run Trace
@@ -440,10 +440,10 @@ Traceability
    * - P4. Type conversion
      - `Wrap a Submodule`_, `Share an Intermediate`_
    * - P5. Copying to reconfigure
-     - `Change a Binding`_, `Register a Patched Module`_,
+     - `Change a Binding`_, `Register a Variant`_,
        `Rewire at Run Time`_
    * - P6. Dispatch modules
-     - `Dispatch`_, `Configure a Subtree`_, `Apply a Patch`_
+     - `Dispatch`_, `Configure a Subtree`_, `Apply an Overlay`_
    * - P7. Modules with several property types
      - `Define a Module Implementation`_, `Bind a Result as a Module`_,
        `Wrap a Submodule`_
@@ -485,7 +485,7 @@ The pseudocode:
 
    run Optimizer(problem)
       x1 = run g(problem)                     the crude pass, as configured
-      g2 = rewire g with the patch
+      g2 = rewire g with the overlay
               bind every "Tolerance"  to the accurate tolerance
               bind "Guess"            to constant(x1)
               wrap every "f"          with "Correction"
