@@ -116,7 +116,7 @@ Existing Options
   are PluginPlay and Integrals, both of which use it to put type names in
   messages. Since every such name will come from a ``TypeInfo``, this design
   absorbs it: demangling becomes part of ``TypeInfo`` (see
-  `Further Considerations`_).
+  `Caveats and Further Considerations`_).
 
 ******
 Design
@@ -126,7 +126,7 @@ Design
 pointers mean equal types. Otherwise, the mangled names are compared. The
 pointer can not dangle on its own: ``typeid`` returns an object which lives
 until the end of the program, so only unloading the library which defines the
-type could invalidate it (see `Further Considerations`_).
+type could invalidate it (see `Caveats and Further Considerations`_).
 
 .. code-block:: c++
 

@@ -913,7 +913,7 @@ auto Module::run_as(Args&&... args) {
         auto rv = property_type::unwrap_results(run(temp));
 
         if constexpr(std::tuple_size_v<clean_t> == 1) {
-            return std::get<0>(rv);
+            return std::get<0>(std::move(rv));
         } else {
             return rv;
         }

@@ -45,7 +45,8 @@ Every class page follows these conventions.
   second design keeps are aliases of traits types.
 - **No PIMPL without a reason.** A class uses the `PIMPL idiom`_ only if the
   page names which of the reasons on that page applies to it. Otherwise its
-  data members are ordinary private members.
+  data members are ordinary private members. PIMPL added because a class
+  might need it later is not carried over from the first design (`YAGNI`_).
 - **Python is designed with the class.** Everything a user can do with a
   class from C++ can be done from Python, with the same meaning, so each page
   includes the class's Python interface.
@@ -63,4 +64,5 @@ options, the design, and what is left out.
 
 .. _traits class idiom: https://nwchemex.github.io/author/idioms/traits_class/
 .. _PIMPL idiom: https://nwchemex.github.io/author/idioms/pimpl/
+.. _YAGNI: https://nwchemex.github.io/author/principles/yagni/
 .. _Writing Design Documentation: https://nwchemex.github.io/author/documenting/writing_design_documentation/
