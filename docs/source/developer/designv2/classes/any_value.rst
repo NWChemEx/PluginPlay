@@ -121,7 +121,10 @@ A7. From Python *(v1)*
    ``AnyValue`` and then calling ``any_cast<double>`` would throw). Since the
    original C++ type is not known when wrapping a Python handle, it is not
    possible to restrict the Python behavior to be consistent with A6 and the
-   present consideration makes the different behavior explicit.
+   present consideration makes the different behavior explicit. For the same
+   reason ``type`` reports ``pybind11::object``, even for an object of a class
+   bound with pybind11, and ``is_convertible<T>`` is how to ask whether the
+   value can be used as a ``T``.
 
 Operations beyond ``std::any``
 ==============================

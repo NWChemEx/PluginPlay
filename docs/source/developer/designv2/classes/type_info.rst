@@ -248,8 +248,10 @@ Caveats and Further Considerations
   the ``TypeInfo`` of ``pybind11::object``. Such a plugin can not exchange
   objects with PluginPlay through pybind11 anyway.
 - **Values made from Python objects.** With the lookup, an ``AnyValue`` made
-  in Python from an object of a bound class can report that class's C++ type,
-  *e.g.*, ``chemist::Molecule``, and not ``pybind11::object``, so a value's
-  type means the same thing whether it came from C++ or Python. Whether it
-  does is decided by the design of ``AnyValue``
-  (see :ref:`designv2_any_value`).
+  in Python from an object of a bound class could report that class's C++
+  type, *e.g.*, ``chemist::Molecule``. It does not: it reports
+  ``pybind11::object``, since it still holds the Python object and converts it
+  with pybind11 when asked for a C++ value (see :ref:`designv2_any_value`).
+  Nothing in PluginPlay needs the bound class's type (`YAGNI`_).
+
+.. _YAGNI: https://nwchemex.github.io/author/principles/yagni/
