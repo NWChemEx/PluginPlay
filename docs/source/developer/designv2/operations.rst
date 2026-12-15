@@ -37,7 +37,10 @@ calculation happen in one session.
 Each operation says who performs it (its *actor*), what it takes and gives,
 the rules it follows, and which of the pain points in
 :ref:`designv2_statement_of_need` it addresses, by their identifiers (P1,
-P2, *etc.*). No API is designed here.
+P2, *etc.*). No API is designed here. An operation which is not trivial ends
+with pseudocode, written in terms of the concepts. The pseudocode shows what
+the operation does, not how it is called from C++ or Python. Every step that
+changes a module makes a new module, since modules are immutable.
 
 .. figure:: images/actor_diagram.excalidraw.png
    :align: center
@@ -81,6 +84,28 @@ Define a Module Implementation
   implementation does not change after it is defined.
 - **Addresses:** P7.
 
+Say we're making the module for :math:`g` in the motivating example of
+:ref:`designv2_statement_of_need`. In pseudocode, defining its module
+implementation would look like this:
+
+.. code-block:: text
+
+   module implementation "Iterate"
+      satisfies    property type "Solve"
+      parameter    "Tolerance", a real number, default 1e-6
+      submodule    "Guess", of property type "Guess",
+                   default the module with key "Zero guess"
+      submodule    "f", of property type "Evaluate"
+      description  ...
+      citations    ...
+
+      run(input bindings, parameter bindings, submodule bindings)
+         x = run "Guess" with (problem)
+         repeat
+            x = update x using run "f" with (problem, x)
+         until the change in x is below "Tolerance"
+         return result bindings (x)
+
 Define a Driver Implementation
 ==============================
 
@@ -108,6 +133,26 @@ driver adds.
     checks for that when it runs, and throws.
   - A module implementation which is not a driver implementation can do
     neither.
+
+The algorithm described in :ref:`designv2_statement_of_need` encompasses
+the :math:`g` and :math:`f` modules and is a driver charged with configuring
+:math:`f` based on the user's preferences. In pseudocode, the driver
+implementation would look like:
+
+.. code-block:: text
+
+   driver implementation "Optimizer"
+      # everything a module implementation declares, e.g.,
+      parameter    "Method for f", default "A"
+      submodule    "g", of property type "Solve"
+
+      configure(parameter bindings, view of the subtree) -> overlay
+         # see Configure a Subtree
+
+      run(input bindings, parameter bindings, submodule bindings)
+         # may rewire its submodules, see Rewire at Run Time
+         if a binding of the user makes the results wrong: throw
+         return result bindings
 
 Define a Plugin
 ===============
@@ -157,6 +202,19 @@ Register a Variant
   error.
 - **Addresses:** P5.
 
+Say we want to declare a variant ``V`` based on a base module ``B`` and an
+overlay ``O``. In pseudocode:
+
+.. code-block:: text
+
+   # register variant V, with base B and overlay O, in module manager MM
+   MM[V] = (B, O)                        # stored as given, not applied
+
+   look up V in MM
+      if looking up B reaches V again: error # (it's a cycle)
+      base = look up B in MM                 # B's current value
+      return apply O to base
+
 *************
 Configuration
 *************
@@ -178,6 +236,33 @@ Resolve a Module Graph
      which parameters or submodules are unbound.
 
   Resolving does not change the module manager.
+
+Say we want the module graph whose root is module ``N`` with overlay ``O``
+applied to it. In pseudocode:
+
+.. code-block:: text
+
+   # Auxiliary function needed to bind submodules recursively.
+   bind submodules of module M -> module
+      for each submodule S of M
+         if S is bound to a module X
+            bind S to (bind submodules of X)
+         else if S has a default key K, and MM has K
+            bind S to (bind submodules of (look up K in MM))
+         else
+            leave S unbound
+      return M
+
+   resolve N in module manager MM, with overlay O -> module graph
+      root = bind submodules of (look up N in MM)
+      root = configure root with O    # see Order of Configuration
+      if root is not ready
+         fail, naming each unbound parameter and submodule by its path
+      return module graph (N, root, O)
+
+Note that the module graph needs ``N`` and ``O`` in case the caller wants to
+change bindings again, *i.e.*, if a binding changes the module graph must be
+re-resolved.
 
 Inspect a Module Graph
 ======================
@@ -207,6 +292,18 @@ Change a Binding
 - **Addresses:** P5. A module graph is reconfigured by changing a binding,
   not by copying modules and their wiring.
 
+In pseudocode:
+
+.. code-block:: text
+
+   change the binding at path p to value v, on module graph G
+      if p has no wildcard, and matches no variable or several: error
+      O = G's overlay, followed by the rule (p, v)
+      return resolve G's root name N, with overlay O
+
+   change the binding at path p to value v, on module N of MM
+      MM[N] = apply the overlay [(p, v)] to MM[N]
+
 A driver changes the bindings of its subtree by `Configure a Subtree`_,
 before the calculation runs, and by `Rewire at Run Time`_, while it runs.
 
@@ -227,6 +324,23 @@ Apply an Overlay
     *e.g.*, a driver or the user, is decided by the order of importance of
     configuration bindings (see :ref:`designv2_variables_and_bindings`).
 
+In pseudocode:
+
+.. code-block:: text
+
+   apply overlay O, made by maker K, to module M -> module
+      result = M
+      for each rule (path p, value v) of O, in order
+         targets = the variables of M matched by p  # N.b., M, not result
+         if targets is empty
+            report the rule as inactive
+         for each variable t in targets
+            if t's binding in result was made by someone more important than K
+               leave it
+            else
+               bind t to v in result        # a later rule overwrites
+      return result
+
 Wrap a Submodule
 ================
 
@@ -240,6 +354,15 @@ Wrap a Submodule
   type systems, or an adapter between two property types.
 - **Addresses:** P4, and need 5 (wrap an existing module) of the motivating
   example.
+
+In pseudocode, for the rule (``p``, wrap ``W`` around submodule ``"s"``) where
+``W`` has a submodule ``"s"``:
+
+.. code-block:: text
+
+   for each submodule t matched by p
+      old = the module bound to t
+      bind t to (W with "s" bound to old)
 
 **********************
 Driver Reconfiguration
@@ -265,6 +388,24 @@ Configure a Subtree
     `Conflicting Reads and Writes`_). A decision which depends on that is
     made at run time instead (see `Rewire at Run Time`_).
 
+In pseudocode, for the driver of the walkthrough below, assume that the driver
+is trying to set the submodule ``"**/f"`` and the parameter ``"**/Log level"``
+such that the submodule is a required change and the parameter is optional:
+
+.. code-block:: text
+
+   configure(parameter bindings, view of the subtree) -> overlay
+      O = empty overlay
+      if the view matches no "**/f": throw   # a change it needs
+      add the rule ("**/f", the module named by "Method for f") to O
+      if the view matches "**/Log level"     # an optional change
+         add the rule ("**/Log level", "quiet") to O
+      return O
+
+Note this returns the overlay to apply in the driver's run method. Since the
+driver's overlay is internal to the driver it is not recorded in the Module
+Manager or added to the subtree's overlay.
+
 Order of Configuration
 ----------------------
 
@@ -282,6 +423,22 @@ have already applied above it:
 #. The children of *D* are configured the same way, with the rules from above
    and *D*'s overlay.
 
+In pseudocode, where ``R`` are the overlays from above, *i.e.*, the user's
+overlay at the root:
+
+.. code-block:: text
+
+   configure module M with overlays R from above -> module
+      M = apply R to M
+      if M is a driver
+         O = configure of M (its parameter bindings, a view of its subtree)
+         record the bindings that configure read
+         M = apply R to (apply O to M)       # R wins over O
+         R = O followed by R                 # so that R still wins below
+      for each submodule S of M
+         bind S to (configure (the module bound to S) with R)
+      return M
+
 Conflicting Reads and Writes
 ----------------------------
 
@@ -289,6 +446,14 @@ A driver that reads a configuration binding which its own overlay, or the
 overlay of a driver below it, changes, would see a value which its overlay then
 replaces. Resolving records the bindings each driver reads and reports such a
 conflict as an error.
+
+In pseudocode, once every driver has configured its subtree:
+
+.. code-block:: text
+
+   for each driver D, and each binding b that D's configure read
+      if b's value now differs from the value D read
+         error: D read b, and D or a driver below it changed b
 
 *********
 Execution
@@ -329,6 +494,21 @@ Rewire at Run Time
 - **Addresses:** need 1 (two different configurations) of the motivating
   example in :ref:`designv2_statement_of_need`.
 
+In pseudocode, inside the run of driver ``D``, where ``R`` are the overlays
+from above ``D``:
+
+.. code-block:: text
+
+   S  = the module bound to D's submodule "g"
+   O  = an overlay D makes from data
+   if a rule of O binds a module that is neither one of D's submodules
+      nor a constant module: error
+   S2 = configure (apply O to S) with overlays R  # see Order of Configuration
+   if S2 is not ready: error
+   if a binding of the user in S2 makes D's results wrong: throw
+   record in the run trace that D bound S2 in place of S
+   r  = run S2 with (inputs)                      # only this call uses S2
+
 Bind a Result as a Module
 =========================
 
@@ -359,6 +539,22 @@ Bind a Result as a Module
 - **Addresses:** P1, P2, and need 3 (a result used as an input) of the
   motivating example.
 
+In pseudocode:
+
+.. code-block:: text
+
+   bind entries E as a module, at the submodule at path p
+      X = the module bound at p, or nothing   # X may be a constant module
+      bind p to the constant module (E, X)
+
+   run constant module (E, X) with input bindings I
+      if E has an entry (I_e, results_e) with I_e equal to I
+         record in the run trace that the constant module answered
+         return results_e
+      if X is nothing: error
+      record in the run trace that the call was passed on
+      return run X with I                     # the results are not stored
+
 Share an Intermediate
 =====================
 
@@ -372,6 +568,17 @@ Share an Intermediate
 - **Addresses:** P1, and P2, since memoization is applied only to the one
   call the driver chose, not to the whole module graph.
 
+In pseudocode, inside the run of driver ``D``:
+
+.. code-block:: text
+
+   I_x = the input bindings the submodules will call X with
+   x   = run X with I_x
+   C   = the constant module ({(I_x, x)}, X)
+   O   = for each path p of a submodule that needs it, the rule (p, C)
+   S2  = rewire D's submodule "g" with O        # see Rewire at Run Time
+   r   = run S2 with (inputs)
+
 Thread State Across Iterations
 ==============================
 
@@ -384,6 +591,19 @@ Thread State Across Iterations
   modules, as in `Share an Intermediate`_. State values may be handles to
   objects of other libraries, so they must be cheap to copy.
 - **Addresses:** P3
+
+In pseudocode, inside the run of driver ``D``, whose submodule
+``"Step"`` takes ``(problem, state)`` and returns the new state:
+
+.. code-block:: text
+
+   step  = rewire D's submodule "Step", binding the values which do not
+           change as constant modules        # see Share an Intermediate
+   state = the initial state, from the inputs
+   repeat
+      state = run step with (problem, state)
+   until state is converged
+   return the result bindings, from state
 
 Dispatch
 ========
@@ -400,6 +620,25 @@ Dispatch
   - A parameter that the dispatched-to modules share is bound on all of them
     by one overlay rule, whose path matches each of them with a wildcard.
 - **Addresses:** P6.
+
+In pseudocode:
+
+.. code-block:: text
+
+   # a choice from a parameter, made by a driver configuring its subtree
+   configure(parameter bindings, view of the subtree) -> overlay
+      return [("**/f", the module named by "Method for f")]
+
+   # a choice from the inputs, made by a module written for it
+   implementation "Dispatch on type"
+      submodule "For T1", and submodule "For T2"
+      run(input bindings, ...)
+         if x is of type T1: return run "For T1" with (x)
+         if x is of type T2: return run "For T2" with (x)
+         error: no module for the type of x
+
+   # a parameter shared by the dispatched-to modules
+   the rule ("Dispatch on type/**/Tolerance", 1e-8)
 
 Record the Run Trace
 ====================
