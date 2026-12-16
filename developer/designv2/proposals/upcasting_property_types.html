@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+  <meta charset="utf-8" /><meta name="generator" content="Docutils 0.18.1: http://docutils.sourceforge.net/" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Upcasting Property Types &mdash; PluginPlay 1.0.0 documentation</title>
+      <link rel="stylesheet" href="../../../_static/pygments.css" type="text/css" />
+      <link rel="stylesheet" href="../../../_static/css/theme.css" type="text/css" />
+      <link rel="stylesheet" href="../../../_static/custom.css" type="text/css" />
+  <!--[if lt IE 9]>
+    <script src="../../../_static/js/html5shiv.min.js"></script>
+  <![endif]-->
+  
+        <script src="../../../_static/jquery.js?v=5d32c60e"></script>
+        <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+        <script src="../../../_static/documentation_options.js?v=8d563738"></script>
+        <script src="../../../_static/doctools.js?v=888ff710"></script>
+        <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" />
+    <link rel="next" title="Dispatch Tables" href="dispatch_tables.html" />
+    <link rel="prev" title="Proposals" href="index.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../../index.html">
+            
+              <img src="../../../_static/full_logo.png" class="logo" alt="Logo"/>
+          </a>
+              <div class="version">
+                1.0.0
+              </div>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../../../background/index.html">PluginPlay Background</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../features.html">List of PluginPlay Features</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../install.html">Installing PluginPlay</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../tutorials/index.html">PluginPlay Tutorials</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="../../index.html">Developer Documentation</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../../design/index.html">Design Topics</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="../index.html">Design Topics (v2)</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="../overview.html">Overview</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../statement_of_need.html">Statement of Need</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts.html">Key Concepts</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../operations.html">Required Operations</a></li>
+<li class="toctree-l3 current"><a class="reference internal" href="index.html">Proposals</a><ul class="current">
+<li class="toctree-l4 current"><a class="current reference internal" href="#">Upcasting Property Types</a></li>
+<li class="toctree-l4"><a class="reference internal" href="dispatch_tables.html">Dispatch Tables</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../how_does_run_as_work.html">How Does run_as work?</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../faqs.html">PluginPlay Frequently Asked Questions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../bibliography/bibliography.html">References</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">APIs:</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference external" href="https://nwchemex.github.io/PluginPlay/pluginplay_cxx_api/index.html">C++ API</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../index.html">PluginPlay</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../../index.html">Developer Documentation</a></li>
+          <li class="breadcrumb-item"><a href="../index.html">Design Topics (v2)</a></li>
+          <li class="breadcrumb-item"><a href="index.html">Proposals</a></li>
+      <li class="breadcrumb-item active">Upcasting Property Types</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../../../_sources/developer/designv2/proposals/upcasting_property_types.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="upcasting-property-types">
+<span id="designv2-upcasting-property-types"></span><h1>Upcasting Property Types<a class="headerlink" href="#upcasting-property-types" title="Link to this heading"></a></h1>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>This is a proposal. It is not part of the second design, which runs a
+module only as the property type it satisfies (see
+<a class="reference internal" href="../concepts.html#designv2-property-type"><span class="std std-ref">Property Type</span></a>).</p>
+</div>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>This proposal is essentially a dump of a Claude design discussion and is not
+a polished design document. It is intended as a starting point for picking
+the design process back up.</p>
+</div>
+<p>This page proposes how a module that satisfies a derived property type can be
+used where a base of that property type is expected, <em>i.e.</em>, how a module can
+be <em>upcast</em>. Each input that the derived property type adds is <em>demoted</em> to
+the result of a submodule.</p>
+<section id="statement-of-need">
+<h2>Statement of Need<a class="headerlink" href="#statement-of-need" title="Link to this heading"></a></h2>
+<p>A property type may be derived from another by adding inputs. For example,
+<code class="docutils literal notranslate"><span class="pre">TotalEnergy</span></code> takes a chemical system and returns an energy, and
+<code class="docutils literal notranslate"><span class="pre">AOEnergy</span></code> derives from it by adding an AO basis set as an input. Most
+energy methods need a basis set, so it is natural to write them as
+<code class="docutils literal notranslate"><span class="pre">AOEnergy</span></code> modules. A caller that only has a chemical system, however,
+expects a <code class="docutils literal notranslate"><span class="pre">TotalEnergy</span></code>.</p>
+<p>Without upcasting, the only way to bridge the two is a <code class="docutils literal notranslate"><span class="pre">TotalEnergy</span></code>
+module whose first step is to build a basis set, and which then calls an
+<code class="docutils literal notranslate"><span class="pre">AOEnergy</span></code> submodule. Every such bridge repeats the same code, and the
+caller must know to insert it.</p>
+</section>
+<section id="considerations">
+<h2>Considerations<a class="headerlink" href="#considerations" title="Link to this heading"></a></h2>
+<ol class="arabic simple">
+<li><p><strong>The conversion is standard.</strong> How an added input is provided is decided
+once, by the derivation, not by each module or caller.</p></li>
+<li><p><strong>No code is duplicated.</strong> One adapter converts every derived property
+type to its base.</p></li>
+<li><p><strong>Inheritance works.</strong> A module of a derived property type can be bound
+wherever its base is expected, including through several derivations.</p></li>
+<li><p><strong>The rules of the second design hold.</strong> Every module still satisfies one
+property type, and every input still comes from a caller (see P7 of
+<a class="reference internal" href="../statement_of_need.html#designv2-statement-of-need"><span class="std std-ref">Statement of Need</span></a>).</p></li>
+</ol>
+</section>
+<section id="strategy">
+<h2>Strategy<a class="headerlink" href="#strategy" title="Link to this heading"></a></h2>
+<section id="providers">
+<h3>Providers<a class="headerlink" href="#providers" title="Link to this heading"></a></h3>
+<p>For every input a derived property type <em>D</em> adds, the derivation also
+defines, without any code from the property type’s author:</p>
+<ul class="simple">
+<li><p>a <strong>provider property type</strong>, whose inputs are all the inputs of <em>D</em>’s
+base, and whose result is the added input. For <code class="docutils literal notranslate"><span class="pre">AOEnergy</span></code> this is
+“chemical system in, AO basis set out”; and</p></li>
+<li><p>a <strong>standard submodule name</strong> for the provider, which is the name of the
+added input, <em>e.g.</em>, <code class="docutils literal notranslate"><span class="pre">&quot;AOs&quot;</span></code>.</p></li>
+</ul>
+<p>A plugin registers a default module for a provider property type, <em>e.g.</em>, a
+module that builds an AO basis set from the molecule and a basis-set-name
+parameter.</p>
+</section>
+<section id="the-upcast-adapter">
+<h3>The Upcast Adapter<a class="headerlink" href="#the-upcast-adapter" title="Link to this heading"></a></h3>
+<p>One generic adapter, written once, upcasts a module of <em>D</em> to <em>D</em>’s base. It
+satisfies the base property type and has:</p>
+<ul class="simple">
+<li><p>a <code class="docutils literal notranslate"><span class="pre">&quot;Wrapped&quot;</span></code> submodule, bound to the module of <em>D</em>; and</p></li>
+<li><p>one provider submodule per input <em>D</em> adds, under its standard name, bound
+by default to the registered provider.</p></li>
+</ul>
+<p>When it runs, it calls each provider with the base inputs, adds the provided
+values to them, runs the wrapped module as <em>D</em>, and returns the results of the
+base property type.</p>
+</section>
+<section id="binding">
+<h3>Binding<a class="headerlink" href="#binding" title="Link to this heading"></a></h3>
+<p>Binding a module of a derived property type to a submodule which expects a
+base property type inserts the adapter automatically, once per derivation
+step, so chains of derivations compose. The adapter is an ordinary module of
+the module graph: its provider is a configuration binding which can be
+inspected and changed, <em>e.g.</em>, at <code class="docutils literal notranslate"><span class="pre">Energy/AOs</span></code>, and the provider’s
+parameters, <em>e.g.</em>, the basis set name, are parameters of the module graph.
+For example, a module of <code class="docutils literal notranslate"><span class="pre">GridAOEnergy</span></code>, derived from <code class="docutils literal notranslate"><span class="pre">AOEnergy</span></code> by adding
+an integration grid, bound where a <code class="docutils literal notranslate"><span class="pre">TotalEnergy</span></code> is expected becomes:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>Energy = Upcast&lt;AOEnergy -&gt; TotalEnergy&gt;
+  AOs     = Basis builder                  (basis name = sto-3g)
+  Wrapped = Upcast&lt;GridAOEnergy -&gt; AOEnergy&gt;
+    Grid    = Grid builder                 (given the system and the AOs)
+    Wrapped = DFT                          (a GridAOEnergy module)
+</pre></div>
+</div>
+<p>A caller that already holds an added input binds a constant module made from
+it to the provider. The constant module returns the added input only for the
+base inputs it was made for. For other base inputs it calls the provider it
+replaces, so, <em>e.g.</em>, a basis set made for one geometry is not silently used
+for a displaced one; the basis builder makes a new one instead.</p>
+<p>The other direction is refused: a module of a base property type can not be
+bound where a derived one is expected, since it would have to ignore inputs
+its caller provides.</p>
+</section>
+</section>
+<section id="further-considerations">
+<h2>Further Considerations<a class="headerlink" href="#further-considerations" title="Link to this heading"></a></h2>
+<ul class="simple">
+<li><p><strong>One provider per added input, or one per derivation step?</strong> Per input is
+finer grained and names itself after the input. Per step, <em>i.e.</em>, one
+provider returning all the inputs a derivation adds, is easier to express
+as a C++ template of the derived property type, and suits inputs which only
+make sense together.</p></li>
+<li><p><strong>Provider inputs.</strong> Giving a provider all the base inputs is what lets the
+provider property type be generated. A provider which needs only part of
+them, <em>e.g.</em>, the molecule of a chemical system, extracts it itself.</p></li>
+<li><p><strong>Name collisions.</strong> The standard submodule name can collide with a name
+the derived module already uses. The derivation may need a way to choose
+another name.</p></li>
+<li><p><strong>Paths.</strong> The adapter adds a <code class="docutils literal notranslate"><span class="pre">&quot;Wrapped&quot;</span></code> level to the paths of the
+variables of the module it wraps. Paths that are unique suffixes hide it,
+but adapters could be made transparent to paths instead.</p></li>
+<li><p><strong>Results.</strong> Results that the derived property type adds are dropped, since
+the caller of the base property type can not receive them.</p></li>
+<li><p><strong>Status.</strong> The design has been prototyped outside of PluginPlay, with
+type-erased values, including a chain of two derivations, a constant
+provider, and the refusal of the other direction. The prototype’s constant
+provider rejects other base inputs instead of calling the provider it
+replaces.</p></li>
+</ul>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="index.html" class="btn btn-neutral float-left" title="Proposals" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="dispatch_tables.html" class="btn btn-neutral float-right" title="Dispatch Tables" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2020, NWChemEx Team.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

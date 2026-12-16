@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+  <meta charset="utf-8" /><meta name="generator" content="Docutils 0.18.1: http://docutils.sourceforge.net/" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dispatch Tables &mdash; PluginPlay 1.0.0 documentation</title>
+      <link rel="stylesheet" href="../../../_static/pygments.css" type="text/css" />
+      <link rel="stylesheet" href="../../../_static/css/theme.css" type="text/css" />
+      <link rel="stylesheet" href="../../../_static/custom.css" type="text/css" />
+  <!--[if lt IE 9]>
+    <script src="../../../_static/js/html5shiv.min.js"></script>
+  <![endif]-->
+  
+        <script src="../../../_static/jquery.js?v=5d32c60e"></script>
+        <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+        <script src="../../../_static/documentation_options.js?v=8d563738"></script>
+        <script src="../../../_static/doctools.js?v=888ff710"></script>
+        <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" />
+    <link rel="next" title="How Does run_as work?" href="../../how_does_run_as_work.html" />
+    <link rel="prev" title="Upcasting Property Types" href="upcasting_property_types.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../../index.html">
+            
+              <img src="../../../_static/full_logo.png" class="logo" alt="Logo"/>
+          </a>
+              <div class="version">
+                1.0.0
+              </div>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../../../background/index.html">PluginPlay Background</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../features.html">List of PluginPlay Features</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../install.html">Installing PluginPlay</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../tutorials/index.html">PluginPlay Tutorials</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="../../index.html">Developer Documentation</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../../design/index.html">Design Topics</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="../index.html">Design Topics (v2)</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="../overview.html">Overview</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../statement_of_need.html">Statement of Need</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts.html">Key Concepts</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../operations.html">Required Operations</a></li>
+<li class="toctree-l3 current"><a class="reference internal" href="index.html">Proposals</a><ul class="current">
+<li class="toctree-l4"><a class="reference internal" href="upcasting_property_types.html">Upcasting Property Types</a></li>
+<li class="toctree-l4 current"><a class="current reference internal" href="#">Dispatch Tables</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../how_does_run_as_work.html">How Does run_as work?</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../faqs.html">PluginPlay Frequently Asked Questions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../bibliography/bibliography.html">References</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">APIs:</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference external" href="https://nwchemex.github.io/PluginPlay/pluginplay_cxx_api/index.html">C++ API</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../index.html">PluginPlay</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../../index.html">Developer Documentation</a></li>
+          <li class="breadcrumb-item"><a href="../index.html">Design Topics (v2)</a></li>
+          <li class="breadcrumb-item"><a href="index.html">Proposals</a></li>
+      <li class="breadcrumb-item active">Dispatch Tables</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../../../_sources/developer/designv2/proposals/dispatch_tables.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="dispatch-tables">
+<span id="designv2-dispatch-tables"></span><h1>Dispatch Tables<a class="headerlink" href="#dispatch-tables" title="Link to this heading"></a></h1>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>This is a proposal. It is not part of the second design, in which a
+module that dispatches on the type of an input is written by hand.</p>
+</div>
+<p>This page proposes a module implementation, shipped with PluginPlay, which
+dispatches to one of several submodules based on the inputs it is called
+with. It addresses the dispatch modules of P6 in
+<a class="reference internal" href="../statement_of_need.html#designv2-statement-of-need"><span class="std std-ref">Statement of Need</span></a>.</p>
+<section id="statement-of-need">
+<h2>Statement of Need<a class="headerlink" href="#statement-of-need" title="Link to this heading"></a></h2>
+<p>Some modules do no work of their own. For example, a module which computes
+AO integrals looks at the operator inside the braket it is given, <em>e.g.</em>,
+overlap, kinetic, nuclear attraction, or electron repulsion, gives the braket
+to the submodule for that operator, and returns its result. Every such module
+repeats the same code: one submodule per case, a visitor which finds the
+case, and the forwarding.</p>
+</section>
+<section id="considerations">
+<h2>Considerations<a class="headerlink" href="#considerations" title="Link to this heading"></a></h2>
+<ol class="arabic simple">
+<li><p><strong>No new concept.</strong> A dispatch table is a module implementation, so it is
+configured, inspected, and run like any other module.</p></li>
+<li><p><strong>Every case is a submodule binding.</strong> The module of each case can be
+inspected and changed, and a parameter all cases share can be bound by one
+overlay rule whose path has a wildcard.</p></li>
+<li><p><strong>The key is computed from the inputs.</strong> It is often the type of an input,
+but not always; for AO integrals it is the type of the operator inside the
+braket input.</p></li>
+</ol>
+</section>
+<section id="strategy">
+<h2>Strategy<a class="headerlink" href="#strategy" title="Link to this heading"></a></h2>
+<p>A developer declares a dispatch table with the property type it satisfies, a
+function which computes the key from the input bindings, and one entry per
+case, each naming a submodule:</p>
+<div class="highlight-c++ notranslate"><div class="highlight"><pre><span></span><span class="k">auto</span><span class="w"> </span><span class="n">ao_ints</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">pluginplay</span><span class="o">::</span><span class="n">dispatch</span><span class="o">&lt;</span><span class="n">simde</span><span class="o">::</span><span class="n">EvaluateBraKet</span><span class="o">&lt;</span><span class="n">aos_op_aos</span><span class="o">&gt;&gt;</span><span class="p">(</span>
+<span class="w">                   </span><span class="p">[](</span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="o">&amp;</span><span class="w"> </span><span class="n">braket</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">braket</span><span class="p">.</span><span class="n">op</span><span class="p">();</span><span class="w"> </span><span class="p">})</span>
+<span class="w">                 </span><span class="p">.</span><span class="n">on</span><span class="o">&lt;</span><span class="n">simde</span><span class="o">::</span><span class="n">type</span><span class="o">::</span><span class="n">s_e_type</span><span class="o">&gt;</span><span class="p">(</span><span class="s">&quot;Overlap&quot;</span><span class="p">)</span>
+<span class="w">                 </span><span class="p">.</span><span class="n">on</span><span class="o">&lt;</span><span class="n">simde</span><span class="o">::</span><span class="n">type</span><span class="o">::</span><span class="n">t_e_type</span><span class="o">&gt;</span><span class="p">(</span><span class="s">&quot;Kinetic&quot;</span><span class="p">)</span>
+<span class="w">                 </span><span class="p">.</span><span class="n">on</span><span class="o">&lt;</span><span class="n">simde</span><span class="o">::</span><span class="n">type</span><span class="o">::</span><span class="n">v_en_type</span><span class="o">&gt;</span><span class="p">(</span><span class="s">&quot;Nuclear&quot;</span><span class="p">)</span>
+<span class="w">                 </span><span class="p">.</span><span class="n">on</span><span class="o">&lt;</span><span class="n">simde</span><span class="o">::</span><span class="n">type</span><span class="o">::</span><span class="n">v_ee_type</span><span class="o">&gt;</span><span class="p">(</span><span class="s">&quot;ERI&quot;</span><span class="p">);</span>
+</pre></div>
+</div>
+<p>In a module graph it is an ordinary module whose submodules are the cases:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>AO integrals = Dispatch&lt;EvaluateBraKet&lt;aos, op, aos&gt;&gt;
+  Overlap = Libint Overlap
+  Kinetic = Libint Kinetic
+  Nuclear = Libint Nuclear
+  ERI     = Libint ERI2
+</pre></div>
+</div>
+<p>When it runs, it computes the key from the input bindings, runs the
+submodule of the matching case, and returns that submodule’s result bindings.
+If no case matches, it throws.</p>
+</section>
+<section id="further-considerations">
+<h2>Further Considerations<a class="headerlink" href="#further-considerations" title="Link to this heading"></a></h2>
+<ul class="simple">
+<li><p><strong>The cases satisfy more specific property types.</strong> The table takes a
+braket with any operator, while the module for overlap takes a braket with
+an overlap operator. Calling a case therefore converts, <em>e.g.</em>, downcasts,
+part of the inputs. The conversion is written once per family of property
+types, as part of the key function, not once per dispatching module.</p></li>
+<li><p><strong>The default key</strong> could be the dynamic type of one input, so that the
+common case needs no key function.</p></li>
+</ul>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="upcasting_property_types.html" class="btn btn-neutral float-left" title="Upcasting Property Types" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="../../how_does_run_as_work.html" class="btn btn-neutral float-right" title="How Does run_as work?" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2020, NWChemEx Team.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

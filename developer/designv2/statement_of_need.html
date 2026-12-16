@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+  <meta charset="utf-8" /><meta name="generator" content="Docutils 0.18.1: http://docutils.sourceforge.net/" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Statement of Need &mdash; PluginPlay 1.0.0 documentation</title>
+      <link rel="stylesheet" href="../../_static/pygments.css" type="text/css" />
+      <link rel="stylesheet" href="../../_static/css/theme.css" type="text/css" />
+      <link rel="stylesheet" href="../../_static/custom.css" type="text/css" />
+  <!--[if lt IE 9]>
+    <script src="../../_static/js/html5shiv.min.js"></script>
+  <![endif]-->
+  
+        <script src="../../_static/jquery.js?v=5d32c60e"></script>
+        <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+        <script src="../../_static/documentation_options.js?v=8d563738"></script>
+        <script src="../../_static/doctools.js?v=888ff710"></script>
+        <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
+        <script async="async" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script src="../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+    <link rel="next" title="Key Concepts" href="concepts.html" />
+    <link rel="prev" title="Overview" href="overview.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../index.html">
+            
+              <img src="../../_static/full_logo.png" class="logo" alt="Logo"/>
+          </a>
+              <div class="version">
+                1.0.0
+              </div>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../../background/index.html">PluginPlay Background</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../features.html">List of PluginPlay Features</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../install.html">Installing PluginPlay</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../tutorials/index.html">PluginPlay Tutorials</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="../index.html">Developer Documentation</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../design/index.html">Design Topics</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="index.html">Design Topics (v2)</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="overview.html">Overview</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">Statement of Need</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#motivating-example-iterative-optimization">Motivating Example: Iterative Optimization</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#pain-points-across-the-plugins">Pain Points Across the Plugins</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="concepts.html">Key Concepts</a></li>
+<li class="toctree-l3"><a class="reference internal" href="operations.html">Required Operations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="proposals/index.html">Proposals</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../how_does_run_as_work.html">How Does run_as work?</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../faqs.html">PluginPlay Frequently Asked Questions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../bibliography/bibliography.html">References</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">APIs:</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference external" href="https://nwchemex.github.io/PluginPlay/pluginplay_cxx_api/index.html">C++ API</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../index.html">PluginPlay</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../index.html">Developer Documentation</a></li>
+          <li class="breadcrumb-item"><a href="index.html">Design Topics (v2)</a></li>
+      <li class="breadcrumb-item active">Statement of Need</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../../_sources/developer/designv2/statement_of_need.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="statement-of-need">
+<span id="designv2-statement-of-need"></span><h1>Statement of Need<a class="headerlink" href="#statement-of-need" title="Link to this heading"></a></h1>
+<p>PluginPlay’s first design defined four main abstractions:</p>
+<ul class="simple">
+<li><p>Inputs. These are values that go into a module. They are provided by a user,
+a calling module, or a plugin-developer.</p></li>
+<li><p>Results. These are values that are returned from a module to the caller.</p></li>
+<li><p>Modules. These are the building blocks of a computation. They are
+algorithms which may expose hooks to call other modules.</p></li>
+<li><p>Plugins. These are collections of modules, and provide default wiring/inputs
+for the modules in that collection.</p></li>
+</ul>
+<p>One of the larger problems with the first design was that it was very rigid.
+Inputs were the only way to pass information into a module. Results were the
+only way to pass information out, etc. This rigidity makes it hard to reuse
+information, non-locally throughout the call graph.</p>
+<p>This page records the needs that drove the second design, so that the second
+design can meet them with fewer and more general pieces.</p>
+<section id="motivating-example-iterative-optimization">
+<h2>Motivating Example: Iterative Optimization<a class="headerlink" href="#motivating-example-iterative-optimization" title="Link to this heading"></a></h2>
+<p>A very common numerical algorithm is iterative optimization. Assume we have a
+function <span class="math notranslate nohighlight">\(f(x)\)</span> that we want to minimize with respect to <span class="math notranslate nohighlight">\(x\)</span>. We
+usually do this by starting with an initial guess <span class="math notranslate nohighlight">\(x_0\)</span>, and then
+evaluating <span class="math notranslate nohighlight">\(g(x_{n}) = x_{n+1}\)</span> to get a new guess <span class="math notranslate nohighlight">\(x_{n+1}\)</span>, where
+<span class="math notranslate nohighlight">\(g\)</span> is a function that usually depends on <span class="math notranslate nohighlight">\(f\)</span>. This process
+is repeated until we reach a fixed point, i.e., <span class="math notranslate nohighlight">\(x_{n+1} \approx x_n\)</span>. At
+convergence we have found a local minimum of <span class="math notranslate nohighlight">\(f\)</span>, <span class="math notranslate nohighlight">\(x^*\)</span>.</p>
+<p>A common tactic for efficiently finding <span class="math notranslate nohighlight">\(x^*\)</span> is to first use a crude
+approximation of <span class="math notranslate nohighlight">\(g\)</span>, <span class="math notranslate nohighlight">\(g_{\text{crude}}\)</span>, to get a better guess
+for <span class="math notranslate nohighlight">\(x^*\)</span>. Then we use a more accurate approximation of <span class="math notranslate nohighlight">\(g\)</span>,
+<span class="math notranslate nohighlight">\(g_{\text{accurate}}\)</span>, to converge to <span class="math notranslate nohighlight">\(x^*\)</span>.</p>
+<p>The aforementioned iterative optimization algorithm needed several things:</p>
+<ol class="arabic simple">
+<li><p><strong>Two different configurations</strong>. One evaluation of <span class="math notranslate nohighlight">\(g\)</span>
+will use “crude” settings and the other will use “accurate” settings.
+It is reasonable to have the module for the overall optimization reuse the
+same module for <span class="math notranslate nohighlight">\(g\)</span>. In this scenario, the overall optimization module
+needs to be able to configure the settings of <span class="math notranslate nohighlight">\(g\)</span> differently for each
+evaluation.</p></li>
+<li><p><strong>Wiring chosen by a setting.</strong> Though it wasn’t explicitly stated in the
+example above, one can easily imagine that there are also multiple ways to
+evaluate <span class="math notranslate nohighlight">\(f\)</span>. It would be nice if the overall optimization module can
+choose the submodule for <span class="math notranslate nohighlight">\(f\)</span> based on a setting.</p></li>
+<li><p><strong>A result used as an input.</strong> The first pass’s converged result becomes the
+input for the second pass. If the module for <span class="math notranslate nohighlight">\(g\)</span> takes the guess as an
+input this is a non-issue. However, it is reasonable to design <span class="math notranslate nohighlight">\(g\)</span>
+such that it encapsulates the guess. In this case, using the result of the
+first pass as the guess for the second pass becomes more difficult.</p></li>
+<li><p><strong>One place to set every setting.</strong> To be user-friendly, we wanted the
+user to only need to configure the overall optimization module, and not have
+to worry about propagating settings down to the submodules.</p></li>
+<li><p><strong>Wrap an existing module.</strong> In the accurate pass we may want to augment
+<span class="math notranslate nohighlight">\(f\)</span> rather than replace it, e.g., attach an estimate of its error,
+add a correction, or record each evaluation. The module that does this
+needs to call whichever <span class="math notranslate nohighlight">\(f\)</span> was chosen (need 2), so it must be put
+<em>around</em> the existing submodule, not in place of it.</p></li>
+</ol>
+<p>Using the first design, our optimizer module introduced a new concept: a
+“driver” module. The driver module was responsible for configuring the modules
+below it. We then used the following approaches to meet the needs of the
+iterative optimization algorithm:</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 35%" />
+<col style="width: 40%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Need</p></th>
+<th class="head"><p>Mechanism</p></th>
+<th class="head"><p>Cost</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Two different configurations</p></td>
+<td><p>A nested driver, whose wiring applies only below it</p></td>
+<td><p>A driver module that exists only to scope the wiring. Its default
+submodules are declared again</p></td>
+</tr>
+<tr class="row-odd"><td><p>Wiring chosen by a setting</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">when</span></code>/<code class="docutils literal notranslate"><span class="pre">otherwise</span></code> chains, required targets, and checks that no
+other driver sets the tested setting</p></td>
+<td><p>A small language inside the driver’s constructor, with rules about
+which driver wins and when a condition is evaluated</p></td>
+</tr>
+<tr class="row-even"><td><p>A result used as input</p></td>
+<td><p>A second property type with an optional input</p></td>
+<td><p>A property type and an input that exist only to pass the result along</p></td>
+</tr>
+<tr class="row-odd"><td><p>One place to set every setting</p></td>
+<td><p>Inputs re-declared on the outer driver and forwarded inward</p></td>
+<td><p>Every setting of the second pass is declared twice</p></td>
+</tr>
+<tr class="row-even"><td><p>Wrap an existing module</p></td>
+<td><p>Rebinding the submodule to an augmenting module that has its own
+default inner module</p></td>
+<td><p>The inner module is chosen by the plugin’s defaults, not by the
+wiring’s setting, so the user must keep the two in sync</p></td>
+</tr>
+</tbody>
+</table>
+<p>The goal of the second design is that such an optimization module can be
+achieved by simply: running the crude approximation, copying the crude
+approximation module, rewiring the copy for the accurate pass, using the result
+of the crude approximation as a guess for the accurate pass, and running the
+accurate pass.</p>
+</section>
+<section id="pain-points-across-the-plugins">
+<h2>Pain Points Across the Plugins<a class="headerlink" href="#pain-points-across-the-plugins" title="Link to this heading"></a></h2>
+<p>A survey of several plugins found the following problems. Each has an
+identifier.</p>
+<section id="p1-shared-intermediates">
+<h3>P1. Shared Intermediates<a class="headerlink" href="#p1-shared-intermediates" title="Link to this heading"></a></h3>
+<p>Several modules need the same intermediate quantity. Since intermediates are
+typically computed by a call to a submodule of the module (i.e., intermediates
+are not passed in or returned), the submodules duplicate work. The original
+design placed the onus on memoization in order to avoid the duplication, but
+memoization is also a pain point (see next pain point).</p>
+</section>
+<section id="p2-memoization">
+<h3>P2. Memoization<a class="headerlink" href="#p2-memoization" title="Link to this heading"></a></h3>
+<p>Memoization is a technique to avoid recomputing the same quantity multiple
+times. It was originally added to address P1, but then became a pain point
+itself. Memoization requires us to be able to compare inputs for equality. While
+techniques like hashing can be used to avoid expensive comparisons, they are
+not always implemented which leads to many objects being expensive to compare.
+Another problem is polymorphic comparisons. <code class="docutils literal notranslate"><span class="pre">operator==</span></code> is usually
+implemented per type and only compares the state of that type (and its base
+types). The way memoization was implemented made it so the entire call graph
+relied on it. It still has its uses, but it should be applied more judiciously.</p>
+</section>
+<section id="p3-state-across-calls">
+<h3>P3. State Across Calls<a class="headerlink" href="#p3-state-across-calls" title="Link to this heading"></a></h3>
+<p>Some algorithms keep state from one call to the next, but modules are
+supposed to be stateless. Some modules broke this contract and kept local state.
+Others were forced to rebuild that state on every call (relying on memoization
+to avoid the rebuild; though this does not work if the state needs to be updated
+each call).</p>
+</section>
+<section id="p4-type-conversion">
+<h3>P4. Type Conversion<a class="headerlink" href="#p4-type-conversion" title="Link to this heading"></a></h3>
+<p>Property types define type-specific inputs. This requires the property type
+creator to settle on a type for each input. Imagine a module that diagonalizes
+a matrix. The property type must settle on a matrix type; however, there is no
+universal matrix type. While an ecosystem may agree on a single matrix type,
+trying to reuse the module in a different ecosystem may require conversions
+to/from the property type’s matrix type. Within the original design, one
+solution is to wrap the original module in a new module where the outer module
+satisfies a conceptually similar property type (but defined in terms of
+different types) and converts to/from the original module’s types.</p>
+</section>
+<section id="p5-copying-to-reconfigure">
+<h3>P5. Copying to Reconfigure<a class="headerlink" href="#p5-copying-to-reconfigure" title="Link to this heading"></a></h3>
+<p>To support memoization, modules are locked after their first call. This means
+that to reconfigure a module it must be copied. Unfortunately, the copy does
+not simply slip into the same wiring as the original. Instead, the entire
+wiring needs to be copied as well. This is particularly painful when combined
+with the other configuration mechanisms, i.e., the final state of a module is
+determined by the order in which the wiring/configurations are applied and may
+require a significant amount of copying just to get the right configuration.</p>
+</section>
+<section id="p6-dispatch-modules">
+<h3>P6. Dispatch Modules<a class="headerlink" href="#p6-dispatch-modules" title="Link to this heading"></a></h3>
+<p>Some modules only serve to dispatch to other modules. One example is a
+module that takes an input via its base type and then dispatches to a specific
+module based on the input’s derived type. In many cases, the modules that are
+dispatched to share settings. Needing to configure each of the dispatched-to
+modules separately is a pain point.</p>
+</section>
+<section id="p7-modules-with-several-property-types">
+<h3>P7. Modules With Several Property Types<a class="headerlink" href="#p7-modules-with-several-property-types" title="Link to this heading"></a></h3>
+<p>A module could satisfy more than one property type, but it is only ever run as
+one of them at a time. When run as one property type, the inputs of the other
+property types are not provided, so the module has to obtain them some other
+way, <em>e.g.</em>, by making them optional parameters.</p>
+<p>Deriving property types from one another is the same problem in another
+form. For example, assume that we derive a property type <code class="docutils literal notranslate"><span class="pre">Derived</span></code> from a
+property type <code class="docutils literal notranslate"><span class="pre">Base</span></code> with the idea that the inputs and results of <code class="docutils literal notranslate"><span class="pre">Derived</span></code>
+are a superset of the inputs of <code class="docutils literal notranslate"><span class="pre">Base</span></code>. The inheritance relationship implies
+that <code class="docutils literal notranslate"><span class="pre">Derived</span></code> should be usable as a <code class="docutils literal notranslate"><span class="pre">Base</span></code>, but if <code class="docutils literal notranslate"><span class="pre">Derived</span></code> needs an
+input that <code class="docutils literal notranslate"><span class="pre">Base</span></code> does not have, then it will not be ready to run as a
+<code class="docutils literal notranslate"><span class="pre">Base</span></code>. Deriving property types remains useful for building new property
+types and works well as long as users do not think of the derived property type
+as having a “is-a” relationship with the base property type.</p>
+</section>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="overview.html" class="btn btn-neutral float-left" title="Overview" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="concepts.html" class="btn btn-neutral float-right" title="Key Concepts" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2020, NWChemEx Team.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

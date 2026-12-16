@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+  <meta charset="utf-8" /><meta name="generator" content="Docutils 0.18.1: http://docutils.sourceforge.net/" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Key Concepts &mdash; PluginPlay 1.0.0 documentation</title>
+      <link rel="stylesheet" href="../../_static/pygments.css" type="text/css" />
+      <link rel="stylesheet" href="../../_static/css/theme.css" type="text/css" />
+      <link rel="stylesheet" href="../../_static/custom.css" type="text/css" />
+  <!--[if lt IE 9]>
+    <script src="../../_static/js/html5shiv.min.js"></script>
+  <![endif]-->
+  
+        <script src="../../_static/jquery.js?v=5d32c60e"></script>
+        <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+        <script src="../../_static/documentation_options.js?v=8d563738"></script>
+        <script src="../../_static/doctools.js?v=888ff710"></script>
+        <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+    <link rel="next" title="Required Operations" href="operations.html" />
+    <link rel="prev" title="Statement of Need" href="statement_of_need.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../index.html">
+            
+              <img src="../../_static/full_logo.png" class="logo" alt="Logo"/>
+          </a>
+              <div class="version">
+                1.0.0
+              </div>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../../background/index.html">PluginPlay Background</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../features.html">List of PluginPlay Features</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../install.html">Installing PluginPlay</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../tutorials/index.html">PluginPlay Tutorials</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="../index.html">Developer Documentation</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../design/index.html">Design Topics</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="index.html">Design Topics (v2)</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="overview.html">Overview</a></li>
+<li class="toctree-l3"><a class="reference internal" href="statement_of_need.html">Statement of Need</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">Key Concepts</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#variables-and-bindings">Variables and Bindings</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#overview">Overview</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#property-type">Property Type</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#module-implementation">Module Implementation</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#module">Module</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#driver">Driver</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#overlay">Overlay</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#variant">Variant</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#plugin">Plugin</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#module-manager">Module Manager</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#path">Path</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#module-graph">Module Graph</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#run-trace">Run Trace</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#constant-module">Constant Module</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#invariants">Invariants</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="operations.html">Required Operations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="proposals/index.html">Proposals</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../how_does_run_as_work.html">How Does run_as work?</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../faqs.html">PluginPlay Frequently Asked Questions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../bibliography/bibliography.html">References</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">APIs:</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference external" href="https://nwchemex.github.io/PluginPlay/pluginplay_cxx_api/index.html">C++ API</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../index.html">PluginPlay</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../index.html">Developer Documentation</a></li>
+          <li class="breadcrumb-item"><a href="index.html">Design Topics (v2)</a></li>
+      <li class="breadcrumb-item active">Key Concepts</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../../_sources/developer/designv2/concepts.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="key-concepts">
+<span id="designv2-concepts"></span><h1>Key Concepts<a class="headerlink" href="#key-concepts" title="Link to this heading"></a></h1>
+<p>This page defines the pieces of the second design of PluginPlay, so that the
+other pages can use them with one meaning. For each piece it says what the
+piece is, what it is responsible for, what it is not, and how it relates to
+the other pieces. It does not design an API; the component pages do.</p>
+<figure class="align-center" id="id1">
+<img alt="Each concept as a box, with arrows labeled by how the concepts relate, e.g., a driver is a module and a module graph has modules as its nodes." src="../../_images/concepts_diagram.excalidraw.png" />
+<figcaption>
+<p><span class="caption-number">Fig. 15 </span><span class="caption-text">The concepts and how they relate. An arrow reads from its tail to its
+head, <em>e.g.</em>, “Driver is a Module”. A box’s color is the stage at which
+the piece is made.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<section id="variables-and-bindings">
+<span id="designv2-variables-and-bindings"></span><h2>Variables and Bindings<a class="headerlink" href="#variables-and-bindings" title="Link to this heading"></a></h2>
+<p>The design distinguishes a <em>variable</em>, <em>i.e.</em>, a named place that can hold a
+value, from a <em>binding</em>, <em>i.e.</em>, a variable together with the value it
+holds. There are four kinds of variables:</p>
+<ul class="simple">
+<li><p>An <strong>input</strong> is a value a caller must provide to a module.</p></li>
+<li><p>A <strong>result</strong> is a value a module returns to its caller.</p></li>
+<li><p>A <strong>parameter</strong> is a value a module depends on that is not part of its
+property type. The first design called parameters “module-specific
+inputs”.</p></li>
+<li><p>A <strong>submodule</strong> is a place in the body of a module where it calls another
+module. It is declared by the property type the module it calls must
+satisfy.</p></li>
+</ul>
+<p>Inputs and results are declared by property types, and are together called
+<strong>fields</strong>. Parameters and submodules are declared by module
+implementations.</p>
+<p>A binding is named after its variable, <em>e.g.</em>, a submodule and the module
+bound to it are a “submodule binding”. The four kinds of bindings fall into
+two groups:</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 30%" />
+<col style="width: 30%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Binding</p></th>
+<th class="head"><p>Group</p></th>
+<th class="head"><p>Made by</p></th>
+<th class="head"><p>When</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Input binding</p></td>
+<td><p>Call</p></td>
+<td><p>The caller</p></td>
+<td><p>When the module is called</p></td>
+</tr>
+<tr class="row-odd"><td><p>Result binding</p></td>
+<td><p>Call</p></td>
+<td><p>The module</p></td>
+<td><p>When the module returns</p></td>
+</tr>
+<tr class="row-even"><td><p>Parameter binding</p></td>
+<td><p>Configuration</p></td>
+<td><p>The developer, as a default; then plugins, the user, and drivers</p></td>
+<td><p>A default may be made at distribution, when the implementation is
+defined; it may be changed until the module runs</p></td>
+</tr>
+<tr class="row-odd"><td><p>Submodule binding</p></td>
+<td><p>Configuration</p></td>
+<td><p>The developer, as a default; then plugins, the user, and drivers</p></td>
+<td><p>As for parameter bindings; a driver may also change it while it runs</p></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Call bindings</strong> exist for one call, and only the caller and the module make
+them. <strong>Configuration bindings</strong> are what a module holds, and what overlays
+change. A parameter or a submodule may be unbound, which makes the module not
+ready to run.</p>
+<p>Configuration bindings come from several users and the order of importance is
+fixed. The order is:</p>
+<ol class="arabic simple">
+<li><p>the developer, in the module’s constructor;</p></li>
+<li><p>a plugin, through the overlays of its variants;</p></li>
+<li><p>a driver, when it configures or rewires its subtree;</p></li>
+<li><p>the user, on a module of the module manager; and</p></li>
+<li><p>the user, on a module graph.</p></li>
+</ol>
+<p>Note that in the event of nested drivers, outer drivers have more precedence
+than inner drivers. Outer drivers are closer to the user, and therefore convey
+the user’s intent more directly. Since a user’s binding always
+beats a driver’s, the user can override this and set inner drivers manually.</p>
+</section>
+<section id="overview">
+<h2>Overview<a class="headerlink" href="#overview" title="Link to this heading"></a></h2>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 40%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Piece</p></th>
+<th class="head"><p>Holds</p></th>
+<th class="head"><p>Made by</p></th>
+<th class="head"><p>When</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Property type</p></td>
+<td><p>The interface for calling a module, <em>i.e.</em>, its fields</p></td>
+<td><p>A developer</p></td>
+<td><p>At distribution</p></td>
+</tr>
+<tr class="row-odd"><td><p>Module implementation</p></td>
+<td><p>The code of a module, the property type it satisfies, its parameters
+and submodules, and their default bindings</p></td>
+<td><p>A developer</p></td>
+<td><p>At distribution</p></td>
+</tr>
+<tr class="row-even"><td><p>Module</p></td>
+<td><p>An implementation and its configuration bindings</p></td>
+<td><p>A plugin, the user, or a driver</p></td>
+<td><p>Whenever a configuration binding changes</p></td>
+</tr>
+<tr class="row-odd"><td><p>Driver</p></td>
+<td><p>A module whose implementation may change the configuration bindings
+of its subtree</p></td>
+<td><p>A developer</p></td>
+<td><p>At distribution</p></td>
+</tr>
+<tr class="row-even"><td><p>Overlay</p></td>
+<td><p>Ordered rules that change configuration bindings</p></td>
+<td><p>A plugin, the user, or a driver</p></td>
+<td><p>Whenever configuration changes</p></td>
+</tr>
+<tr class="row-odd"><td><p>Variant</p></td>
+<td><p>A base module’s name and an overlay</p></td>
+<td><p>A plugin or the user</p></td>
+<td><p>At distribution, for a plugin; when it is registered, for the user</p></td>
+</tr>
+<tr class="row-even"><td><p>Plugin</p></td>
+<td><p>Implementations and variants</p></td>
+<td><p>A developer</p></td>
+<td><p>At distribution</p></td>
+</tr>
+<tr class="row-odd"><td><p>Module manager</p></td>
+<td><p>A name for each module and variant</p></td>
+<td><p>The user</p></td>
+<td><p>At start up</p></td>
+</tr>
+<tr class="row-even"><td><p>Path</p></td>
+<td><p>The names of the submodules that lead to a variable, possibly with
+wildcards</p></td>
+<td><p>A user, a plugin, or a driver</p></td>
+<td><p>Whenever a variable is named</p></td>
+</tr>
+<tr class="row-odd"><td><p>Module graph</p></td>
+<td><p>A fully configured, ready module, and the user’s view of its
+configuration bindings</p></td>
+<td><p>Resolving a module</p></td>
+<td><p>Before a calculation runs</p></td>
+</tr>
+<tr class="row-even"><td><p>Run trace</p></td>
+<td><p>What actually ran</p></td>
+<td><p>Running a module graph</p></td>
+<td><p>While a calculation runs</p></td>
+</tr>
+<tr class="row-odd"><td><p>Constant module</p></td>
+<td><p>Result bindings for chosen input bindings, in front of the module
+they replace</p></td>
+<td><p>A driver or the user</p></td>
+<td><p>Whenever a result is to be reused</p></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="property-type">
+<span id="designv2-property-type"></span><h2>Property Type<a class="headerlink" href="#property-type" title="Link to this heading"></a></h2>
+<p>A property type is an interface: the inputs a caller must bind and the
+results a module promises to bind. A caller runs a module <em>as</em> a property
+type. In PluginPlay v2, a module satisfies exactly one property type, so a
+caller always provides every input the module needs (see P7 of
+<a class="reference internal" href="statement_of_need.html#designv2-statement-of-need"><span class="std std-ref">Statement of Need</span></a>).</p>
+<ul class="simple">
+<li><p><strong>Responsible for:</strong> the types, names, and order of the fields of the
+interface.</p></li>
+<li><p><strong>Is not:</strong> an implementation, or a place for parameters. A value that only
+some implementations need is a parameter of those implementations, not an
+input of the property type. Nor is it substitutable for the property types
+it is derived from: a property type may be derived from another, as a
+convenient way to declare its fields, but a module is only ever run as the
+property type it satisfies, never as a base of it. See
+<a class="reference internal" href="proposals/upcasting_property_types.html#designv2-upcasting-property-types"><span class="std std-ref">Upcasting Property Types</span></a> for a proposed design that
+enables upcasting property types.</p></li>
+<li><p><strong>Relations:</strong> submodules are declared by property type, so any module that
+satisfies it may be bound. To use a module where another property type is
+expected, it is wrapped by an adapter which satisfies that property type.</p></li>
+</ul>
+<p>A value that a module needs, but which only some callers have, is obtained
+through a submodule, not by deriving a property type with an extra input (unless
+the scenario occurs often enough that it makes sense to introduce a new property
+type).</p>
+</section>
+<section id="module-implementation">
+<span id="designv2-module-implementation"></span><h2>Module Implementation<a class="headerlink" href="#module-implementation" title="Link to this heading"></a></h2>
+<p>A module implementation is the developer’s code: the function that computes
+the result bindings from the input bindings, plus what the developer declared
+in the module’s constructor, <em>i.e.</em>, the property type it satisfies, its
+parameters and submodules and, optionally, their default bindings, its
+description, and its citations. A default submodule binding names a module by
+its key in the module manager, which may be a module of another plugin. The
+key is looked up when a module graph is resolved, so it does not matter in
+which order plugins are imported.</p>
+<ul class="simple">
+<li><p><strong>Responsible for:</strong> computing results from inputs, parameters, and
+submodules.</p></li>
+<li><p><strong>Is not:</strong> changed after it is constructed. Every module made from an
+implementation shares it.</p></li>
+<li><p><strong>Relations:</strong> a module is an implementation plus configuration bindings.</p></li>
+</ul>
+</section>
+<section id="module">
+<span id="designv2-module"></span><h2>Module<a class="headerlink" href="#module" title="Link to this heading"></a></h2>
+<p>A module is an <em>immutable value</em>. It consists of:</p>
+<ul class="simple">
+<li><p>an implementation;</p></li>
+<li><p>its <strong>parameter bindings</strong>; and</p></li>
+<li><p>its <strong>submodule bindings</strong>, <em>i.e.</em>, for each submodule, the module bound to
+it.</p></li>
+</ul>
+<p>The parameter and submodule bindings are the module’s configuration. A change
+to a module, made by a user, a plugin, or a driver, is an overlay (see
+<a class="reference internal" href="#overlay">Overlay</a>). Applying the overlay does not modify the module. It returns a new
+module, which shares every part the overlay did not touch with the old one
+(see the <a class="reference external" href="https://nwchemex.github.io/author/idioms/copy_on_write/">copy-on-write idiom</a>). An overlay is not always applied when it is
+made, <em>e.g.</em>, a plugin’s overlays are applied when its variants are looked up
+(see <a class="reference internal" href="#variant">Variant</a>). Because no module is ever modified, no module needs to be
+locked.</p>
+<ul class="simple">
+<li><p><strong>Responsible for:</strong> being a complete, self-describing configuration of a
+computation. Two modules with the same implementation and the same
+configuration bindings are equal.</p></li>
+<li><p><strong>Is not:</strong> necessarily ready. A module with an unbound parameter or
+submodule is a valid value which can not be run yet.</p></li>
+<li><p><strong>Relations:</strong> a module and the modules bound below it form a directed
+acyclic graph. A module bound in several places is the same value in each.</p></li>
+</ul>
+</section>
+<section id="driver">
+<span id="designv2-driver"></span><h2>Driver<a class="headerlink" href="#driver" title="Link to this heading"></a></h2>
+<p>A driver is a module whose implementation may change the configuration
+bindings of the modules below it. A plain module runs the submodules it is
+given, as they are given. A driver may also:</p>
+<ul class="simple">
+<li><p><strong>configure</strong> its subtree from its parameter bindings. Before the
+calculation runs, the driver is given its parameter bindings, and those of
+the modules below it, and returns an overlay. This is a pure function of
+those bindings, so its result can be shown to the user before anything
+runs.</p></li>
+<li><p><strong>rewire</strong> its submodules while it runs, from data, <em>e.g.</em>, by binding a
+constant module made from a result. A rewired submodule is a new module,
+used only by this call. The rest of the calculation, including other users
+of the same submodule, is unchanged.</p></li>
+</ul>
+<p>In summary:</p>
+<ul class="simple">
+<li><p><strong>Responsible for:</strong> configuration that depends on parameters or on data,
+so that the user binds one parameter rather than many.</p></li>
+<li><p><strong>Is not:</strong> able to bind, at run time, a module that is not already one of
+its own submodules or a constant module. Every module that can run is
+therefore part of the module graph before the run.</p></li>
+<li><p><strong>Relations:</strong> drivers nest. When an outer driver and an inner driver bind
+the same variable, the outer driver wins.</p></li>
+</ul>
+<p>Before it makes an overlay, a driver inspects the bindings it will change. If a
+change it needs has no target, it throws. If an optional change has no
+target, it leaves the change out. A user’s binding always beats a driver’s,
+so a driver whose results would be wrong if the user overrode one of its
+bindings checks for that when it runs, and throws.</p>
+</section>
+<section id="overlay">
+<span id="designv2-overlay"></span><h2>Overlay<a class="headerlink" href="#overlay" title="Link to this heading"></a></h2>
+<p>An overlay is an ordered list of rules. Each rule is a <strong>path</strong>, which names
+the variables it binds (see <a class="reference internal" href="#path">Path</a>), and a <strong>value</strong>, which they are bound
+to:</p>
+<ul class="simple">
+<li><p>for a parameter, a value of the parameter’s type;</p></li>
+<li><p>for a submodule, a module, or a <em>wrap</em> of a module: the wrapping module is
+bound in place of the module bound to the submodule, and that module is
+bound to a named submodule of the wrapping module; or</p></li>
+<li><p>for either, null, which unbinds the variable.</p></li>
+</ul>
+<p>A rule whose path matches nothing does nothing, and is reported as
+<em>inactive</em>. A driver which needs a rule to take effect checks, before it makes
+the overlay, that the rule’s target exists (see <a class="reference internal" href="#driver">Driver</a>).</p>
+<ul class="simple">
+<li><p><strong>Responsible for:</strong> every change of a configuration binding. The user,
+plugins, and drivers all change configuration bindings by applying overlays,
+and by no other means.</p></li>
+<li><p><strong>Is not:</strong> able to make call bindings, which only callers and modules
+make. It is also not applied to what it inserts: a rule’s path matches the
+modules as they were before the overlay.</p></li>
+</ul>
+</section>
+<section id="variant">
+<span id="designv2-variant"></span><h2>Variant<a class="headerlink" href="#variant" title="Link to this heading"></a></h2>
+<p>A variant is an entry of the module manager defined as the name of a
+base module plus an overlay. Looking it up gives an ordinary module: the base
+module’s <em>current</em> value with the overlay applied. Later changes to the base
+module therefore reach the variant, unless the overlay also changes the
+same configuration (the overlay’s change wins).</p>
+<p>Storing the result of applying the overlay would be a new module: since
+modules are immutable, later changes to the base module would not reach it,
+and which bindings it has would depend on the order in which the base module
+was changed and the new module was taken.</p>
+<ul class="simple">
+<li><p><strong>Responsible for:</strong> naming a configuration of a module, which follows the
+base module.</p></li>
+<li><p><strong>Is not:</strong> a different kind of module, nor a copy. Once looked up it is a
+module like any other. Registering a module again under a new key, and then
+changing the copy, is replaced by a variant.</p></li>
+<li><p><strong>Relations:</strong> the base may itself be a variant.</p></li>
+</ul>
+</section>
+<section id="plugin">
+<span id="designv2-plugin"></span><h2>Plugin<a class="headerlink" href="#plugin" title="Link to this heading"></a></h2>
+<p>A plugin is a distribution vessel. It carries:</p>
+<ul class="simple">
+<li><p>module implementations, whose default bindings are declared by their
+developers; and</p></li>
+<li><p>variants, <em>i.e.</em>, modules whose configuration bindings differ from
+those defaults.</p></li>
+</ul>
+<p>Its contents are fixed when it is distributed. Importing it registers them in
+a module manager.</p>
+<p>In summary:</p>
+<ul class="simple">
+<li><p><strong>Responsible for:</strong> what a user gets by importing it.</p></li>
+<li><p><strong>Is not:</strong> involved in a calculation. Once imported, its contents belong to
+the module manager.</p></li>
+</ul>
+</section>
+<section id="module-manager">
+<span id="designv2-module-manager"></span><h2>Module Manager<a class="headerlink" href="#module-manager" title="Link to this heading"></a></h2>
+<p>The module manager is the user’s registry. It maps names to modules and
+variants, imports plugins, and resolves module graphs.</p>
+<ul class="simple">
+<li><p><strong>Responsible for:</strong> the modules a user can choose from. Tracking overlays to
+registered modules.</p></li>
+<li><p><strong>Is not:</strong> changed by resolving or running anything.</p></li>
+</ul>
+</section>
+<section id="path">
+<span id="designv2-path"></span><h2>Path<a class="headerlink" href="#path" title="Link to this heading"></a></h2>
+<p>A <strong>path</strong> names a variable, <em>i.e.</em>, a parameter or a submodule, in a graph
+of modules by the names of the submodules that lead to it, followed by the
+variable’s name, <em>e.g.</em>, <code class="docutils literal notranslate"><span class="pre">&quot;SCF/Fock</span> <span class="pre">builder/Threshold&quot;</span></code>.</p>
+<ul class="simple">
+<li><p>A path that starts with <code class="docutils literal notranslate"><span class="pre">/</span></code> starts at the root. Any other path may be a
+suffix of a full path.</p></li>
+<li><p>A path may contain the wildcard <code class="docutils literal notranslate"><span class="pre">**</span></code>, which matches any number of
+submodule names, <em>e.g.</em>, <code class="docutils literal notranslate"><span class="pre">&quot;**/Four-center</span> <span class="pre">ERI&quot;</span></code> matches every submodule
+named <code class="docutils literal notranslate"><span class="pre">&quot;Four-center</span> <span class="pre">ERI&quot;</span></code>.</p></li>
+<li><p>A path without a wildcard must match exactly one variable. Matching none,
+<em>e.g.</em>, because of a misspelled name, or several, <em>e.g.</em>, because a suffix
+is not unique, is an error when the path is used.</p></li>
+<li><p>A path with a wildcard may match any number of variables, including none.</p></li>
+</ul>
+<p>In summary:</p>
+<ul class="simple">
+<li><p><strong>Responsible for:</strong> naming variables wherever configuration bindings are
+made or inspected, <em>i.e.</em>, in overlays and in module graphs.</p></li>
+<li><p><strong>Is not:</strong> a place. Paths name the variables of modules, so all paths that
+reach a module bound in several places name the same variables. Paths also
+name a module where it is declared, not where a driver binds it at run
+time.</p></li>
+</ul>
+</section>
+<section id="module-graph">
+<span id="designv2-module-graph"></span><h2>Module Graph<a class="headerlink" href="#module-graph" title="Link to this heading"></a></h2>
+<p>A module graph is a ready-to-run calculation. It is made by resolving a module:
+every submodule is bound, every driver has configured its subtree, and the
+result is checked to be ready to run. If memoization is to return to PluginPlay,
+its natural place is in the module graph because memoization should be done on
+a calculation-by-calculation basis. Trying to have memoization double as long-
+term storage was a pain point in the first design.</p>
+<ul class="simple">
+<li><p><strong>Responsible for:</strong> being the one place where the user configures a
+calculation. Its parameters are the parameters of every module in it,
+including every driver, named by paths (see <a class="reference internal" href="#path">Path</a>). It
+knows each configuration binding, the rules and bindings that are
+inactive, and why the calculation is or is not ready.</p></li>
+<li><p><strong>Is not:</strong> the module manager. Configuring a module graph changes only
+that module graph.</p></li>
+<li><p><strong>Relations:</strong> its nodes are modules. A module bound in several places is
+one node, so a binding made on it applies in every place.</p></li>
+</ul>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>The first design used <code class="docutils literal notranslate"><span class="pre">ModuleGraph</span></code> for the <em>unresolved</em> graph of
+settings the module manager kept for each module, and <code class="docutils literal notranslate"><span class="pre">CallGraph</span></code> for
+the resolved one. In this design a module graph is the resolved
+calculation, and the term “call graph” is not used.</p>
+</div>
+</section>
+<section id="run-trace">
+<span id="designv2-run-trace"></span><h2>Run Trace<a class="headerlink" href="#run-trace" title="Link to this heading"></a></h2>
+<p>A run trace records what a module graph actually did when it ran: which
+modules ran, which submodule bindings drivers made at run time, which
+configuration bindings were inactive in each place, which calls each constant
+module answered itself and which it passed on, and, optionally, the
+result bindings of each call.</p>
+<ul class="simple">
+<li><p><strong>Responsible for:</strong> showing what the module graph could not show before
+the run, <em>i.e.</em>, what drivers decided from data.</p></li>
+<li><p><strong>Is not:</strong> a way to configure anything.</p></li>
+</ul>
+</section>
+<section id="constant-module">
+<span id="designv2-constant-module"></span><h2>Constant Module<a class="headerlink" href="#constant-module" title="Link to this heading"></a></h2>
+<p>A constant module is targeted memoization. It holds one or more entries, each
+of which is a set of input bindings and the result bindings computed for
+them, and the module it replaces, <em>i.e.</em>, the module that was bound to the
+submodule before it. It satisfies the same property type as that module. When
+it is called, it dispatches on the caller’s input bindings: if they match the
+input bindings of an entry, it returns that entry’s result bindings;
+otherwise, it calls the module it replaces with them. A submodule may be
+called several times with different input bindings, so a constant module
+replaces only the calls it has entries for. If no module was bound before it,
+a call which matches no entry is an error.</p>
+<p>The module a constant module replaces may itself be a constant module, so
+constant modules nest. A nest behaves like one constant module which holds
+the entries of all of them. When two hold an entry for the same input
+bindings, the outermost one wins.</p>
+<ul class="simple">
+<li><p><strong>Responsible for:</strong> letting a result be used wherever a module can be, so
+that a result can configure another calculation by being bound to a
+submodule, without returning that result for the wrong inputs.</p></li>
+<li><p><strong>Is not:</strong> general memoization. It compares input bindings only where a
+driver or the user put it, and it does not remember the results of the
+calls it passes on (see P2 of <a class="reference internal" href="statement_of_need.html#designv2-statement-of-need"><span class="std std-ref">Statement of Need</span></a>). Nor is it
+a way to bind an input. Input bindings are always made by the caller.</p></li>
+<li><p><strong>Relations:</strong> the module it replaces is already in the module graph, so
+binding a constant module adds no module that can run.</p></li>
+</ul>
+</section>
+<section id="invariants">
+<span id="designv2-invariants"></span><h2>Invariants<a class="headerlink" href="#invariants" title="Link to this heading"></a></h2>
+<p>The design keeps these true at all times:</p>
+<ol class="arabic simple">
+<li><p>Modules are immutable. Applying an overlay makes a new module.</p></li>
+<li><p>A module satisfies exactly one property type.</p></li>
+<li><p>Configuration bindings change only through overlays. Call bindings are made
+only by callers and modules.</p></li>
+<li><p>Only drivers change the configuration bindings of the modules below them.</p></li>
+<li><p>A driver binds at run time only its own submodules and constant modules,
+so every module that can run is a node of the module graph before the
+run.</p></li>
+<li><p>When several configuration bindings are made for the same variable, the
+one that wins is decided by the fixed order of importance in
+<a class="reference internal" href="#variables-and-bindings">Variables and Bindings</a>.</p></li>
+<li><p>A user’s binding beats a driver’s.</p></li>
+<li><p>Everything a user can do from C++, a user can do from Python, with the
+same meaning.</p></li>
+</ol>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="statement_of_need.html" class="btn btn-neutral float-left" title="Statement of Need" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="operations.html" class="btn btn-neutral float-right" title="Required Operations" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2020, NWChemEx Team.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

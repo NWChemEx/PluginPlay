@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+  <meta charset="utf-8" /><meta name="generator" content="Docutils 0.18.1: http://docutils.sourceforge.net/" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Required Operations &mdash; PluginPlay 1.0.0 documentation</title>
+      <link rel="stylesheet" href="../../_static/pygments.css" type="text/css" />
+      <link rel="stylesheet" href="../../_static/css/theme.css" type="text/css" />
+      <link rel="stylesheet" href="../../_static/custom.css" type="text/css" />
+  <!--[if lt IE 9]>
+    <script src="../../_static/js/html5shiv.min.js"></script>
+  <![endif]-->
+  
+        <script src="../../_static/jquery.js?v=5d32c60e"></script>
+        <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+        <script src="../../_static/documentation_options.js?v=8d563738"></script>
+        <script src="../../_static/doctools.js?v=888ff710"></script>
+        <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
+        <script async="async" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script src="../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+    <link rel="next" title="Proposals" href="proposals/index.html" />
+    <link rel="prev" title="Key Concepts" href="concepts.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../index.html">
+            
+              <img src="../../_static/full_logo.png" class="logo" alt="Logo"/>
+          </a>
+              <div class="version">
+                1.0.0
+              </div>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../../background/index.html">PluginPlay Background</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../features.html">List of PluginPlay Features</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../install.html">Installing PluginPlay</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../tutorials/index.html">PluginPlay Tutorials</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="../index.html">Developer Documentation</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../design/index.html">Design Topics</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="index.html">Design Topics (v2)</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="overview.html">Overview</a></li>
+<li class="toctree-l3"><a class="reference internal" href="statement_of_need.html">Statement of Need</a></li>
+<li class="toctree-l3"><a class="reference internal" href="concepts.html">Key Concepts</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">Required Operations</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#distribution">Distribution</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#import">Import</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#configuration">Configuration</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#driver-reconfiguration">Driver Reconfiguration</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#execution">Execution</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#traceability">Traceability</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#walkthrough-crude-then-accurate">Walkthrough: Crude, then Accurate</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="proposals/index.html">Proposals</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../how_does_run_as_work.html">How Does run_as work?</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../faqs.html">PluginPlay Frequently Asked Questions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../bibliography/bibliography.html">References</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">APIs:</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference external" href="https://nwchemex.github.io/PluginPlay/pluginplay_cxx_api/index.html">C++ API</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../index.html">PluginPlay</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../index.html">Developer Documentation</a></li>
+          <li class="breadcrumb-item"><a href="index.html">Design Topics (v2)</a></li>
+      <li class="breadcrumb-item active">Required Operations</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../../_sources/developer/designv2/operations.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="required-operations">
+<span id="designv2-operations"></span><h1>Required Operations<a class="headerlink" href="#required-operations" title="Link to this heading"></a></h1>
+<p>This page lists the operations the second design must support, using the
+pieces defined in <a class="reference internal" href="concepts.html#designv2-concepts"><span class="std std-ref">Key Concepts</span></a>. The operations are grouped by the
+stage at which they happen:</p>
+<ul class="simple">
+<li><p><strong>distribution</strong>, when developers write a plugin, up to the point the
+plugin is distributed;</p></li>
+<li><p><strong>import</strong>, when plugins are imported;</p></li>
+<li><p><strong>configuration</strong>, before a calculation runs;</p></li>
+<li><p><strong>driver reconfiguration</strong>, when drivers configure their subtrees; and</p></li>
+<li><p><strong>execution</strong>, while a calculation runs.</p></li>
+</ul>
+<p>A stage is defined by who decides, not by when code runs. For example, a user
+who defines a module implementation in a Python script performs a
+distribution operation, although the definition, the import, and the
+calculation happen in one session.</p>
+<p>Each operation says who performs it (its <em>actor</em>), what it takes and gives,
+the rules it follows, and which of the pain points in
+<a class="reference internal" href="statement_of_need.html#designv2-statement-of-need"><span class="std std-ref">Statement of Need</span></a> it addresses, by their identifiers (P1,
+P2, <em>etc.</em>). No API is designed here. An operation which is not trivial ends
+with pseudocode, written in terms of the concepts. The pseudocode shows what
+the operation does, not how it is called from C++ or Python. Every step that
+changes a module makes a new module, since modules are immutable.</p>
+<figure class="align-center" id="id1">
+<img alt="The developer, user, framework, and driver, with arrows labeled by the operations each performs, pointing at the pieces they act on." src="../../_images/actor_diagram.excalidraw.png" />
+<figcaption>
+<p><span class="caption-number">Fig. 16 </span><span class="caption-text">The actors and the operations they perform. Each arrow points from an
+actor to the piece its operations act on. A piece’s color is the stage at
+which it is made.</span><a class="headerlink" href="#id1" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<section id="distribution">
+<h2>Distribution<a class="headerlink" href="#distribution" title="Link to this heading"></a></h2>
+<section id="declare-a-property-type">
+<h3>Declare a Property Type<a class="headerlink" href="#declare-a-property-type" title="Link to this heading"></a></h3>
+<ul class="simple">
+<li><p><strong>Actor:</strong> a developer.</p></li>
+<li><p><strong>Takes / gives:</strong> the names and types of its inputs and results, and,
+optionally, a property type to derive it from / a property type.</p></li>
+<li><p><strong>Rules:</strong> a derived property type has the fields of its base followed by
+the fields it adds. Deriving is a way to declare fields: a module of a
+derived property type is not run as its base (see
+<a class="reference internal" href="concepts.html#designv2-property-type"><span class="std std-ref">Property Type</span></a>, and
+<a class="reference internal" href="proposals/upcasting_property_types.html#designv2-upcasting-property-types"><span class="std std-ref">Upcasting Property Types</span></a> for a proposal that enables it).
+An input is a value every caller has. A value that only some
+implementations need is a parameter of those implementations.</p></li>
+</ul>
+</section>
+<section id="define-a-module-implementation">
+<h3>Define a Module Implementation<a class="headerlink" href="#define-a-module-implementation" title="Link to this heading"></a></h3>
+<ul class="simple">
+<li><p><strong>Actor:</strong> a developer.</p></li>
+<li><p><strong>Takes / gives:</strong> the property type it satisfies; its parameters, and its
+submodules with the property types they must satisfy, each with an
+optional default binding; its description and citations; and the code
+which computes the result bindings from the input bindings / a module
+implementation.</p></li>
+<li><p><strong>Rules:</strong> an implementation satisfies exactly one property type. A
+default submodule binding names a module by its key, which may be a module
+of another plugin, and is looked up when a module graph is resolved. The
+implementation does not change after it is defined.</p></li>
+<li><p><strong>Addresses:</strong> P7.</p></li>
+</ul>
+<p>Say we’re making the module for <span class="math notranslate nohighlight">\(g\)</span> in the motivating example of
+<a class="reference internal" href="statement_of_need.html#designv2-statement-of-need"><span class="std std-ref">Statement of Need</span></a>. In pseudocode, defining its module
+implementation would look like this:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>module implementation &quot;Iterate&quot;
+   satisfies    property type &quot;Solve&quot;
+   parameter    &quot;Tolerance&quot;, a real number, default 1e-6
+   submodule    &quot;Guess&quot;, of property type &quot;Guess&quot;,
+                default the module with key &quot;Zero guess&quot;
+   submodule    &quot;f&quot;, of property type &quot;Evaluate&quot;
+   description  ...
+   citations    ...
+
+   run(input bindings, parameter bindings, submodule bindings)
+      x = run &quot;Guess&quot; with (problem)
+      repeat
+         x = update x using run &quot;f&quot; with (problem, x)
+      until the change in x is below &quot;Tolerance&quot;
+      return result bindings (x)
+</pre></div>
+</div>
+</section>
+<section id="define-a-driver-implementation">
+<h3>Define a Driver Implementation<a class="headerlink" href="#define-a-driver-implementation" title="Link to this heading"></a></h3>
+<p>A driver implementation is a module implementation, so everything in
+<a class="reference internal" href="#define-a-module-implementation">Define a Module Implementation</a> applies. This section lists only what a
+driver adds.</p>
+<ul class="simple">
+<li><p><strong>Actor:</strong> a developer.</p></li>
+<li><p><strong>Takes / gives:</strong> what a module implementation takes, plus the code which
+configures the driver’s subtree / a driver implementation.</p></li>
+<li><p><strong>Rules:</strong></p>
+<ul>
+<li><p>The configuring code is a pure function: it reads the driver’s parameter
+bindings, and the configuration bindings of the modules below it, and
+returns an overlay. It can not read input bindings (see
+<a class="reference internal" href="#configure-a-subtree">Configure a Subtree</a>).</p></li>
+<li><p>The code which computes the results may also rewire the driver’s
+submodules, binding only the driver’s own submodules and constant
+modules (see <a class="reference internal" href="#rewire-at-run-time">Rewire at Run Time</a>).</p></li>
+<li><p>Before either makes an overlay, it may inspect the bindings of the
+driver’s subtree. If a change it needs has no target, it throws; if an
+optional change has no target, it leaves the change out.</p></li>
+<li><p>A user’s binding always beats the driver’s. If the driver’s results
+would be wrong when the user overrides one of its bindings, the driver
+checks for that when it runs, and throws.</p></li>
+<li><p>A module implementation which is not a driver implementation can do
+neither.</p></li>
+</ul>
+</li>
+</ul>
+<p>The algorithm described in <a class="reference internal" href="statement_of_need.html#designv2-statement-of-need"><span class="std std-ref">Statement of Need</span></a> encompasses
+the <span class="math notranslate nohighlight">\(g\)</span> and <span class="math notranslate nohighlight">\(f\)</span> modules and is a driver charged with configuring
+<span class="math notranslate nohighlight">\(f\)</span> based on the user’s preferences. In pseudocode, the driver
+implementation would look like:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>driver implementation &quot;Optimizer&quot;
+   # everything a module implementation declares, e.g.,
+   parameter    &quot;Method for f&quot;, default &quot;A&quot;
+   submodule    &quot;g&quot;, of property type &quot;Solve&quot;
+
+   configure(parameter bindings, view of the subtree) -&gt; overlay
+      # see Configure a Subtree
+
+   run(input bindings, parameter bindings, submodule bindings)
+      # may rewire its submodules, see Rewire at Run Time
+      if a binding of the user makes the results wrong: throw
+      return result bindings
+</pre></div>
+</div>
+</section>
+<section id="define-a-plugin">
+<h3>Define a Plugin<a class="headerlink" href="#define-a-plugin" title="Link to this heading"></a></h3>
+<ul class="simple">
+<li><p><strong>Actor:</strong> a developer.</p></li>
+<li><p><strong>Takes / gives:</strong> module implementations, each with a key, and variants /
+a plugin.</p></li>
+<li><p><strong>Rules:</strong> a plugin’s contents are fixed when it is distributed. A plugin
+configures modules only through its variants, never by changing
+modules of a module manager, so its configuration does not depend on the
+order in which plugins are imported.</p></li>
+<li><p><strong>Addresses:</strong> P5.</p></li>
+</ul>
+</section>
+</section>
+<section id="import">
+<h2>Import<a class="headerlink" href="#import" title="Link to this heading"></a></h2>
+<section id="import-a-plugin">
+<h3>Import a Plugin<a class="headerlink" href="#import-a-plugin" title="Link to this heading"></a></h3>
+<ul class="simple">
+<li><p><strong>Actor:</strong> the user.</p></li>
+<li><p><strong>Takes / gives:</strong> a plugin and a module manager / the module manager,
+holding the plugin’s implementations and variants, each registered
+as below.</p></li>
+<li><p><strong>Rules:</strong> importing never resolves anything, so plugins may be imported in
+any order. A default submodule binding that names another plugin’s module
+is not looked up until a module graph is resolved.</p></li>
+</ul>
+</section>
+<section id="register-an-implementation">
+<h3>Register an Implementation<a class="headerlink" href="#register-an-implementation" title="Link to this heading"></a></h3>
+<ul class="simple">
+<li><p><strong>Actor:</strong> the framework, when a plugin is imported, or the user.</p></li>
+<li><p><strong>Takes / gives:</strong> a module implementation and a name / a module, with the
+developer’s defaults, stored under that name.</p></li>
+<li><p><strong>Rules:</strong> a name is unique within a module manager.</p></li>
+</ul>
+</section>
+<section id="register-a-variant">
+<h3>Register a Variant<a class="headerlink" href="#register-a-variant" title="Link to this heading"></a></h3>
+<ul class="simple">
+<li><p><strong>Actor:</strong> the framework, when a plugin is imported, or the user.</p></li>
+<li><p><strong>Takes / gives:</strong> a name, the name of a base module, and an overlay / a
+variant stored under that name.</p></li>
+<li><p><strong>Rules:</strong> the variant is derived from the base module’s value when
+it is looked up, not when it is registered, so the order in which a plugin
+registers variants and changes base modules does not matter. A
+variant may be the base of another variant; a cycle is an
+error.</p></li>
+<li><p><strong>Addresses:</strong> P5.</p></li>
+</ul>
+<p>Say we want to declare a variant <code class="docutils literal notranslate"><span class="pre">V</span></code> based on a base module <code class="docutils literal notranslate"><span class="pre">B</span></code> and an
+overlay <code class="docutils literal notranslate"><span class="pre">O</span></code>. In pseudocode:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span># register variant V, with base B and overlay O, in module manager MM
+MM[V] = (B, O)                        # stored as given, not applied
+
+look up V in MM
+   if looking up B reaches V again: error # (it&#39;s a cycle)
+   base = look up B in MM                 # B&#39;s current value
+   return apply O to base
+</pre></div>
+</div>
+</section>
+</section>
+<section id="configuration">
+<h2>Configuration<a class="headerlink" href="#configuration" title="Link to this heading"></a></h2>
+<section id="resolve-a-module-graph">
+<h3>Resolve a Module Graph<a class="headerlink" href="#resolve-a-module-graph" title="Link to this heading"></a></h3>
+<ul>
+<li><p><strong>Actor:</strong> the user, or the framework when the user runs a module of the
+module manager directly.</p></li>
+<li><p><strong>Takes / gives:</strong> the name of a module or variant / a module graph.</p></li>
+<li><p><strong>Rules:</strong></p>
+<ol class="arabic simple">
+<li><p>Bind every submodule, following its submodule binding, which may be
+the developer’s default, and looking up keys and variants in the
+module manager. A key that names no module leaves the submodule
+unbound.</p></li>
+<li><p>Let every driver configure its subtree (see <a class="reference internal" href="#driver-reconfiguration">Driver Reconfiguration</a>).</p></li>
+<li><p>Check that the result is ready. If it is not, resolving fails and says
+which parameters or submodules are unbound.</p></li>
+</ol>
+<p>Resolving does not change the module manager.</p>
+</li>
+</ul>
+<p>Say we want the module graph whose root is module <code class="docutils literal notranslate"><span class="pre">N</span></code> with overlay <code class="docutils literal notranslate"><span class="pre">O</span></code>
+applied to it. In pseudocode:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span># Auxiliary function needed to bind submodules recursively.
+bind submodules of module M -&gt; module
+   for each submodule S of M
+      if S is bound to a module X
+         bind S to (bind submodules of X)
+      else if S has a default key K, and MM has K
+         bind S to (bind submodules of (look up K in MM))
+      else
+         leave S unbound
+   return M
+
+resolve N in module manager MM, with overlay O -&gt; module graph
+   root = bind submodules of (look up N in MM)
+   root = configure root with O    # see Order of Configuration
+   if root is not ready
+      fail, naming each unbound parameter and submodule by its path
+   return module graph (N, root, O)
+</pre></div>
+</div>
+<p>Note that the module graph needs <code class="docutils literal notranslate"><span class="pre">N</span></code> and <code class="docutils literal notranslate"><span class="pre">O</span></code> in case the caller wants to
+change bindings again, <em>i.e.</em>, if a binding changes the module graph must be
+re-resolved.</p>
+</section>
+<section id="inspect-a-module-graph">
+<h3>Inspect a Module Graph<a class="headerlink" href="#inspect-a-module-graph" title="Link to this heading"></a></h3>
+<ul class="simple">
+<li><p><strong>Actor:</strong> the user; or a driver, on its subtree, while it configures its
+subtree or runs.</p></li>
+<li><p><strong>Takes / gives:</strong> a module graph, or the driver’s submodules, and,
+optionally, a path / its configuration bindings; its inactive rules and
+bindings; and whether it is ready, and why not.</p></li>
+<li><p><strong>Rules:</strong> inspecting never changes anything. The user sees the module
+graph after every driver has configured its subtree, and what drivers
+decide at run time is shown by the run trace (see
+<a class="reference internal" href="#record-the-run-trace">Record the Run Trace</a>). A driver sees only its subtree.</p></li>
+</ul>
+</section>
+<section id="change-a-binding">
+<h3>Change a Binding<a class="headerlink" href="#change-a-binding" title="Link to this heading"></a></h3>
+<ul class="simple">
+<li><p><strong>Actor:</strong> the user, on a module of the module manager or on a module
+graph.</p></li>
+<li><p><strong>Takes / gives:</strong> the path of a parameter and a value, or of a
+submodule and a module / a module or module graph with that configuration
+binding changed.</p></li>
+<li><p><strong>Rules:</strong> changing a binding is applying a one-rule overlay made by the
+user. On a module graph, the module graph is resolved again, so drivers
+configure their subtrees with the new binding. A path without a wildcard
+that matches no variable, or more than one, is an error.</p></li>
+<li><p><strong>Addresses:</strong> P5. A module graph is reconfigured by changing a binding,
+not by copying modules and their wiring.</p></li>
+</ul>
+<p>In pseudocode:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>change the binding at path p to value v, on module graph G
+   if p has no wildcard, and matches no variable or several: error
+   O = G&#39;s overlay, followed by the rule (p, v)
+   return resolve G&#39;s root name N, with overlay O
+
+change the binding at path p to value v, on module N of MM
+   MM[N] = apply the overlay [(p, v)] to MM[N]
+</pre></div>
+</div>
+<p>A driver changes the bindings of its subtree by <a class="reference internal" href="#configure-a-subtree">Configure a Subtree</a>,
+before the calculation runs, and by <a class="reference internal" href="#rewire-at-run-time">Rewire at Run Time</a>, while it runs.</p>
+</section>
+<section id="apply-an-overlay">
+<h3>Apply an Overlay<a class="headerlink" href="#apply-an-overlay" title="Link to this heading"></a></h3>
+<ul class="simple">
+<li><p><strong>Actor:</strong> the user, a plugin, or a driver.</p></li>
+<li><p><strong>Takes / gives:</strong> a module and an overlay / a new module.</p></li>
+<li><p><strong>Rules:</strong></p>
+<ul>
+<li><p>Rules are applied in order. A later rule wins over an earlier one of the
+same overlay.</p></li>
+<li><p>Paths match the modules as they were before the overlay, so a rule
+never matches what another rule of the same overlay inserted.</p></li>
+<li><p>A rule that matches nothing is inactive: it does nothing, and it is
+reported.</p></li>
+<li><p>Whether a binding the overlay makes wins over one made by someone else,
+<em>e.g.</em>, a driver or the user, is decided by the order of importance of
+configuration bindings (see <a class="reference internal" href="concepts.html#designv2-variables-and-bindings"><span class="std std-ref">Variables and Bindings</span></a>).</p></li>
+</ul>
+</li>
+</ul>
+<p>In pseudocode:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>apply overlay O, made by maker K, to module M -&gt; module
+   result = M
+   for each rule (path p, value v) of O, in order
+      targets = the variables of M matched by p  # N.b., M, not result
+      if targets is empty
+         report the rule as inactive
+      for each variable t in targets
+         if t&#39;s binding in result was made by someone more important than K
+            leave it
+         else
+            bind t to v in result        # a later rule overwrites
+   return result
+</pre></div>
+</div>
+</section>
+<section id="wrap-a-submodule">
+<h3>Wrap a Submodule<a class="headerlink" href="#wrap-a-submodule" title="Link to this heading"></a></h3>
+<ul class="simple">
+<li><p><strong>Actor:</strong> the user, a plugin, or a driver, as the value of an overlay rule.</p></li>
+<li><p><strong>Takes / gives:</strong> a path, a module, and the name of one of that
+module’s submodules / the module bound in place of each match, with the
+module that was there bound to the named submodule.</p></li>
+<li><p><strong>Rules:</strong> the wrapping module must satisfy the property type of the place
+it is bound. Its named submodule must accept the module it wraps. Wrapping
+is how a module is put around another module, e.g., a converter between two
+type systems, or an adapter between two property types.</p></li>
+<li><p><strong>Addresses:</strong> P4, and need 5 (wrap an existing module) of the motivating
+example.</p></li>
+</ul>
+<p>In pseudocode, for the rule (<code class="docutils literal notranslate"><span class="pre">p</span></code>, wrap <code class="docutils literal notranslate"><span class="pre">W</span></code> around submodule <code class="docutils literal notranslate"><span class="pre">&quot;s&quot;</span></code>) where
+<code class="docutils literal notranslate"><span class="pre">W</span></code> has a submodule <code class="docutils literal notranslate"><span class="pre">&quot;s&quot;</span></code>:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>for each submodule t matched by p
+   old = the module bound to t
+   bind t to (W with &quot;s&quot; bound to old)
+</pre></div>
+</div>
+</section>
+</section>
+<section id="driver-reconfiguration">
+<h2>Driver Reconfiguration<a class="headerlink" href="#driver-reconfiguration" title="Link to this heading"></a></h2>
+<section id="configure-a-subtree">
+<h3>Configure a Subtree<a class="headerlink" href="#configure-a-subtree" title="Link to this heading"></a></h3>
+<ul class="simple">
+<li><p><strong>Actor:</strong> a driver.</p></li>
+<li><p><strong>Takes / gives:</strong> the driver’s parameter bindings, and the configuration
+bindings of the modules below it / an overlay.</p></li>
+<li><p><strong>Rules:</strong></p>
+<ul>
+<li><p>Configuring is a pure function of configuration bindings. It can not see
+input bindings, which are only made when the driver is called. It is run
+whenever a module graph is resolved, so the same configuration bindings
+always give the same overlay.</p></li>
+<li><p>Before it makes its overlay, the driver may inspect its subtree, which
+shows the bindings of the user and of outer drivers (see
+<a class="reference internal" href="#order-of-configuration">Order of Configuration</a>). If a change it needs has no target, it
+throws. If an optional change has no target, it leaves the change out.</p></li>
+<li><p>The driver can not see what the drivers below it will change (see
+<a class="reference internal" href="#conflicting-reads-and-writes">Conflicting Reads and Writes</a>). A decision which depends on that is
+made at run time instead (see <a class="reference internal" href="#rewire-at-run-time">Rewire at Run Time</a>).</p></li>
+</ul>
+</li>
+</ul>
+<p>In pseudocode, for the driver of the walkthrough below, assume that the driver
+is trying to set the submodule <code class="docutils literal notranslate"><span class="pre">&quot;**/f&quot;</span></code> and the parameter <code class="docutils literal notranslate"><span class="pre">&quot;**/Log</span> <span class="pre">level&quot;</span></code>
+such that the submodule is a required change and the parameter is optional:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>configure(parameter bindings, view of the subtree) -&gt; overlay
+   O = empty overlay
+   if the view matches no &quot;**/f&quot;: throw   # a change it needs
+   add the rule (&quot;**/f&quot;, the module named by &quot;Method for f&quot;) to O
+   if the view matches &quot;**/Log level&quot;     # an optional change
+      add the rule (&quot;**/Log level&quot;, &quot;quiet&quot;) to O
+   return O
+</pre></div>
+</div>
+<p>Note this returns the overlay to apply in the driver’s run method. Since the
+driver’s overlay is internal to the driver it is not recorded in the Module
+Manager or added to the subtree’s overlay.</p>
+<section id="order-of-configuration">
+<h4>Order of Configuration<a class="headerlink" href="#order-of-configuration" title="Link to this heading"></a></h4>
+<p>A driver <em>D</em> is configured with the rules that outer drivers and the user
+have already applied above it:</p>
+<ol class="arabic simple">
+<li><p>Those rules are applied to <em>D</em>’s subtree, so <em>D</em> sees what an outer
+driver or the user bound, <em>e.g.</em>, a parameter of <em>D</em>, or a submodule
+below it.</p></li>
+<li><p><em>D</em> configures its subtree, reading those bindings, and its overlay is
+applied.</p></li>
+<li><p>The rules from above are applied again over the result. The outer driver,
+or the user, wins, and its paths also match modules that <em>D</em> just
+bound.</p></li>
+<li><p>The children of <em>D</em> are configured the same way, with the rules from above
+and <em>D</em>’s overlay.</p></li>
+</ol>
+<p>In pseudocode, where <code class="docutils literal notranslate"><span class="pre">R</span></code> are the overlays from above, <em>i.e.</em>, the user’s
+overlay at the root:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>configure module M with overlays R from above -&gt; module
+   M = apply R to M
+   if M is a driver
+      O = configure of M (its parameter bindings, a view of its subtree)
+      record the bindings that configure read
+      M = apply R to (apply O to M)       # R wins over O
+      R = O followed by R                 # so that R still wins below
+   for each submodule S of M
+      bind S to (configure (the module bound to S) with R)
+   return M
+</pre></div>
+</div>
+</section>
+<section id="conflicting-reads-and-writes">
+<h4>Conflicting Reads and Writes<a class="headerlink" href="#conflicting-reads-and-writes" title="Link to this heading"></a></h4>
+<p>A driver that reads a configuration binding which its own overlay, or the
+overlay of a driver below it, changes, would see a value which its overlay then
+replaces. Resolving records the bindings each driver reads and reports such a
+conflict as an error.</p>
+<p>In pseudocode, once every driver has configured its subtree:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>for each driver D, and each binding b that D&#39;s configure read
+   if b&#39;s value now differs from the value D read
+      error: D read b, and D or a driver below it changed b
+</pre></div>
+</div>
+</section>
+</section>
+</section>
+<section id="execution">
+<h2>Execution<a class="headerlink" href="#execution" title="Link to this heading"></a></h2>
+<section id="run-a-module-graph">
+<h3>Run a Module Graph<a class="headerlink" href="#run-a-module-graph" title="Link to this heading"></a></h3>
+<ul class="simple">
+<li><p><strong>Actor:</strong> the user, or a module calling a submodule.</p></li>
+<li><p><strong>Takes / gives:</strong> a module graph and the input bindings of a property
+type / the result bindings of the property type, and a run trace.</p></li>
+<li><p><strong>Rules:</strong> a module graph that is not ready can not be run. Running never
+changes the module graph or the module manager.</p></li>
+</ul>
+</section>
+<section id="rewire-at-run-time">
+<h3>Rewire at Run Time<a class="headerlink" href="#rewire-at-run-time" title="Link to this heading"></a></h3>
+<ul class="simple">
+<li><p><strong>Actor:</strong> a driver, while it runs.</p></li>
+<li><p><strong>Takes / gives:</strong> one of the driver’s submodules and an overlay / a new
+module, which the driver may run.</p></li>
+<li><p><strong>Rules:</strong></p>
+<ul>
+<li><p>The overlay may bind only the driver’s own submodules and constant
+modules. Every module it binds is therefore already in the module graph,
+where its configuration bindings can be inspected and changed.</p></li>
+<li><p>The new module is resolved like a module graph: the drivers below it
+configure their subtrees again, in the <a class="reference internal" href="#order-of-configuration">Order of Configuration</a>, and a
+result that is not ready is an error. A driver can not make, at run
+time, a configuration which resolving would not allow.</p></li>
+<li><p>The new module is used only by the driver’s call. Other users of the
+submodule see it unchanged.</p></li>
+<li><p>Before it makes the overlay, the driver may inspect the submodule, whose
+configuration is final. If a change it needs has no target, it throws;
+if an optional change has no target, it leaves the change out.</p></li>
+<li><p>The overlay is the driver’s, so a user’s binding beats it. If that would
+make the driver’s results wrong, the driver checks the new module, and
+throws.</p></li>
+</ul>
+</li>
+<li><p><strong>Addresses:</strong> need 1 (two different configurations) of the motivating
+example in <a class="reference internal" href="statement_of_need.html#designv2-statement-of-need"><span class="std std-ref">Statement of Need</span></a>.</p></li>
+</ul>
+<p>In pseudocode, inside the run of driver <code class="docutils literal notranslate"><span class="pre">D</span></code>, where <code class="docutils literal notranslate"><span class="pre">R</span></code> are the overlays
+from above <code class="docutils literal notranslate"><span class="pre">D</span></code>:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>S  = the module bound to D&#39;s submodule &quot;g&quot;
+O  = an overlay D makes from data
+if a rule of O binds a module that is neither one of D&#39;s submodules
+   nor a constant module: error
+S2 = configure (apply O to S) with overlays R  # see Order of Configuration
+if S2 is not ready: error
+if a binding of the user in S2 makes D&#39;s results wrong: throw
+record in the run trace that D bound S2 in place of S
+r  = run S2 with (inputs)                      # only this call uses S2
+</pre></div>
+</div>
+</section>
+<section id="bind-a-result-as-a-module">
+<h3>Bind a Result as a Module<a class="headerlink" href="#bind-a-result-as-a-module" title="Link to this heading"></a></h3>
+<ul class="simple">
+<li><p><strong>Actor:</strong> a driver, or the user.</p></li>
+<li><p><strong>Takes / gives:</strong> one or more entries, each a set of input bindings and the
+result bindings computed for them, and the module bound to the submodule
+the results will replace / a constant module.</p></li>
+<li><p><strong>Rules:</strong></p>
+<ul>
+<li><p>The constant module satisfies the property type of the module it
+replaces.</p></li>
+<li><p>When it is called with the input bindings of one of its entries, it
+returns that entry’s result bindings. When it is called with other input
+bindings, it calls the module it replaces, so a submodule which is called
+several times with different inputs gets stored results only for the
+calls there are entries for. A result is never returned for the wrong
+inputs.</p></li>
+<li><p>If no module was bound to the submodule, a call which matches no entry is
+an error.</p></li>
+<li><p>The module replaced may itself be a constant module, so binding a result
+where a constant module is already bound nests the two. The outer one is
+checked first, so its entry wins when both hold one for the same input
+bindings.</p></li>
+<li><p>Input bindings are compared only in the constant module, and the results
+of the calls it passes on are not remembered.</p></li>
+<li><p>The run trace records, for each call, whether the constant module
+returned its result bindings or called the module it replaces.</p></li>
+</ul>
+</li>
+<li><p><strong>Addresses:</strong> P1, P2, and need 3 (a result used as an input) of the
+motivating example.</p></li>
+</ul>
+<p>In pseudocode:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>bind entries E as a module, at the submodule at path p
+   X = the module bound at p, or nothing   # X may be a constant module
+   bind p to the constant module (E, X)
+
+run constant module (E, X) with input bindings I
+   if E has an entry (I_e, results_e) with I_e equal to I
+      record in the run trace that the constant module answered
+      return results_e
+   if X is nothing: error
+   record in the run trace that the call was passed on
+   return run X with I                     # the results are not stored
+</pre></div>
+</div>
+</section>
+<section id="share-an-intermediate">
+<h3>Share an Intermediate<a class="headerlink" href="#share-an-intermediate" title="Link to this heading"></a></h3>
+<ul class="simple">
+<li><p><strong>Actor:</strong> a driver.</p></li>
+<li><p><strong>Takes / gives:</strong> a module which computes an intermediate, and the
+paths of the submodules that need it / the driver’s subtree, with the
+intermediate bound once in every place.</p></li>
+<li><p><strong>Rules:</strong> the driver runs the module once, binds its result as a constant
+module, and rewires its subtree to use it. This is a use of <a class="reference internal" href="#bind-a-result-as-a-module">Bind a Result
+as a Module</a> and <a class="reference internal" href="#rewire-at-run-time">Rewire at Run Time</a>, not an operation of its own.</p></li>
+<li><p><strong>Addresses:</strong> P1, and P2, since memoization is applied only to the one
+call the driver chose, not to the whole module graph.</p></li>
+</ul>
+<p>In pseudocode, inside the run of driver <code class="docutils literal notranslate"><span class="pre">D</span></code>:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>I_x = the input bindings the submodules will call X with
+x   = run X with I_x
+C   = the constant module ({(I_x, x)}, X)
+O   = for each path p of a submodule that needs it, the rule (p, C)
+S2  = rewire D&#39;s submodule &quot;g&quot; with O        # see Rewire at Run Time
+r   = run S2 with (inputs)
+</pre></div>
+</div>
+</section>
+<section id="thread-state-across-iterations">
+<h3>Thread State Across Iterations<a class="headerlink" href="#thread-state-across-iterations" title="Link to this heading"></a></h3>
+<ul class="simple">
+<li><p><strong>Actor:</strong> a driver which iterates.</p></li>
+<li><p><strong>Takes / gives:</strong> a module whose property type takes the state as an input
+and returns the new state as a result / the state after each iteration.</p></li>
+<li><p><strong>Rules:</strong> the state is an ordinary input and result. The driver keeps it
+between iterations and passes it back in. Values which are expensive to
+build but do not change, are bound once, as constant
+modules, as in <a class="reference internal" href="#share-an-intermediate">Share an Intermediate</a>. State values may be handles to
+objects of other libraries, so they must be cheap to copy.</p></li>
+<li><p><strong>Addresses:</strong> P3</p></li>
+</ul>
+<p>In pseudocode, inside the run of driver <code class="docutils literal notranslate"><span class="pre">D</span></code>, whose submodule
+<code class="docutils literal notranslate"><span class="pre">&quot;Step&quot;</span></code> takes <code class="docutils literal notranslate"><span class="pre">(problem,</span> <span class="pre">state)</span></code> and returns the new state:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>step  = rewire D&#39;s submodule &quot;Step&quot;, binding the values which do not
+        change as constant modules        # see Share an Intermediate
+state = the initial state, from the inputs
+repeat
+   state = run step with (problem, state)
+until state is converged
+return the result bindings, from state
+</pre></div>
+</div>
+</section>
+<section id="dispatch">
+<h3>Dispatch<a class="headerlink" href="#dispatch" title="Link to this heading"></a></h3>
+<ul class="simple">
+<li><p><strong>Actor:</strong> a driver.</p></li>
+<li><p><strong>Takes / gives:</strong> a choice among modules / the chosen module.</p></li>
+<li><p><strong>Rules:</strong></p>
+<ul>
+<li><p>A choice made from a <em>parameter</em> is a driver configuring its subtree.</p></li>
+<li><p>A choice made from the <em>inputs</em>, <em>e.g.</em>, the type of an input, is made
+by a module written for it. See <a class="reference internal" href="proposals/dispatch_tables.html#designv2-dispatch-tables"><span class="std std-ref">Dispatch Tables</span></a> for a
+proposed module implementation, shipped with PluginPlay, which makes
+such modules declarative.</p></li>
+<li><p>A parameter that the dispatched-to modules share is bound on all of them
+by one overlay rule, whose path matches each of them with a wildcard.</p></li>
+</ul>
+</li>
+<li><p><strong>Addresses:</strong> P6.</p></li>
+</ul>
+<p>In pseudocode:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span># a choice from a parameter, made by a driver configuring its subtree
+configure(parameter bindings, view of the subtree) -&gt; overlay
+   return [(&quot;**/f&quot;, the module named by &quot;Method for f&quot;)]
+
+# a choice from the inputs, made by a module written for it
+implementation &quot;Dispatch on type&quot;
+   submodule &quot;For T1&quot;, and submodule &quot;For T2&quot;
+   run(input bindings, ...)
+      if x is of type T1: return run &quot;For T1&quot; with (x)
+      if x is of type T2: return run &quot;For T2&quot; with (x)
+      error: no module for the type of x
+
+# a parameter shared by the dispatched-to modules
+the rule (&quot;Dispatch on type/**/Tolerance&quot;, 1e-8)
+</pre></div>
+</div>
+</section>
+<section id="record-the-run-trace">
+<h3>Record the Run Trace<a class="headerlink" href="#record-the-run-trace" title="Link to this heading"></a></h3>
+<ul class="simple">
+<li><p><strong>Actor:</strong> the framework.</p></li>
+<li><p><strong>Takes / gives:</strong> a running module graph / a run trace.</p></li>
+<li><p><strong>Rules:</strong> the trace records which modules ran, which submodule bindings
+drivers made at run time, which configuration bindings were inactive in
+each place, and, when asked, the result bindings of each call.</p></li>
+</ul>
+</section>
+</section>
+<section id="traceability">
+<h2>Traceability<a class="headerlink" href="#traceability" title="Link to this heading"></a></h2>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 30%" />
+<col style="width: 70%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Need or pain point</p></th>
+<th class="head"><p>Operations</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Need 1. Two different configurations</p></td>
+<td><p><a class="reference internal" href="#rewire-at-run-time">Rewire at Run Time</a></p></td>
+</tr>
+<tr class="row-odd"><td><p>Need 2. Wiring chosen by a setting</p></td>
+<td><p><a class="reference internal" href="#configure-a-subtree">Configure a Subtree</a>, <a class="reference internal" href="#order-of-configuration">Order of Configuration</a></p></td>
+</tr>
+<tr class="row-even"><td><p>Need 3. A result used as an input</p></td>
+<td><p><a class="reference internal" href="#bind-a-result-as-a-module">Bind a Result as a Module</a></p></td>
+</tr>
+<tr class="row-odd"><td><p>Need 4. One place to set every setting</p></td>
+<td><p><a class="reference internal" href="#inspect-a-module-graph">Inspect a Module Graph</a>, <a class="reference internal" href="#change-a-binding">Change a Binding</a></p></td>
+</tr>
+<tr class="row-even"><td><p>Need 5. Wrap an existing module</p></td>
+<td><p><a class="reference internal" href="#wrap-a-submodule">Wrap a Submodule</a></p></td>
+</tr>
+<tr class="row-odd"><td><p>P1. Shared intermediates</p></td>
+<td><p><a class="reference internal" href="#share-an-intermediate">Share an Intermediate</a>, <a class="reference internal" href="#bind-a-result-as-a-module">Bind a Result as a Module</a></p></td>
+</tr>
+<tr class="row-even"><td><p>P2. Memoization</p></td>
+<td><p><a class="reference internal" href="#bind-a-result-as-a-module">Bind a Result as a Module</a>, <a class="reference internal" href="#share-an-intermediate">Share an Intermediate</a>,
+<a class="reference internal" href="#thread-state-across-iterations">Thread State Across Iterations</a></p></td>
+</tr>
+<tr class="row-odd"><td><p>P3. State across calls</p></td>
+<td><p><a class="reference internal" href="#thread-state-across-iterations">Thread State Across Iterations</a></p></td>
+</tr>
+<tr class="row-even"><td><p>P4. Type conversion</p></td>
+<td><p><a class="reference internal" href="#wrap-a-submodule">Wrap a Submodule</a>, <a class="reference internal" href="#share-an-intermediate">Share an Intermediate</a></p></td>
+</tr>
+<tr class="row-odd"><td><p>P5. Copying to reconfigure</p></td>
+<td><p><a class="reference internal" href="#change-a-binding">Change a Binding</a>, <a class="reference internal" href="#register-a-variant">Register a Variant</a>,
+<a class="reference internal" href="#rewire-at-run-time">Rewire at Run Time</a></p></td>
+</tr>
+<tr class="row-even"><td><p>P6. Dispatch modules</p></td>
+<td><p><a class="reference internal" href="#dispatch">Dispatch</a>, <a class="reference internal" href="#configure-a-subtree">Configure a Subtree</a>, <a class="reference internal" href="#apply-an-overlay">Apply an Overlay</a></p></td>
+</tr>
+<tr class="row-odd"><td><p>P7. Modules with several property types</p></td>
+<td><p><a class="reference internal" href="#define-a-module-implementation">Define a Module Implementation</a>, <a class="reference internal" href="#bind-a-result-as-a-module">Bind a Result as a Module</a>,
+<a class="reference internal" href="#wrap-a-submodule">Wrap a Submodule</a></p></td>
+</tr>
+</tbody>
+</table>
+<p>The needs are those of the motivating example in
+<a class="reference internal" href="statement_of_need.html#designv2-statement-of-need"><span class="std std-ref">Statement of Need</span></a>.</p>
+</section>
+<section id="walkthrough-crude-then-accurate">
+<h2>Walkthrough: Crude, then Accurate<a class="headerlink" href="#walkthrough-crude-then-accurate" title="Link to this heading"></a></h2>
+<p>The iterative optimization of <a class="reference internal" href="statement_of_need.html#designv2-statement-of-need"><span class="std std-ref">Statement of Need</span></a>, can be seen as
+a sequence of the operations above. The key pieces:</p>
+<ul class="simple">
+<li><p>“Optimizer” is the driver module. It has a <code class="docutils literal notranslate"><span class="pre">&quot;Method</span> <span class="pre">for</span> <span class="pre">f&quot;</span></code> parameter that
+controls the mathematical form of <span class="math notranslate nohighlight">\(f\)</span>. We’ll assume that the choices for
+<span class="math notranslate nohighlight">\(f\)</span> are given by strings like “A”, “B”, <em>etc.</em>. We’ll assume it defaults
+to “A”. The driver’s submodules are “g”, and “Correction”.</p></li>
+<li><p>The user wants to run method “B” for <span class="math notranslate nohighlight">\(f\)</span>.</p></li>
+<li><p>Modules that can be used for “g” take the same inputs as “Optimizer”, get the
+guess from their own “Guess” submodule, have a “Tolerance” parameter to
+control convergence, and return the result of calling <span class="math notranslate nohighlight">\(f\)</span> with the
+converged guess.</p></li>
+<li><p>We’ll assume “g” is bound with the crude “Tolerance” value and the tight
+value is derived from it, e.g., its say a factor of 10 tighter. This avoids
+us needing to have the user provide both values.</p></li>
+<li><p>Modules that can be used for “Correction” wrap an <span class="math notranslate nohighlight">\(f\)</span> module and refine
+the answer somewhat, e.g., via an extrapolation.</p></li>
+</ul>
+<p>The pseudocode:</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>resolve &quot;Optimizer&quot;
+   Optimizer configures its subtree: binds every &quot;f&quot; to the module
+      named by &quot;Method for f&quot; (default &quot;A&quot;)
+
+bind parameter &quot;Method for f&quot; to &quot;B&quot;       (resolved again)
+
+run Optimizer(problem)
+   x1 = run g(problem)                     the crude pass, as configured
+   g2 = rewire g with the overlay
+           bind every &quot;Tolerance&quot;  to the accurate tolerance
+           bind &quot;Guess&quot;            to constant(x1)
+           wrap every &quot;f&quot;          with &quot;Correction&quot;
+   x* = run g2(problem)                    the accurate pass
+   return x*
+</pre></div>
+</div>
+<p>The crude pass is unchanged by the rewiring. Because “Correction” wraps
+whichever module was bound to “f”, it uses method “B” without being told.
+The run trace shows where the accurate pass’s modules were bound.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="concepts.html" class="btn btn-neutral float-left" title="Key Concepts" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="proposals/index.html" class="btn btn-neutral float-right" title="Proposals" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2020, NWChemEx Team.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
