@@ -26,7 +26,7 @@ together are a ``Binding<Field>`` (see :ref:`designv2_binding`). ``Field``
 derives from ``Variable`` (see :ref:`designv2_variable`), which holds the
 field's name, type, and description, and adds how the field is passed (e.g., by
 value or const reference). ``Field`` objects are owned by property type objects
-(see :ref:`designv2_property_type`).
+(see :ref:`designv2_property_type_class`).
 
 The first PluginPlay design had no design for the declaration of a ``Field``,
 instead ``ModuleInput`` and ``ModuleResult`` represented the binding (the
@@ -139,7 +139,7 @@ Existing Options
 - The first design's ``FieldTuple`` holds the fields of a property type, as
   ``(name, ModuleInput)`` or ``(name, ModuleResult)`` pairs, together with
   their C++ types. It is part of the property type (see
-  :ref:`designv2_property_type`), not a declaration of one field.
+  :ref:`designv2_property_type_class`), not a declaration of one field.
 
 None of those choices separate the declaration from the binding, so ``Field``
 is new.
@@ -229,7 +229,8 @@ Python
 
    import pluginplay as pp
 
-   for f in pt.inputs():   # pt is a property type
+   for b in pt.inputs():   # pt is a property type
+       f = b.variable()    # a pp.Field
        f.name()
        f.type()            # a TypeInfo
        f.is_cref()

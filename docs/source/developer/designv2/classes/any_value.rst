@@ -107,7 +107,7 @@ A6. No implicit conversions
    are not possible. This is because ``AnyValue`` knows ``U`` but not ``T`` and
    ``any_cast`` knows ``T``, but not ``U``. This is formalized by requiring all
    C++ conversion to occur in the property type (see
-   :ref:`designv2_property_type`).
+   :ref:`designv2_property_type_class`).
 
 A7. From Python *(v1)*
    Python objects have dynamic types. When an ``AnyValue`` holds a handle to a
@@ -374,8 +374,8 @@ Further Considerations
   else on the way from a module to its caller copies the result:
 
   - The property type must forward the results it wraps and unwrap them from
-    an rvalue result map (see :ref:`designv2_property_type`). The first design
-    does neither: ``wrap_results`` converts each result with
+    an rvalue result map (see :ref:`designv2_property_type_class`). The first
+    design does neither: ``wrap_results`` converts each result with
     ``static_cast<type>(value)``, which copies even when the module passes an
     rvalue, and ``unwrap_results`` copies it out of the ``AnyField``.
     ``Module::run_as`` also copied a property type's only result a third

@@ -66,6 +66,7 @@ options, the design, and what is left out.
    parameter
    binding
    binding_map
+   property_type
 
 .. _traits class idiom: https://nwchemex.github.io/author/idioms/traits_class/
 .. _PIMPL idiom: https://nwchemex.github.io/author/idioms/pimpl/

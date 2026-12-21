@@ -57,9 +57,9 @@ BM2. Unique names *(v1, changed)*
 
 BM3. Keeps the order of declaration *(new)*
    The fields of a property type are ordered (see
-   :ref:`designv2_property_type`), and documentation should list parameters
-   in the order the developer chose. The first design's maps are sorted by
-   name, so the order has to be kept elsewhere.
+   :ref:`designv2_property_type_class`), and documentation should list
+   parameters in the order the developer chose. The first design's maps are
+   sorted by name, so the order has to be kept elsewhere.
 
 BM4. Only declared variables *(new)*
    A binding can only be made for a variable which is in the map. Looking up

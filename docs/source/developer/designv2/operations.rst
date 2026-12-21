@@ -61,8 +61,8 @@ Declare a Property Type
 - **Actor:** a developer.
 - **Takes / gives:** the names and types of its inputs and results, and,
   optionally, a property type to derive it from / a property type.
-- **Rules:** a derived property type has the fields of its base followed by
-  the fields it adds. Deriving is a way to declare fields: a module of a
+- **Rules:** a derived property type has the fields it adds followed by
+  the fields of its base. Deriving is a way to declare fields: a module of a
   derived property type is not run as its base (see
   :ref:`designv2_property_type`, and
   :ref:`designv2_upcasting_property_types` for a proposal that enables it).
