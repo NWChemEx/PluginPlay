@@ -172,10 +172,9 @@ A11. Copies own their values *(v1)*
 
    ``AnyValue`` does not share values between copies. Modules are immutable
    values, and every change to a module makes a variant which shares the
-   bindings that did not change (see :ref:`designv2_module`). PluginPlay
-   shares a binding by holding it as a ``std::shared_ptr<const AnyValue>``, so
-   that where a value is shared, and that it is never changed, is explicit in
-   the type.
+   bindings that did not change (see :ref:`designv2_module`). Values are
+   shared by ``Binding``, which also ensures that a shared value is never
+   changed (see :ref:`designv2_binding`).
 
 A12. Thread safety *(v1)*
    Read-only operations on ``AnyValue`` objects may run in different threads
@@ -382,7 +381,7 @@ Further Considerations
     ``Module::run_as`` also copied a property type's only result a third
     time; that copy has been removed from the first design.
   - The run trace must not keep result values, or every result is copied
-    out of the run trace's ``std::shared_ptr<const AnyValue>`` (see
+    out of the binding it shares with the run trace (see
     :ref:`designv2_run_trace`).
   - A constant module keeps its results, so its callers always get copies. A
     result which is expensive to copy can be declared as

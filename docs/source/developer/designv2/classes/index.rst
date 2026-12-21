@@ -61,8 +61,11 @@ options, the design, and what is left out.
 
    type_info
    any_value
+   variable
    field
    parameter
+   binding
+   binding_map
 
 .. _traits class idiom: https://nwchemex.github.io/author/idioms/traits_class/
 .. _PIMPL idiom: https://nwchemex.github.io/author/idioms/pimpl/

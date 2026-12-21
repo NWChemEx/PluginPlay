@@ -20,11 +20,13 @@ Field
 
 In PluginPlay, inputs and results of a property type are collectively called
 *fields* (see :ref:`designv2_variables_and_bindings`). The ``Field`` class is
-the code abstraction which models use to define inputs and results. Of note,
-a ``Field`` object holds the declaration of the field, not its value (or
-binding). Each  ``Field`` object holds the field's name, its type, how it is
-passed (e.g., by value or const reference), and its description. ``Field``
-objects are owned by property type objects (see :ref:`designv2_property_type`).
+the code abstraction which models use to define inputs and results. Of note, a
+``Field`` object holds the declaration of the field, not its value. The two
+together are a ``Binding<Field>`` (see :ref:`designv2_binding`). ``Field``
+derives from ``Variable`` (see :ref:`designv2_variable`), which holds the
+field's name, type, and description, and adds how the field is passed (e.g., by
+value or const reference). ``Field`` objects are owned by property type objects
+(see :ref:`designv2_property_type`).
 
 The first PluginPlay design had no design for the declaration of a ``Field``,
 instead ``ModuleInput`` and ``ModuleResult`` represented the binding (the
@@ -60,15 +62,10 @@ FD1. A declaration, not a binding *(new)*
    Thus property types always bind all of their fields (see P7 of
    :ref:`designv2_statement_of_need`).
 
-FD2. Name, type, and description *(v1)*
-   A field has a non-empty name, a type, and a description, which is empty
-   unless one is given. The name is how PluginPlay and the module refer to the field. The type is a
-   ``TypeInfo`` (see :ref:`designv2_type_info`). The description is meant to
-   provide human-readable information about what the field is. The first design
-   threw if ``description`` is called on a field without one. The second
-   design returns an empty string, so that ``description`` has no
-   precondition, and drops ``has_description``, which could not tell a
-   description set to an empty string from none.
+FD2. Name, type, and description *(v1, changed)*
+   A field has a name, a type, and a description, which are held, checked,
+   and compared as for every variable (see V1 to V4 of
+   :ref:`designv2_variable`).
 
 FD3. How an input is passed *(v1)*
    An input is declared as ``T`` or ``const T&``. A ``const T&`` input is
@@ -109,10 +106,18 @@ FD7. Python parity *(v1, changed)*
    Python object, ``pybind11::object``, and are passed by value. The first
    design leaves such a field without a type.
 
-FD8. Name comparison *(new)*
-   Whether field names are compared case-insensitively, as the first design's
-   input and result maps do, is left to the user of the ``Field`` (primarily
-   the property type)`.
+FD8. Accepted values *(v1, changed)*
+   A field accepts a value if the value's type is exactly the declared type.
+   Values are not converted, since the property type, which knows the C++
+   types, already does so before it binds them (see A6 of
+   :ref:`designv2_any_value`). There are two exceptions: a Python object is
+   accepted by every field, and is converted by the property type when the
+   value is read (see A7 of :ref:`designv2_any_value`), and a field declared in
+   Python accepts every value (FD7). The first design also requires that a
+   Python object can be converted. In the second design this is up to the
+   property type, since a ``Field`` does not know the C++ type itself, only its
+   ``TypeInfo``. When a value is checked is up to the ``Binding`` (see B3 of
+   :ref:`designv2_binding`).
 
 Not required
 ============
@@ -143,33 +148,39 @@ is new.
 Design
 ******
 
-``Field`` is a small value class. Its data members are ordinary private
-members: there is no reason for PIMPL.
+``Field`` is a small value class, derived from ``Variable``, which holds its
+name, type, and description (FD2). Its own data member is an ordinary private
+member: there is no reason for PIMPL.
 
 .. code-block:: c++
 
-   class Field {
+   template<>
+   struct ClassTraits<Field> : ClassTraits<Variable> {
+       using value_type = AnyValue;
+   };
+
+   class Field : public Variable {
    private:
        using traits_type = ClassTraits<Field>;
 
    public:
        using string_type = typename traits_type::string_type;
        using rtti_type   = typename traits_type::rtti_type; // TypeInfo
+       using value_type  = typename traits_type::value_type;
 
        Field(string_type name, rtti_type type, bool is_cref = false);
 
-       const string_type& name() const noexcept;   // FD2
-       rtti_type type() const noexcept;            // FD2
-       bool is_cref() const noexcept;              // FD3
+       // name(), type(), and description() are inherited (FD2)
+       bool is_cref() const noexcept;               // FD3
+       Field& set_description(string_type desc);    // FD2
 
-       const string_type& description() const noexcept; // FD2, may be empty
-       Field& set_description(string_type desc);
+       value_type validate(value_type value) const; // FD3, FD8, throws
+
+   protected:
+       void print_(std::ostream& os) const override; // Adds is_cref()
 
    private:
-       string_type m_name_;
-       rtti_type m_type_;
        bool m_is_cref_;
-       string_type m_description_;
    };
 
    template<typename T>
@@ -180,7 +191,8 @@ members: there is no reason for PIMPL.
 ``make_input_field<T>`` accepts ``T`` and ``const T&``, and
 ``make_result_field<T>`` accepts only ``T``. Both reject any other type with
 a ``static_assert``, take the ``TypeInfo`` from ``make_type_info<T>()``, and
-set ``is_cref``. The constructor throws if ``name`` is empty. The
+set ``is_cref``. The constructor throws if ``name`` breaks the rule of V1 of
+:ref:`designv2_variable`. The
 constructor primarily exists for Python, which has no ``T``. A property type
 makes its declarations with the two free functions; how the property type
 holds the fields, in order, is part of the property type's design.
@@ -194,11 +206,21 @@ describing a field still works:
    auto rv     = pluginplay::declare_input().add_field<str_t>("String");
    rv.at("String").set_description("The string identifying the molecule");
 
+``validate`` is what ``Binding`` requires of a declaration (see
+:ref:`designv2_binding`). It throws if the value's type is not the declared one
+(FD8), and otherwise returns the value to bind. Only an input declared as
+``const T&`` may refer to an object (FD3), so for any other field, if
+``validate`` is given an ``AnyValue`` which refers to an object, it returns a
+copy which owns its value.
+
+``print_`` adds ``is_cref`` to what ``Variable`` prints (see V8 of
+:ref:`designv2_variable`).
+
 Once the property type is declared, its declarations are never changed
 (FD6): the property type hands out only read-only references to them.
 
-``ClassTraits<Field>`` derives from ``CommonTypes`` and adds
-``rtti_type``, the ``TypeInfo``.
+``ClassTraits<Field>`` derives from ``ClassTraits<Variable>`` and adds the
+type of a field's value.
 
 Python
 ======
@@ -218,15 +240,13 @@ Python
    f.set_description("The molecule to compute the energy of")
 
 From Python, the constructor takes only the name: the type is that of
-``pybind11::object``, and ``is_cref`` is ``False``.
+``pybind11::object``, and ``is_cref`` is ``False``. ``pp.Field`` derives from
+``pp.Variable``.
 
 **********************
 Further Considerations
 **********************
 
-- **Equality.** While code may not need equality, unit testing may be easier if
-  it exists. When it comes time to unit test, we'll revisit whether equality
-  should be added to ``Field``.
 - **One class for inputs and results.** Inputs and results differ only in
   ``is_cref``, which is always ``false`` for a result: ``make_result_field``
   rejects ``const T&``, and the property type keeps inputs and results in
