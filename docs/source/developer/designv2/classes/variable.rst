@@ -30,7 +30,8 @@ metadata. In PluginPlay, there are four kinds of variables:
 The ``Variable`` class is code factorization for the common features of all
 variable types. It holds: a name, a type, and a description. It is thus the base
 class of ``Field`` (see :ref:`designv2_field`), ``Parameter`` (see
-:ref:`designv2_parameter`), and ``Submodule`` (TODO: add link when designed).
+:ref:`designv2_parameter`), and ``Submodule`` (see
+:ref:`designv2_submodule`).
 Like the classes derived from it, a ``Variable`` holds no value.
 
 The first design had no such class: ``ModuleInput``, ``ModuleResult``, and

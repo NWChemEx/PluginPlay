@@ -21,8 +21,9 @@ Binding
 A *binding* is a variable together with the value it holds (see
 :ref:`designv2_variables_and_bindings`). ``Binding<T>`` is the class for one
 binding, where ``T`` is the class which declares the variable: ``Field`` (see
-:ref:`designv2_field`) for an input or a result, and ``Parameter`` (see
-:ref:`designv2_parameter`) for a parameter. The declaration says what the
+:ref:`designv2_field`) for an input or a result, ``Parameter`` (see
+:ref:`designv2_parameter`) for a parameter, and ``Submodule`` (see
+:ref:`designv2_submodule`) for a submodule. The declaration says what the
 variable is and which values it accepts; the ``Binding`` knows whether the
 variable is bound, and to what. Bindings are kept in a ``BindingMap<T>`` (see
 :ref:`designv2_binding_map`).
@@ -155,6 +156,15 @@ B12. Printing *(v1)*
    :ref:`designv2_variable`). To print a parameter's default, print the binding
    of the module implementation (B1).
 
+B13. Binding a value vs a submodule *(new)*
+   Two parts of ``Binding`` depend on what kind of value it holds, not only on
+   its type: how ``change`` turns what it is given into a value, and whether a
+   copy may share the value (B6). Asking whether the value owns its object
+   only makes sense for an ``AnyValue``. A module never refers to the
+   caller's objects, so ``change`` takes a module as it is, and a copy of a
+   submodule binding always shares its module. Supporting a new kind of value
+   should not require changing ``Binding``.
+
 Not required
 ============
 
@@ -209,7 +219,7 @@ reason for PIMPL.
 
        explicit Binding(const_variable_ptr variable);   // unbound
 
-       Binding(const Binding& other);                   // B5, B6
+       Binding(const Binding& other);                   // B5, B6, B13
        Binding(Binding&& other) noexcept;
        Binding& operator=(const Binding& other);
        Binding& operator=(Binding&& other) noexcept;
@@ -220,7 +230,7 @@ reason for PIMPL.
        void reset() noexcept;                           // B1
 
        template<typename U>
-       Binding& change(U&& value);                      // B3, B4
+       Binding& change(U&& value);                      // B3, B4, B13
 
        template<typename U>
        U value() const&;                                // B7
@@ -250,9 +260,10 @@ The constructor throws if it is given a null pointer.
    Threshold = 1e-16
    Step Size is unbound
 
-``change`` wraps what it is given in an ``AnyValue``, passes that to the
-declaration's ``validate``, and only then replaces ``m_value_`` with what
-``validate`` returns:
+``change`` makes a ``value_type`` from what it is given (see `Values and
+Modules`_), passes that to the declaration's ``validate``, and only then
+replaces ``m_value_`` with what ``validate`` returns. For an ``AnyValue``,
+what it is given is wrapped as follows:
 
 - an ``AnyValue`` is used as it is;
 - an array, *i.e.*, a string literal, is wrapped as the pointer it decays to;
@@ -266,15 +277,57 @@ This is the one copy in the table of B4.
 
 ``Binding`` requires the following of ``T``:
 
-- ``ClassTraits<T>::value_type``, the type of the value; and
+- ``ClassTraits<T>::value_type``, the type of the value;
 - ``value_type validate(value_type value) const``, which returns the value to
-  hold, or throws if ``value`` is not accepted.
+  hold, or throws if ``value`` is not accepted; and
+- a specialization of ``detail_::BoundValue`` for ``value_type`` (see `Values
+  and Modules`_).
 
 ``m_value_`` points to a ``value_type``, rather than a ``const value_type``,
 only so that the value can be moved out (B8). No member function returns a
 reference through which it can be changed. ``value`` of an rvalue binding
 moves from ``*m_value_`` only if ``m_value_.use_count()`` is 1. It does not
 accept a reference for ``U``, which would dangle.
+
+Values and Modules
+==================
+
+The two parts of ``Binding`` which depend on the kind of value (B13) are
+written in a class template in ``detail_``, which ``Binding`` uses with its
+``value_type``:
+
+.. code-block:: c++
+
+   namespace detail_ {
+
+   template<typename V>
+   struct BoundValue; // one specialization per value_type
+
+   template<>
+   struct BoundValue<AnyValue> {
+       // Makes the value change() passes to validate()
+       template<typename U>
+       static AnyValue make(U&& value);
+       // Whether a copy of the binding may share the value (B6)
+       static bool owns(const AnyValue& value) noexcept;
+   };
+
+   template<>
+   struct BoundValue<Module> {
+       static Module make(Module module);                // returns module
+       static bool owns(const Module&) noexcept { return true; }
+   };
+
+   } // namespace detail_
+
+``BoundValue<AnyValue>::make`` follows the rules for ``change`` above, and
+``owns`` returns ``value.owns_value()``. The copy constructor of ``Binding``
+copies the value only if ``owns`` is false (B6). A ``Module`` is given to
+``change`` by value, so the caller decides whether it is copied or moved, and
+since modules never refer to the caller's objects, a copy of a submodule
+binding always shares its module (see SM5 of :ref:`designv2_submodule`). A
+new kind of value needs only a new specialization, and ``Binding`` itself is
+not changed.
 
 Python
 ======
@@ -295,8 +348,9 @@ Python
    c.reset()
 
 Python has no templates, so each kind of binding is exported under its own
-name: ``pp.FieldBinding`` and ``pp.ParameterBinding``. As for
-``AnyValue.value``, ``value`` takes no type and returns a Python object.
+name: ``pp.FieldBinding``, ``pp.ParameterBinding``, and
+``pp.SubmoduleBinding``. As for ``AnyValue.value``, ``value`` takes no type
+and returns a Python object, which for a submodule binding is a ``pp.Module``.
 
 **********************
 Further Considerations
@@ -313,9 +367,5 @@ Further Considerations
   can start to share the value, but ``use_count`` does not synchronize with a
   thread which has just stopped sharing it. The implementation needs an
   acquire fence between the check and the move.
-- **Submodules.** B6 asks the value whether it owns its object, which only
-  makes sense for an ``AnyValue``. Modules never hold references, so for
-  submodules the check always passes. How this is written is left to the
-  design of the submodule declaration.
 
 .. _copy-on-write idiom: https://nwchemex.github.io/author/idioms/copy_on_write/

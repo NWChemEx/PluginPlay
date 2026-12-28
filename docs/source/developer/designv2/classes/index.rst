@@ -69,6 +69,7 @@ options, the design, and what is left out.
    property_type_info
    property_type
    path
+   submodule
 
 .. _traits class idiom: https://nwchemex.github.io/author/idioms/traits_class/
 .. _PIMPL idiom: https://nwchemex.github.io/author/idioms/pimpl/
