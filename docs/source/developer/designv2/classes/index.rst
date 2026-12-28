@@ -19,7 +19,8 @@ Classes
 #######
 
 These pages design the classes which implement the pieces of
-:ref:`designv2_concepts`, one class per page. The pages are written in an
+:ref:`designv2_concepts`, one class per page. The pages are grouped by layer
+(see :ref:`designv2_layers`), from the bottom layer up, and are written in an
 order in which each class depends only on the classes before it.
 
 ***********
@@ -57,19 +58,34 @@ options, the design, and what is left out.
 
 .. toctree::
    :maxdepth: 1
-   :caption: Classes:
+   :caption: Values:
 
-   type_info
-   any_value
-   variable
-   field
-   parameter
-   binding
-   binding_map
-   property_type_info
-   property_type
-   path
-   submodule
+   values/type_info
+   values/any_value
+
+.. toctree::
+   :maxdepth: 1
+   :caption: Property Types:
+
+   property_types/variable
+   property_types/field
+   property_types/binding
+   property_types/binding_map
+   property_types/property_type_info
+   property_types/property_type
+
+.. toctree::
+   :maxdepth: 1
+   :caption: Modules:
+
+   modules/parameter
+   modules/submodule
+
+.. toctree::
+   :maxdepth: 1
+   :caption: Configuration:
+
+   configuration/path
 
 .. _traits class idiom: https://nwchemex.github.io/author/idioms/traits_class/
 .. _PIMPL idiom: https://nwchemex.github.io/author/idioms/pimpl/
