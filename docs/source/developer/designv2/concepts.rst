@@ -386,8 +386,12 @@ A **path** names a variable, *i.e.*, a parameter or a submodule, in a graph
 of modules by the names of the submodules that lead to it, followed by the
 variable's name, *e.g.*, ``"SCF/Fock builder/Threshold"``.
 
-- A path that starts with ``/`` starts at the root. Any other path may be a
-  suffix of a full path.
+- A path that starts with ``/`` starts at the root. A path that starts with
+  ``./`` starts at the "current module" (meaning of "current" should be clear
+  from context, *e.g.*, when specifying a driver's submodule the current module
+  would be the driver). Any other path may be a suffix of a full
+  path. ``"/"`` alone selects the root module, ``"."`` alone selects the
+  "current" module, and the empty path ``""`` names no path.
 - A path may contain the wildcard ``**``, which matches any number of
   submodule names, *e.g.*, ``"**/Four-center ERI"`` matches every submodule
   named ``"Four-center ERI"``.

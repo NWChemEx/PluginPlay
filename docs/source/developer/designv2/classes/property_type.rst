@@ -32,8 +32,9 @@ from ``PropertyType``. The resulting class is used by:
 
 Going from objects to bindings is called *wrapping*, and going from bindings
 to objects *unwrapping*. The declarations, without the C++ types, are also
-available as an object, a ``PropertyTypeInfo``, for the parts of PluginPlay
-which only know at run time which property type they are working with.
+available as a ``PropertyTypeInfo`` (see :ref:`designv2_property_type_info`),
+for the parts of PluginPlay which only know at run time which property type
+they are working with.
 
 *****************
 Statement of Need
@@ -67,9 +68,9 @@ marked *(v1)* are met by the first design. Those marked *(new)* are not.
 PT1. Easy to declare *(v1)*
    Developers of property types know which inputs and results they need, but
    are not expected to know template meta-programming. Declaring a property
-   type only requires listing the fields. The first design's macros,
-   ``declare_input``, ``declare_result``, and ``add_field``, are kept, so
-   existing declarations rarely have to be changed.
+   type should only require listing the fields. The first design's macros,
+   ``declare_input``, ``declare_result``, and ``add_field``, already did this,
+   and are kept, so existing declarations rarely have to be changed.
 
 PT2. Declared once *(new)*
    A property type's fields are the same for every call (see FD6 of
@@ -135,26 +136,12 @@ PT9. Building on other property types *(v1, changed)*
    - Declaring two fields whose names differ only by case is an error. The
      first design ignored the second field when the property type is used.
 
-PT10. Identity *(v1, changed)*
-   PluginPlay needs to know whether two property types are the same, *e.g.*, to
-   decide if a module can be bound to a submodule. A property type declared in
-   C++ is identified by its ``TypeInfo``. All property types declared in
-   Python have the same C++ type, and thus the same ``TypeInfo``, so they are
-   identified by their name as well. The first design handled these separately,
-   which required a second set of functions throughout the module classes.
-
-PT11. Usable without the C++ type *(new)*
-   Module implementations, submodules, and Python know the property type only at
-   run time. They need its identity, and unbound bindings for its fields, but
-   not the C++ types of the fields. All of them can use one object, which is
-   the same regardless of the language the property type was declared in.
-
-PT12. Python parity *(v1, changed)*
+PT10. Python parity *(v1, changed)*
    From Python, one can wrap and unwrap with any property type, inspect its
    fields, and declare new property types. Declaring one looks like declaring
    one in C++.
 
-PT13. Checking arguments from Python *(v1)*
+PT11. Checking arguments from Python *(v1)*
    Python has no compiler to find mistakes, so wrapping throws if there are too
    few or too many arguments, or if an argument can not be converted to the
    type of its field. The error is then reported by the call which made the
@@ -168,12 +155,11 @@ Not required
 ============
 
 - **Default values and optional inputs.** See FD1 of :ref:`designv2_field`.
-- **Running a module as a base of its property type.** Deriving is only a way
-  to declare fields (see :ref:`designv2_property_type`), so
-  ``PropertyTypeInfo`` does not say what a property type was derived from.
-  :ref:`designv2_upcasting_property_types` would need to add this.
+- **Running a module as a base of its property type.** See
+  :ref:`designv2_property_type_info`.
 - **Property types declared in Python, from C++.** C++ code can not name them,
-  so it can not wrap or unwrap with them. PluginPlay itself only needs PT11.
+  so it can not wrap or unwrap with them. PluginPlay itself only needs their
+  ``PropertyTypeInfo`` (see PI2 of :ref:`designv2_property_type_info`).
 
 ****************
 Existing Options
@@ -182,8 +168,6 @@ Existing Options
 - The first design's ``PropertyType`` meets PT1, and is the starting point of
   this design. Its ``FieldTuple`` holds the names and C++ types of the fields
   along with a ``ModuleInput`` or ``ModuleResult`` for each.
-- The first design's ``PythonOnlyPropertyType`` is an unrelated class, with its
-  own implementation of wrapping and unwrapping (PT10, PT11).
 - A C++ function type, *e.g.*, ``Tensor(const ChemicalSystem&)``, declares
   types and their order, but has no names or descriptions. Those are needed to
   inspect modules, and to report errors.
@@ -267,7 +251,7 @@ PropertyType
 
        static const auto& inputs();                          // PT2, PT9
        static const auto& results();
-       static const const_info_ptr& info();                  // PT11
+       static const const_info_ptr& info();                  // PT2
 
        template<typename... Args>
        static input_map wrap_inputs(Args&&... args);         // PT6
@@ -292,14 +276,15 @@ PropertyType
 
 ``PropertyType`` uses the `curiously recurring template pattern`_, so that it
 can call the ``inputs_`` and ``results_`` of the derived class, whose return
-types depend on the fields. All functions are static, since a property type has
-no state.
+types depend on the fields. All functions are static, since a property type's
+state is per class not per instance.
 
 ``inputs``, ``results``, and ``info`` each return a static local variable,
 initialized on first use (PT2). C++ guarantees that this is thread-safe. If
 several libraries use a property type, each may end up with its own copy of
 the variables. This is harmless, since property types are compared by value
-(PT10), and bindings are looked up by name.
+(see PI1 of :ref:`designv2_property_type_info`), and bindings are looked up by
+name.
 
 Wrapping binds each argument to the field with the same position. How the
 argument is passed to the binding's ``change`` depends on its type:
@@ -311,10 +296,10 @@ argument is passed to the binding's ``change`` depends on its type:
   (PT4).
 
 The ``wrap`` functions which take only the arguments start from a copy of the
-unbound map of ``info()`` (PT6), which only copies pointers (see
-``PropertyTypeInfo`` below). Those which also take a map change it, and, if
-given an lvalue, return a reference to it without copying it (PT5). If the
-first field of a property type is itself a ``BindingMap<Field>``, C++ picks
+unbound map of ``info()`` (PT6), which only copies pointers (see PI3 of
+:ref:`designv2_property_type_info`). Those which also take a map change it,
+and, if given an lvalue, return a reference to it without copying it (PT5). If
+the first field of a property type is itself a ``BindingMap<Field>``, C++ picks
 the second form, so the map has to be passed.
 
 Unwrapping returns a ``std::tuple`` with the declared types, including any
@@ -331,58 +316,6 @@ with structured bindings:
    auto inputs   = TotalEnergy::wrap_inputs(system);
    auto [energy] = TotalEnergy::unwrap_results(module.run(inputs));
 
-PropertyTypeInfo
-================
-
-.. code-block:: c++
-
-   template<>
-   struct ClassTraits<PropertyTypeInfo> : CommonTypes {
-       using rtti_type = TypeInfo;
-       using field_map = BindingMap<Field>;
-   };
-
-   class PropertyTypeInfo {
-   private:
-       using traits_type = ClassTraits<PropertyTypeInfo>;
-
-   public:
-       using string_type = typename traits_type::string_type;
-       using rtti_type   = typename traits_type::rtti_type;
-       using field_map   = typename traits_type::field_map;
-
-       PropertyTypeInfo(rtti_type type, string_type name, field_map inputs,
-                        field_map results);
-
-       rtti_type type() const noexcept;                          // PT10
-       const string_type& name() const noexcept;                 // PT10
-
-       const field_map& inputs() const noexcept;                 // unbound
-       const field_map& results() const noexcept;                // unbound
-
-       bool operator==(const PropertyTypeInfo& rhs) const noexcept; // PT10
-       bool operator!=(const PropertyTypeInfo& rhs) const noexcept;
-
-   private:
-       rtti_type m_type_;
-       string_type m_name_;
-       field_map m_inputs_;
-       field_map m_results_;
-   };
-
-A ``PropertyTypeInfo`` is sort of like RTTI for a property type, but it
-additionally holds information regarding the inputs and outputs. The name of a
-property type declared in C++ is the name of its ``TypeInfo``. Two
-``PropertyTypeInfo`` objects are equal if their types and
-names are; the fields do not need to be compared, since they are tied to the
-C++ type of the property type and can not be modified after the declaration.
-
-The fields are held as maps in which nothing is bound. Each call to a module
-starts from a copy of such a map. The copy shares the declarations (see B2 of
-:ref:`designv2_binding`), so making it only copies pointers, and the map can
-say whether anything was left unbound (see BM5 of
-:ref:`designv2_binding_map`). The constructor throws if a field is bound.
-
 Python
 ======
 
@@ -391,26 +324,20 @@ Python
    import pluginplay as pp
 
    pt = TotalEnergy()              # declared in C++
-   pt.type()                       # a pp.TypeInfo
-   pt.name()
-   pt == AOEnergy()                # False
 
    inputs = pt.wrap_inputs(system)
    (system,) = pt.unwrap_inputs(inputs)
 
-   for b in pt.inputs():           # a pp.FieldBindingMap, nothing is bound
-       print(b.variable())
-
-The functions for results are analogous. ``inputs`` and ``results`` return a
-copy of the maps of the ``PropertyTypeInfo``, so binding values in the returned
-copies will not affect the property type. This is how the first design's Python
-interface was used already. As in C++, a map may be passed before the arguments,
-*e.g.*, ``pt.wrap_inputs(pt.inputs(), system)``. Python tells the two forms
-apart by the number of arguments.
+The functions for results are analogous. ``type``, ``name``, ``inputs``,
+``results``, and comparison are those of the property type's
+``PropertyTypeInfo`` (see :ref:`designv2_property_type_info`). As in C++, a
+map may be passed before the arguments, *e.g.*,
+``pt.wrap_inputs(pt.inputs(), system)``. Python tells the two forms apart by
+the number of arguments.
 
 A C++ property type is exported to Python via the first design's
 ``EXPORT_PROPERTY_TYPE`` macro. Property types in Python are primarily powered
-by the ``PropertyTypeInfo`` class, except for the check mentioned in PT13. Thus
+by the ``PropertyTypeInfo`` class, except for the check mentioned in PT11. Thus
 the macro couples the check to a ``PropertyTypeInfo``. The check asks pybind11
 whether it can load the object as a ``T``, which does not copy objects of
 exported classes. pybind11 loads ``None`` as a null pointer, so ``None`` has to
@@ -458,14 +385,16 @@ dropped, because the maps are in order. In NWChemEx, only FriendZone's
 Further Considerations
 **********************
 
-- **Names of property types declared in Python.** Two unrelated property types
-  with the same name are considered the same (PT10). If this happens in
-  practice, the name of the Python module defining the class can be added to
-  the name.
 - **Narrowing conversions.** PT4 allows a ``double`` to be passed for an
   ``int``, as calling a C++ function does. Compilers warn about this only if
   asked to. ``Parameter`` rejects such values if they change (see PD5 of
   :ref:`designv2_parameter`), because parameters are often bound by users. If
   this proves to be a source of errors, wrapping can do the same.
+- **Names of property types declared in Python.** The name is that of the
+  class, so two unrelated property types declared in Python with the same
+  class name are considered the same (see PI1 of
+  :ref:`designv2_property_type_info`). If this happens in practice,
+  ``pp.PropertyType`` can add the name of the Python module defining the class
+  to the name.
 
 .. _curiously recurring template pattern: https://nwchemex.github.io/author/idioms/crtp/

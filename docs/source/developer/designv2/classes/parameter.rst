@@ -43,7 +43,7 @@ Statement of Need
 A parameter is declared by the developer, in the module's constructor, but
 bound by others. The parameter's value can be bound at different stages,
 potentially far from the code which reads it. With respect to parameters,
-PluginPlay needs to, at runtime, be able to:
+PluginPlay needs to, at run time, be able to:
 
 - reject bad values when they are bound, rather than when the module runs; and
 - tell the user what a module's parameters are, *e.g.*, when a module graph

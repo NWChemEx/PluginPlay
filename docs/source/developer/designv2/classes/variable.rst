@@ -60,9 +60,9 @@ marked *(v1)* are met by the first design. Those marked *(new)* are not.
 V1. Name *(v1, changed)*
    A variable has a name, which is how PluginPlay, the module, and the user
    refer to it. Paths name variables (see :ref:`designv2_path`), so a name
-   must be non-empty, must not contain ``/``, and must not be ``**``. The
-   rule is the same for every kind, although paths only ever refer to parameters
-   and submodules. The first design only required names to be unique keys in
+   must be non-empty, must not contain ``/``, and must not be ``.`` or ``**``.
+   The rule is the same for every kind, although paths only ever refer to
+   parameters and submodules. The first design only required names to be unique keys in
    their respective maps.
 
 V2. Type *(v1, changed)*
