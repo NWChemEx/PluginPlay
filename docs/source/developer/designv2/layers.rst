@@ -94,7 +94,7 @@ From the bottom up, the layers are:
    * - Modules
      - Running a module whose configuration is fixed
      - ``Parameter``, ``Submodule``, module implementation, ``Module``,
-       constant module, the calls of the run trace
+       constant module
    * - Configuration
      - Changing configuration bindings
      - ``Path``, overlay, driver implementation, variant, plugin
@@ -140,11 +140,6 @@ It has no names of modules in a registry, no paths, and no overlays: a
 default submodule binding is the key of a module, kept as a string, and a
 module offers the layer above only primitives which make a new module with
 one binding changed.
-
-When a module calls a submodule, the call is recorded in the run trace (see
-:ref:`designv2_run_trace`). The records of the calls are therefore in this
-layer. What only the module graph knows, *e.g.*, which overlay rules were
-inactive, is added by the session layer.
 
 Configuration
 =============
@@ -198,6 +193,3 @@ Further Considerations
   which only declares property types could link only the values and property
   types layers, and would not need to be rebuilt when the layers above
   change. This is not a goal now (LA4).
-- **The run trace.** Its records of calls are in the modules layer, and what
-  the module graph adds is in the session layer. Whether this is one class or
-  two is decided on the run trace's page.

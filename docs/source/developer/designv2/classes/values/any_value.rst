@@ -380,9 +380,9 @@ Further Considerations
     rvalue, and ``unwrap_results`` copies it out of the ``AnyField``.
     ``Module::run_as`` also copied a property type's only result a third
     time; that copy has been removed from the first design.
-  - The run trace must not keep result values, or every result is copied
-    out of the binding it shares with the run trace (see
-    :ref:`designv2_run_trace`).
+  - Nothing else may share the result bindings when the caller unwraps
+    them. The proposed run trace would, but only for the calls whose results it
+    is asked to keep (see :ref:`designv2_run_trace`).
   - A constant module keeps its results, so its callers always get copies. A
     result which is expensive to copy can be declared as
     ``std::shared_ptr<const T>``, which the first design already supports.

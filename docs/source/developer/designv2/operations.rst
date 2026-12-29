@@ -42,7 +42,7 @@ with pseudocode, written in terms of the concepts. The pseudocode shows what
 the operation does, not how it is called from C++ or Python. Every step that
 changes a module makes a new module, since modules are immutable.
 
-.. figure:: images/actor_diagram.excalidraw.png
+.. figure:: images/actor_diagram.png
    :align: center
    :alt: The developer, user, framework, and driver, with arrows labeled by
          the operations each performs, pointing at the pieces they act on.
@@ -273,9 +273,8 @@ Inspect a Module Graph
   optionally, a path / its configuration bindings; its inactive rules and
   bindings; and whether it is ready, and why not.
 - **Rules:** inspecting never changes anything. The user sees the module
-  graph after every driver has configured its subtree, and what drivers
-  decide at run time is shown by the run trace (see
-  `Record the Run Trace`_). A driver sees only its subtree.
+  graph after every driver has configured its subtree, but not what drivers
+  decide at run time. A driver sees only its subtree.
 
 Change a Binding
 ================
@@ -464,7 +463,7 @@ Run a Module Graph
 
 - **Actor:** the user, or a module calling a submodule.
 - **Takes / gives:** a module graph and the input bindings of a property
-  type / the result bindings of the property type, and a run trace.
+  type / the result bindings of the property type.
 - **Rules:** a module graph that is not ready can not be run. Running never
   changes the module graph or the module manager.
 
@@ -506,7 +505,6 @@ from above ``D``:
    S2 = configure (apply O to S) with overlays R  # see Order of Configuration
    if S2 is not ready: error
    if a binding of the user in S2 makes D's results wrong: throw
-   record in the run trace that D bound S2 in place of S
    r  = run S2 with (inputs)                      # only this call uses S2
 
 Bind a Result as a Module
@@ -534,8 +532,6 @@ Bind a Result as a Module
     bindings.
   - Input bindings are compared only in the constant module, and the results
     of the calls it passes on are not remembered.
-  - The run trace records, for each call, whether the constant module
-    returned its result bindings or called the module it replaces.
 - **Addresses:** P1, P2, and need 3 (a result used as an input) of the
   motivating example.
 
@@ -549,10 +545,8 @@ In pseudocode:
 
    run constant module (E, X) with input bindings I
       if E has an entry (I_e, results_e) with I_e equal to I
-         record in the run trace that the constant module answered
          return results_e
       if X is nothing: error
-      record in the run trace that the call was passed on
       return run X with I                     # the results are not stored
 
 Share an Intermediate
@@ -640,15 +634,6 @@ In pseudocode:
    # a parameter shared by the dispatched-to modules
    the rule ("Dispatch on type/**/Tolerance", 1e-8)
 
-Record the Run Trace
-====================
-
-- **Actor:** the framework.
-- **Takes / gives:** a running module graph / a run trace.
-- **Rules:** the trace records which modules ran, which submodule bindings
-  drivers made at run time, which configuration bindings were inactive in
-  each place, and, when asked, the result bindings of each call.
-
 ************
 Traceability
 ************
@@ -733,4 +718,3 @@ The pseudocode:
 
 The crude pass is unchanged by the rewiring. Because "Correction" wraps
 whichever module was bound to "f", it uses method "B" without being told.
-The run trace shows where the accurate pass's modules were bound.

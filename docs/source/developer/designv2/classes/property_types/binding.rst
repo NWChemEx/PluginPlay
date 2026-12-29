@@ -232,10 +232,13 @@ reason for PIMPL.
        template<typename U>
        Binding& change(U&& value);                      // B3, B4, B13
 
-       template<typename U>
-       U value() const&;                                // B7
+       template<typename U = void>                      // void: see below
+       detail_::value_t<value_type, U> value() const&;  // B7
        template<typename U>
        U value() &&;                                    // B8
+
+       template<typename PT, typename... Args>
+       auto run_as(Args&&... args) const;               // submodules only
 
        bool operator==(const Binding& rhs) const;       // B9
        bool operator!=(const Binding& rhs) const;
@@ -316,7 +319,24 @@ written in a class template in ``detail_``, which ``Binding`` uses with its
    struct BoundValue<Module> {
        static Module make(Module module);                // returns module
        static bool owns(const Module&) noexcept { return true; }
+
+       // For submodule bindings only, see below
+       using default_type = const Module&;
+       template<typename PT, typename... Args>
+       static auto run_as(const Binding<Submodule>& b, Args&&... args);
    };
+
+   // The type value<U>() returns: U, or default_type if U is void
+   template<typename V, typename U>
+   struct ValueType {
+       using type = U;
+   };
+   template<typename V>
+   struct ValueType<V, void> {
+       using type = typename BoundValue<V>::default_type;
+   };
+   template<typename V, typename U>
+   using value_t = typename ValueType<V, U>::type;
 
    } // namespace detail_
 
@@ -328,6 +348,19 @@ since modules never refer to the caller's objects, a copy of a submodule
 binding always shares its module (see SM5 of :ref:`designv2_submodule`). A
 new kind of value needs only a new specialization, and ``Binding`` itself is
 not changed.
+
+Two members of ``Binding`` exist only for submodule bindings, so that a
+module's code calls its submodules as in the first design, *e.g.*,
+``submods.at("Fock builder").run_as<PT>(args...)`` and
+``submods.at("ERIs").value()``. ``run_as`` forwards to
+``BoundValue<value_type>::run_as``, and ``value`` without a type returns a
+``BoundValue<value_type>::default_type``. ``value_t`` looks up
+``default_type`` only when ``value`` is called without a type. If it were the
+default of ``U`` itself, ``Binding<Field>`` would not compile at all.
+``BoundValue<Module>`` defines both; ``BoundValue<AnyValue>`` defines
+neither, so using them on a field or parameter binding is a compile error.
+``BoundValue<Module>::run_as`` checks that ``PT`` is the submodule's
+property type, and calls the module.
 
 Python
 ======

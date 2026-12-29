@@ -113,9 +113,9 @@ Not required
 ============
 
 - **Calling the module.** A module's code calls the module bound to a
-  submodule through ``Module`` itself (see :ref:`designv2_module`), which is
-  what looking up a submodule in the module's code returns. The first design
-  included this operation in ``SubmoduleRequest::run_as``.
+  submodule through its ``Binding<Submodule>``, whose ``run_as`` calls the
+  module (see :ref:`designv2_binding`). The first design included this
+  operation in ``SubmoduleRequest::run_as``.
 - **Defaults.** A default submodule binding names a module by its key in the
   module manager, which is looked up when a module graph is resolved (see
   :ref:`designv2_module_implementation`). No module exists when the
@@ -155,8 +155,8 @@ declare a submodule, *i.e.*, ``add_submodule<T>(name)`` and
 ``satisfies_property_type``, ``has_description``, ``has_name``,
 ``get_name``, ``uuid``, ``submod_uuids``, and ``lock`` are not used outside
 PluginPlay, and are dropped (SM2, V3 of :ref:`designv2_variable`, and `Not
-required`_). ``run_as`` and ``value`` are used, and are designed with
-``Module``.
+required`_). ``run_as`` and ``value`` are used, and are kept by
+``Binding<Submodule>`` (see :ref:`designv2_binding`).
 
 ******
 Design

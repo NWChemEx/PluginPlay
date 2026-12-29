@@ -23,7 +23,7 @@ other pages can use them with one meaning. For each piece it says what the
 piece is, what it is responsible for, what it is not, and how it relates to
 the other pieces. It does not design an API; the component pages do.
 
-.. figure:: images/concepts_diagram.excalidraw.png
+.. figure:: images/concepts_diagram.png
    :align: center
    :alt: Each concept as a box, with arrows labeled by how the concepts
          relate, e.g., a driver is a module and a module graph has modules as
@@ -161,10 +161,6 @@ Overview
        configuration bindings
      - Resolving a module
      - Before a calculation runs
-   * - Run trace
-     - What actually ran
-     - Running a module graph
-     - While a calculation runs
    * - Constant module
      - Result bindings for chosen input bindings, in front of the module
        they replace
@@ -438,22 +434,6 @@ term storage was a pain point in the first design.
    settings the module manager kept for each module, and ``CallGraph`` for
    the resolved one. In this design a module graph is the resolved
    calculation, and the term "call graph" is not used.
-
-.. _designv2_run_trace:
-
-*********
-Run Trace
-*********
-
-A run trace records what a module graph actually did when it ran: which
-modules ran, which submodule bindings drivers made at run time, which
-configuration bindings were inactive in each place, which calls each constant
-module answered itself and which it passed on, and, optionally, the
-result bindings of each call.
-
-- **Responsible for:** showing what the module graph could not show before
-  the run, *i.e.*, what drivers decided from data.
-- **Is not:** a way to configure anything.
 
 .. _designv2_constant_module:
 
