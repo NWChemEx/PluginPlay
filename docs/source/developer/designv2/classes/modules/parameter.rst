@@ -273,8 +273,8 @@ The description and the check are part of the declaration, but the default is
 a binding (PD2). ``add_parameter<T>`` therefore returns a small object which
 writes the first two to the ``Parameter``, and the default to the module
 implementation's ``Binding``. This object is an implementation detail of the
-module implementation, and is designed with it (see `Further
-Considerations`_).
+module implementation, and is designed with it (see
+:ref:`designv2_module_implementation_class`).
 
 ``ClassTraits<Parameter>`` derives from ``ClassTraits<Variable>`` and adds the
 types ``Parameter`` uses for values, checks, and conversions.
@@ -309,43 +309,6 @@ and a description. ``pp.Parameter`` derives from
 **********************
 Further Considerations
 **********************
-
-- **The object returned by** ``add_parameter``. It knows ``T``, which
-  ``Parameter`` does not, so it can offer what depends on ``T``:
-
-  .. code-block:: c++
-
-     namespace detail_ {
-
-     template<typename T>
-     class ParameterBuilder {
-     public:
-         using string_type      = typename Parameter::string_type;
-         using typed_check_type = std::function<bool(const T&)>;
-
-         ParameterBuilder& set_description(string_type desc);
-         ParameterBuilder& set_default(T value);
-         ParameterBuilder& add_check(typed_check_type check,
-                                     string_type desc);
-         template<typename U>
-         ParameterBuilder& add_check(bounds_checking::CompareTo<T, U> check,
-                                     string_type desc = "");
-         ParameterBuilder& add_check(bounds_checking::InRange<T> check,
-                                     string_type desc = "");
-     };
-
-     } // namespace detail_
-
-  Since ``set_default`` takes a ``T``, a default which can not be converted to
-  the declared type is a compile error. ``set_default`` binds the value with
-  ``Binding::change``, so a default is validated like any other value (see B3
-  of :ref:`designv2_binding`).
-  A check added after the default is run on the default, so the order of the
-  two does not matter. A typed check is stored as a ``check_type`` which calls
-  it with ``any_cast<const T&>``. Users never name this class, only call its
-  member functions, so it is in ``detail_`` and has no ``ClassTraits``
-  specialization. Its design is completed with the module implementation (see
-  :ref:`designv2_module_implementation`).
 
 - **The first design's** ``add_input``. ``add_parameter`` is a member of the
   second design's module implementation, so the first design's ``add_input``

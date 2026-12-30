@@ -46,6 +46,13 @@ The run trace records only what happened during the calls. What the module
 graph knows before the run, *e.g.*, which configuration bindings are
 inactive, stays in the module graph (see :ref:`designv2_module_graph`).
 
+This proposal was written when a module's code was given the module's own
+submodule bindings, and called a submodule through its ``Binding``. It is now
+given a copy of the bindings, made for each run (see MI13 of
+:ref:`designv2_module_implementation_class`), and calls the ``Module``
+directly. The address of a binding no longer identifies an edge, so the
+proposal would have to be adapted.
+
 Nothing in the second design depends on this proposal. Adopting it adds:
 
 - a call observer to the modules layer, and a check for one in

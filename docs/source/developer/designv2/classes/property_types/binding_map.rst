@@ -19,10 +19,10 @@ BindingMap
 ##########
 
 A ``BindingMap<T>`` holds the bindings of a set of variables, one
-``Binding<T>`` per variable (see :ref:`designv2_binding`), and finds them by
-name. The inputs to a module call, as well as the call's results, are each a
-``BindingMap<Field>``. The parameters of a module are a
-``BindingMap<Parameter>``.
+``Binding<T>`` per variable (see :ref:`designv2_binding`), and finds them, and
+their values, by name. The inputs to a module call, as well as the call's
+results, are each a ``BindingMap<Field>``. The parameters of a module are a
+``BindingMap<Parameter>``, and its submodules a ``BindingMap<Submodule>``.
 
 The first design uses ``type::input_map`` and ``type::result_map``, which are
 ``utilities::CaseInsensitiveMap`` objects holding ``ModuleInput`` and
@@ -89,7 +89,19 @@ BM7. Equality *(v1)*
    (see :ref:`designv2_constant_module`).
 
 BM8. Python parity *(v1, changed)*
-   Python can look up bindings, iterate over them, and compare maps.
+   Python can look up values and bindings, iterate over the bindings, and
+   compare maps.
+
+BM9. Maps names to values *(new)*
+   Most users of a map want the value of a variable, not its binding. In
+   particular, a module's code only runs if all of its inputs, parameters, and
+   submodules are bound. Looking up a name therefore gives the value: an
+   ``AnyValue`` for a field or a parameter, and a ``Module`` for a submodule.
+   Asking for the value of an unbound variable is an error which names the
+   variable. The binding is looked up separately, by those who need to know
+   whether the variable is bound, need its declaration, or bind it. In the
+   first design looking up a name gives the ``ModuleInput``, ``ModuleResult``,
+   or ``SubmoduleRequest``.
 
 Not required
 ============
@@ -123,6 +135,7 @@ Design
 
    template<typename T>
    struct ClassTraits<BindingMap<T>> : ClassTraits<Binding<T>> {
+       // value_type is inherited from ClassTraits<Binding<T>>
        using binding_type   = Binding<T>;
        using container_type = std::vector<binding_type>;
        using const_iterator = typename container_type::const_iterator;
@@ -138,6 +151,7 @@ Design
        using string_type        = typename traits_type::string_type;
        using size_type          = typename traits_type::size_type;
        using const_variable_ptr = typename traits_type::const_variable_ptr;
+       using value_type         = typename traits_type::value_type;
        using binding_type       = typename traits_type::binding_type;
        using const_iterator     = typename traits_type::const_iterator;
        using name_list          = typename traits_type::name_list;
@@ -147,8 +161,9 @@ Design
        binding_type& add(const_variable_ptr variable);         // BM2, unbound
 
        size_type count(const string_type& name) const noexcept; // BM1
-       binding_type& at(const string_type& name);               // BM1, BM4
-       const binding_type& at(const string_type& name) const;
+       const value_type& at(const string_type& name) const;     // BM4, BM9
+       binding_type& binding(const string_type& name);          // BM4, BM9
+       const binding_type& binding(const string_type& name) const;
 
        size_type size() const noexcept;
        const_iterator begin() const noexcept;                   // BM3
@@ -171,11 +186,32 @@ standard container operations. It is not called ``push_back`` or ``insert``
 because it takes a variable, not the binding to add (also a duplicate name would
 not be an error for ``push_back`` or ``insert``).
 
-``at`` compares names one by one. The maps hold a handful of variables, so a
-second container to speed up the lookup is not worthwhile (`YAGNI`_). The name
-is the one in the declaration, so there is no key which could disagree with
-it. For the same reason, iterating gives bindings, and not pairs of a name and
-a binding as in the first design:
+``at`` returns the value of a variable, and ``binding`` its binding:
+
+.. code-block:: c++
+
+   auto tolerance = params.at("Tolerance").value<double>();   // an AnyValue
+   auto submod.   = submods.at("A submodule").run_as<PT>(x); // a Module
+
+   params.binding("Tolerance").change(1.0e-6);
+   if(!params.binding("Step Size").has_value()) { /* ... */ }
+
+Both throw if there is no such variable, and ``at`` also throws if the variable
+is unbound. There is no version of ``at`` which returns a reference that can be
+used to change the value. It would bypass the validation in
+``Binding::change``, and change the value for every binding which shares it
+(see B3 and B5 of :ref:`designv2_binding`). The reference is valid until the
+variable is bound again, unbound, or the map is destroyed. Since copying an
+``AnyValue`` copies its value, a line like
+``const auto& x = params.at("Tolerance");`` should not leave out the ``&``.
+
+``at`` and ``binding`` compare names one by one. The maps hold a handful of
+variables, so a second container to speed up the lookup is not worthwhile
+(`YAGNI`_). The name is the one in the declaration, so there is no key which
+could disagree with it. For the same reason, iterating gives bindings, and not
+pairs of a name and a binding as in the first design. This parallels
+``std::map``, where ``at`` gives a value, and iterating gives an entry, *i.e.*,
+the name and the value:
 
 .. code-block:: c++
 
@@ -195,6 +231,11 @@ and reading a parameter never has to fall back to a default. The module
 implementation's map is not changed by this, so it can still be used to find,
 or restore, a default.
 
+A module's submodules are a ``BindingMap<Submodule>``, some of which may be
+unbound until a module graph is resolved. Overlays and module graphs therefore
+use ``binding``. When the module runs, all of its submodules are bound, and its
+code uses ``at``.
+
 Python
 ======
 
@@ -202,8 +243,10 @@ Python
 
    params = module.parameters()  # a pp.ParameterBindingMap
 
-   params.at("threshold").value()
-   "Threshold" in params         # True
+   params.at("threshold")          # a pp.AnyValue
+   params.at("threshold").value()  # the value, as a Python object
+   params.binding("threshold")     # a pp.ParameterBinding
+   "Threshold" in params           # True
    len(params)
    params.ready()
    params.unbound()              # a list of names
@@ -212,7 +255,13 @@ Python
        print(b.variable().name(), b.has_value())
 
 As for ``Binding``, there is one exported class per kind of variable:
-``pp.FieldBindingMap`` and ``pp.ParameterBindingMap``.
+``pp.FieldBindingMap``, ``pp.ParameterBindingMap``, and
+``pp.SubmoduleBindingMap``, whose ``at`` returns a ``pp.Module``.
+
+Python has no ``const``, and a ``pp.AnyValue`` can be reset, so ``at`` does not
+return the ``AnyValue`` in the map. It returns one which refers to the same
+value, made with ``cref_clone`` (see A11 of :ref:`designv2_any_value`), and
+which keeps that value alive. Resetting it does not affect the map.
 
 **********************
 Further Considerations
@@ -220,9 +269,10 @@ Further Considerations
 
 - **Assigning to a binding in a map.** ``Binding`` can be assigned to, and
   assigning also replaces its variable, so
-  ``map.at("A") = map.at("B")`` would leave two bindings named ``"B"`` in the
-  map. The first design has the same problem. ``map.at("A").change(value)`` is
-  the way to bind ``"A"``. If this turns out to be a common mistake, ``at``
-  can return a proxy which can not be assigned to.
+  ``map.binding("A") = map.binding("B")`` would leave two bindings named
+  ``"B"`` in the map. The first design has the same problem.
+  ``map.binding("A").change(value)`` is the way to bind ``"A"``. If this turns
+  out to be a common mistake, ``binding`` can return a proxy which can not be
+  assigned to.
 
 .. _YAGNI: https://nwchemex.github.io/author/principles/yagni/

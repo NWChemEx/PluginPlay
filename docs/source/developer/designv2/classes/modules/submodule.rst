@@ -112,15 +112,15 @@ SM7. Python parity *(v1, changed)*
 Not required
 ============
 
-- **Calling the module.** A module's code calls the module bound to a
-  submodule through its ``Binding<Submodule>``, whose ``run_as`` calls the
-  module (see :ref:`designv2_binding`). The first design included this
+- **Calling the module.** A module's code is given the ``Module`` bound to
+  each of its submodules, and calls it directly (see MI13 of
+  :ref:`designv2_module_implementation_class`). The first design included this
   operation in ``SubmoduleRequest::run_as``.
 - **Defaults.** A default submodule binding names a module by its key in the
-  module manager, which is looked up when a module graph is resolved (see
-  :ref:`designv2_module_implementation`). No module exists when the
+  module manager, which is looked up when a module graph is resolved (see MI3
+  of :ref:`designv2_module_implementation_class`). No module exists when the
   submodule is declared, so the default is not a binding, and is kept by the
-  module implementation (see `Further Considerations`_).
+  module implementation.
 - **Optional submodules.** A module is ready only if all of its submodules
   are bound (see :ref:`designv2_variables_and_bindings`). The first design
   has no optional submodules either, and no need for them has been seen
@@ -155,8 +155,10 @@ declare a submodule, *i.e.*, ``add_submodule<T>(name)`` and
 ``satisfies_property_type``, ``has_description``, ``has_name``,
 ``get_name``, ``uuid``, ``submod_uuids``, and ``lock`` are not used outside
 PluginPlay, and are dropped (SM2, V3 of :ref:`designv2_variable`, and `Not
-required`_). ``run_as`` and ``value`` are used, and are kept by
-``Binding<Submodule>`` (see :ref:`designv2_binding`).
+required`_). ``run_as`` and ``value`` are used. ``run_as`` is kept by
+``Module`` (see :ref:`designv2_module`), and ``value``, which returned the
+module, is replaced by looking up the submodule in the ``BindingMap`` (see BM9
+of :ref:`designv2_binding_map`).
 
 ******
 Design
@@ -268,7 +270,10 @@ implementation's ``add_submodule<T>(name)``, as in the first design:
    add_submodule<simde::FockOperator>("Fock builder")
      .set_description("Builds the Fock operator");
 
-``add_submodule<T>`` makes the ``Submodule`` with ``make_submodule<T>``.
+``add_submodule<T>`` makes the ``Submodule`` with ``make_submodule<T>``. It
+returns a small object, which writes the description to the ``Submodule``, and
+the key of a default module, if one is set, to the module implementation (see
+:ref:`designv2_module_implementation_class`).
 
 ``ClassTraits<Submodule>`` derives from ``ClassTraits<Variable>`` and adds the
 type of the value, a ``Module``, and the types used for the property type.
@@ -302,29 +307,6 @@ first design, which may have been declared in C++ or in Python (see
 object, and compares equal to the objects of its property type.
 ``pp.Submodule`` derives from ``pp.Variable``, and the binding is exported as
 ``pp.SubmoduleBinding``.
-
-**********************
-Further Considerations
-**********************
-
-- **The object returned by** ``add_submodule``. The description is part of
-  the declaration, but the default is the key of a module in the module
-  manager (see `Not required`_), which the module implementation keeps. As
-  for ``add_parameter`` (see the Further Considerations of
-  :ref:`designv2_parameter`), ``add_submodule<T>`` therefore returns a small
-  object in ``detail_``, which writes the description to the ``Submodule``,
-  and the default to the module implementation:
-
-  .. code-block:: c++
-
-     add_submodule<simde::FockOperator>("Fock builder")
-       .set_description("Builds the Fock operator")
-       .set_default("Restricted Fock Op");
-
-  In the first design only drivers have ``set_default``. In the second, every
-  module implementation may name a default submodule (see
-  :ref:`designv2_module_implementation`). This object is designed with the
-  module implementation.
 
 .. _YAGNI: https://nwchemex.github.io/author/principles/yagni/
 .. _PIMPL idiom: https://nwchemex.github.io/author/idioms/pimpl/

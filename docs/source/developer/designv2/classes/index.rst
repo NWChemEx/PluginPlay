@@ -80,6 +80,7 @@ options, the design, and what is left out.
 
    modules/parameter
    modules/submodule
+   modules/module_implementation
 
 .. toctree::
    :maxdepth: 1

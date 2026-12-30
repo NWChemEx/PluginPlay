@@ -214,7 +214,7 @@ key is looked up when a module graph is resolved, so it does not matter in
 which order plugins are imported.
 
 - **Responsible for:** computing results from inputs, parameters, and
-  submodules.
+  submodules, on the runtime it is given when it is run.
 - **Is not:** changed after it is constructed. Every module made from an
   implementation shares it.
 - **Relations:** a module is an implementation plus configuration bindings.
@@ -241,9 +241,18 @@ made, *e.g.*, a plugin's overlays are applied when its variants are looked up
 (see `Variant`_). Because no module is ever modified, no module needs to be
 locked.
 
+A module may also hold the runtime it runs on. Since modules are immutable,
+giving a module another runtime creates a new module. N.b., the new module is
+not an overlay, because the runtime is not part of the configuration (it
+instead says where the module runs). When a module calls a submodule, by
+default, the submodule runs on the caller's runtime; however, the caller may
+instead give the submodule a different runtime, *e.g.*, a part of its own.
+
 - **Responsible for:** being a complete, self-describing configuration of a
   computation. Two modules with the same implementation and the same
-  configuration bindings are equal.
+  configuration bindings are equal, even if their runtimes differ. Comparing
+  runtimes would not make equal modules give equal results anyway, since a
+  caller can give a module another runtime just before it calls it.
 - **Is not:** necessarily ready. A module with an unbound parameter or
   submodule is a valid value which can not be run yet.
 - **Relations:** a module and the modules bound below it form a directed

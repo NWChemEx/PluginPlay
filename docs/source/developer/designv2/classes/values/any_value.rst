@@ -98,7 +98,10 @@ A5. As the requested type *(v1)*
    return the value as ``T``, where ``T`` can be ``U``, ``const U``, or
    ``const U&``. If the ``AnyValue`` owns the value, ``T`` may also be ``U&``.
    Asking for any other type throws, and ``is_convertible<T>`` says, without
-   throwing, whether ``any_cast<T>`` would succeed.
+   throwing, whether ``any_cast<T>`` would succeed. The member function
+   ``value<T>`` does the same, but never returns a ``U&``. It allows, *e.g.*,
+   ``params.at("Threshold").value<double>()``, where ``at`` returns an
+   ``AnyValue`` (see BM9 of :ref:`designv2_binding_map`).
 
 A6. No implicit conversions
    For an ``AnyValue`` holding a C++ object of type ``U``, ``T`` in
@@ -266,6 +269,11 @@ The interface is the first design's, with the additions marked:
        template<typename T>
        bool is_convertible() const noexcept; // A5
 
+       template<typename T>
+       T value() const&;                     // new (A5), never returns U&
+       template<typename T>
+       T value() &&;                         // new (A13), T must be U
+
        bool operator==(const AnyValue& rhs) const noexcept; // A8
        bool are_equal(const AnyValue& rhs) const noexcept;  // A8
 
@@ -294,6 +302,9 @@ The first design's ``any_cast`` takes ``AnyType&&`` and checks with a
 ``static_assert`` that it is an ``AnyField``. The two overloads above do the
 same with less code. ``pluginplay::type::any`` is kept, as an alias of
 ``AnyValue``.
+
+``a.value<T>()`` is ``any_cast<T>`` of a ``const AnyValue&``, and
+``std::move(a).value<T>()`` is ``any_cast<T>`` of an ``AnyValue&&``.
 
 Implementation
 ==============
@@ -362,7 +373,7 @@ Python
    a == pp.make_any_value([1, 2, 3])  # True
    a.reset()
 
-``value`` corresponds to ``any_cast``. Python has no types to request, so it
+``value`` corresponds to ``value<T>``. Python has no types to request, so it
 returns the held Python object, or converts the held C++ value with pybind11,
 and throws if the C++ type is not exported to Python.
 

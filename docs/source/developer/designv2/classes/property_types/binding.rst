@@ -120,15 +120,16 @@ B6. Copies never refer to the caller's object *(v1)*
    called, copies nothing.
 
 B7. Returning the value *(v1, changed)*
-   ``value<U>`` returns the value as a ``U``, following the rules of
-   ``any_cast`` (see A5 to A7 of :ref:`designv2_any_value`), so the first
-   design's ``inputs.at("Threshold").value<double>()`` still works. If the
-   variable is unbound, the error names it. The value is never returned as a
+   ``value`` returns the value as it is held, *i.e.*, an ``AnyValue`` or a
+   ``Module``, as a read-only reference. ``value<U>`` returns the value held by
+   an ``AnyValue`` as a ``U``, following the rules of ``any_cast`` (see A5 to
+   A7 of :ref:`designv2_any_value`). If the variable is unbound, the error of
+   either names it. The value is never returned as a
    ``U&``, since that would let one copy change the value of another. The
    first design allows ``U&``, but no code in NWChemEx uses it.
 
 B8. Moving the value out *(new)*
-   ``value<U>`` of an rvalue binding moves the value out if no other binding
+   ``value`` of an rvalue binding moves the value out if no other binding
    shares it, and copies it otherwise. The binding is unbound afterwards.
    This is how a result reaches the caller without being copied (see A13 of
    :ref:`designv2_any_value`).
@@ -232,13 +233,12 @@ reason for PIMPL.
        template<typename U>
        Binding& change(U&& value);                      // B3, B4, B13
 
-       template<typename U = void>                      // void: see below
-       detail_::value_t<value_type, U> value() const&;  // B7
+       const value_type& value() const&;                // B7
+       value_type value() &&;                           // B8
+       template<typename U>
+       U value() const&;                                // B7
        template<typename U>
        U value() &&;                                    // B8
-
-       template<typename PT, typename... Args>
-       auto run_as(Args&&... args) const;               // submodules only
 
        bool operator==(const Binding& rhs) const;       // B9
        bool operator!=(const Binding& rhs) const;
@@ -290,7 +290,10 @@ This is the one copy in the table of B4.
 only so that the value can be moved out (B8). No member function returns a
 reference through which it can be changed. ``value`` of an rvalue binding
 moves from ``*m_value_`` only if ``m_value_.use_count()`` is 1. It does not
-accept a reference for ``U``, which would dangle.
+return a reference, or accept one for ``U``, since it would dangle.
+
+``value<U>`` calls ``AnyValue::value<U>``. A ``Module`` has no such function,
+so using ``value<U>`` on a submodule binding is a compile error.
 
 Values and Modules
 ==================
@@ -319,24 +322,7 @@ written in a class template in ``detail_``, which ``Binding`` uses with its
    struct BoundValue<Module> {
        static Module make(Module module);                // returns module
        static bool owns(const Module&) noexcept { return true; }
-
-       // For submodule bindings only, see below
-       using default_type = const Module&;
-       template<typename PT, typename... Args>
-       static auto run_as(const Binding<Submodule>& b, Args&&... args);
    };
-
-   // The type value<U>() returns: U, or default_type if U is void
-   template<typename V, typename U>
-   struct ValueType {
-       using type = U;
-   };
-   template<typename V>
-   struct ValueType<V, void> {
-       using type = typename BoundValue<V>::default_type;
-   };
-   template<typename V, typename U>
-   using value_t = typename ValueType<V, U>::type;
 
    } // namespace detail_
 
@@ -349,18 +335,9 @@ binding always shares its module (see SM5 of :ref:`designv2_submodule`). A
 new kind of value needs only a new specialization, and ``Binding`` itself is
 not changed.
 
-Two members of ``Binding`` exist only for submodule bindings, so that a
-module's code calls its submodules as in the first design, *e.g.*,
-``submods.at("Fock builder").run_as<PT>(args...)`` and
-``submods.at("ERIs").value()``. ``run_as`` forwards to
-``BoundValue<value_type>::run_as``, and ``value`` without a type returns a
-``BoundValue<value_type>::default_type``. ``value_t`` looks up
-``default_type`` only when ``value`` is called without a type. If it were the
-default of ``U`` itself, ``Binding<Field>`` would not compile at all.
-``BoundValue<Module>`` defines both; ``BoundValue<AnyValue>`` defines
-neither, so using them on a field or parameter binding is a compile error.
-``BoundValue<Module>::run_as`` checks that ``PT`` is the submodule's
-property type, and calls the module.
+``Binding`` has no functions for calling the module it holds. A module's code
+is given its submodules in a ``BindingMap<Submodule>``, whose ``at`` returns
+the ``Module`` itself (see BM9 of :ref:`designv2_binding_map`).
 
 Python
 ======
@@ -369,7 +346,7 @@ Python
 
    import pluginplay as pp
 
-   b = module.parameters().at("Threshold")  # a pp.ParameterBinding
+   b = module.parameters().binding("Threshold")  # a pp.ParameterBinding
    b.variable()          # the pp.Parameter
    b.has_value()
    b.value()             # the value, as a Python object
