@@ -265,10 +265,10 @@ PIMPL.
        bool m_is_fixed_ = false;          // MI4
    };
 
-``run`` gives the runtime to the submodules (see `Calling Submodules`_), calls
-``run_``, checks that each result of the property type is in the map ``run_``
-returned and is bound (MI7), and returns the map. Exceptions thrown by
-``run_`` are not caught.
+``run`` gives the runtime to the submodules, and to modules given as inputs
+(see `Calling Submodules`_), calls ``run_``, checks that each result of the
+property type is in the map ``run_`` returned and is bound (MI7), and returns
+the map. Exceptions thrown by ``run_`` are not caught.
 
 ``submods`` declares the submodules, but binds none of them. The defaults are
 in ``default_submods``, by the name of the submodule, because no module exists
@@ -416,6 +416,15 @@ unless a module says otherwise.
 
 The runtime is not an argument of ``run_as``, where it could not be told apart
 from an input of the property type.
+
+A module can also be given as an input, *e.g.*, the objective of an optimizer
+(see :ref:`designv2_property_type`). Such an input has the type
+``ModuleOf<PT>``, which holds a ``Module`` and checks that it satisfies ``PT``.
+``run`` gives these modules the runtime of this run too, so a module given as
+an input runs where the submodules do. The module came from the caller, so the
+module graph has already seen it if it is one of the caller's submodules. How
+``run`` gives them the runtime, without copying the other inputs, is designed
+with ``ModuleOf`` (see :ref:`designv2_module`).
 
 Writing a Module
 ================

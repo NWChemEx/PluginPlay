@@ -198,6 +198,15 @@ through a submodule, not by deriving a property type with an extra input (unless
 the scenario occurs often enough that it makes sense to introduce a new property
 type).
 
+An input may itself be a module. For this to happen, the corresponding property
+type must be defined to take a module as an input. In turn, the property type
+must represent something that **always** needs a module as an input. A familiar
+example would be the property type for an optimizer which will need a function
+to optimize. If the module dictates how an intermediate is calculated, the the
+developer should prefer to use a submodule instead of taking the module as an
+input. When an input is a module, the input's type names the property type the
+module must satisfy.
+
 .. _designv2_module_implementation:
 
 *********************
