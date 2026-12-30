@@ -331,9 +331,12 @@ written in a class template in ``detail_``, which ``Binding`` uses with its
 copies the value only if ``owns`` is false (B6). A ``Module`` is given to
 ``change`` by value, so the caller decides whether it is copied or moved, and
 since modules never refer to the caller's objects, a copy of a submodule
-binding always shares its module (see SM5 of :ref:`designv2_submodule`). A
-new kind of value needs only a new specialization, and ``Binding`` itself is
-not changed.
+binding always shares its module (see SM5 of :ref:`designv2_submodule`).
+``BoundValue<Module>::make`` keeps the module without its runtime, since the
+runtime says where the module runs and is not part of the configuration (see
+:ref:`designv2_module`). The module is given a runtime each time it is
+called (see :ref:`designv2_module_implementation_class`). A new kind of
+value needs only a new specialization, and ``Binding`` itself is not changed.
 
 ``Binding`` has no functions for calling the module it holds. A module's code
 is given its submodules in a ``BindingMap<Submodule>``, whose ``at`` returns

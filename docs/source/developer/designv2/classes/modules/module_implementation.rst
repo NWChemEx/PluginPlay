@@ -401,11 +401,12 @@ In the second call ``f`` runs on ``part``. Running it gives ``part`` to the
 submodules of ``f`` in turn, so everything below ``f`` also runs on ``part``,
 unless a module says otherwise.
 
-- **The caller's runtime always wins.** If a module which already has a runtime
-  is bound to a submodule, the runtime is replaced when the submodule is
-  called. Otherwise a module which was given one runtime, and is then bound
-  below a module running on ``part``, would run on processes which are not in
-  ``part``.
+- **Bound modules have no runtime.** A binding keeps a module without its
+  runtime, since the runtime is not part of the configuration (see
+  :ref:`designv2_binding`). A submodule therefore runs on its caller's runtime,
+  or on one its caller chose with ``with_runtime``. A module which was given a
+  runtime before it was bound can not run on processes its caller did not
+  choose, and bindings which compare equal also run the same way.
 - **Runs do not affect each other.** Each run changes its own copy of the map,
   and never the module it belongs to, so one module can run on several
   runtimes at the same time (MI8).
@@ -523,7 +524,10 @@ Further Considerations
 - **The runtime of the first call.** The module a user runs has no caller to
   give it a runtime. The module manager can use ``with_runtime`` to give its
   runtime to the modules it returns, so that ``mm.at(key).run_as`` works as in
-  the first design. This is settled with the module manager (see
+  the first design. Such a module loses that runtime if it is bound as a
+  submodule (see `Calling Submodules`_). Alternatively, the module graph gives
+  its root module the runtime when the graph is made. This is settled with the
+  module graph and the module manager (see :ref:`designv2_module_graph` and
   :ref:`designv2_module_manager`).
 - **Constant modules and the runtime.** A constant module compares input
   bindings, not runtimes, but a stored result may belong to the runtime it was
