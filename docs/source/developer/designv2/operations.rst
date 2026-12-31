@@ -279,14 +279,15 @@ Inspect a Module Graph
 Change a Binding
 ================
 
-- **Actor:** the user, on a module of the module manager or on a module
-  graph.
+- **Actor:** the user, on a module graph.
 - **Takes / gives:** the path of a parameter and a value, or of a
-  submodule and a module / a module or module graph with that configuration
-  binding changed.
+  submodule and a module / a module graph with that configuration binding
+  changed.
 - **Rules:** changing a binding is applying a one-rule overlay made by the
-  user. On a module graph, the module graph is resolved again, so drivers
-  configure their subtrees with the new binding. A path without a wildcard
+  user. The module graph is resolved again, so drivers configure their
+  subtrees with the new binding, and the user's overlay is applied after
+  theirs. The modules of the module manager are not changed: a configuration
+  to reuse is registered as a variant. A path without a wildcard
   that matches no variable, or more than one, is an error.
 - **Addresses:** P5. A module graph is reconfigured by changing a binding,
   not by copying modules and their wiring.
@@ -299,9 +300,6 @@ In pseudocode:
       if p has no wildcard, and matches no variable or several: error
       O = G's overlay, followed by the rule (p, v)
       return resolve G's root name N, with overlay O
-
-   change the binding at path p to value v, on module N of MM
-      MM[N] = apply the overlay [(p, v)] to MM[N]
 
 A driver changes the bindings of its subtree by `Configure a Subtree`_,
 before the calculation runs, and by `Rewire at Run Time`_, while it runs.
@@ -320,25 +318,23 @@ Apply an Overlay
   - A rule whose path has a wildcard and matches nothing is inactive: it does
     nothing, and it is reported. A path without a wildcard must match exactly
     one variable.
-  - Whether a binding the overlay makes wins over one made by someone else,
-    *e.g.*, a driver or the user, is decided by the order of importance of
-    configuration bindings (see :ref:`designv2_variables_and_bindings`).
+  - A rule replaces the binding it targets, whoever made it. Overlays are
+    applied in the order of importance of configuration bindings (see
+    :ref:`designv2_variables_and_bindings`), so the more important binding
+    is made last.
 
 In pseudocode:
 
 .. code-block:: text
 
-   apply overlay O, made by maker K, to module M -> module
+   apply overlay O to module M -> module
       result = M
       for each rule (path p, value v) of O, in order
          targets = the variables of M matched by p  # N.b., M, not result
          if targets is empty
             report the rule as inactive
          for each variable t in targets
-            if K is a driver and the user made t's binding
-               leave it
-            else
-               bind t to v in result        # a later rule overwrites
+            bind t to v in result           # a later rule overwrites
       return result
 
 Wrap a Submodule

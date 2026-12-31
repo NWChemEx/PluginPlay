@@ -35,8 +35,8 @@ Configuration bindings change only through overlays (see
 modules they did not write, often several levels below the module they hold,
 and they do so at different times: a plugin when one of its variants is looked
 up, a driver when a module graph is resolved or when it runs, and the user
-whenever they like. They also have different importance, so a binding made by
-one must not be replaced by a less important one (see
+when they configure a module graph. They also have different importance, so a
+binding made by one must not be replaced by a less important one (see
 :ref:`designv2_variables_and_bindings`). PluginPlay therefore needs one class
 which holds a change to a module, as a value which can be stored, shown, and
 applied later, and one algorithm which applies it.
@@ -90,10 +90,11 @@ OV5. Inactive rules are reported *(new)*
    are reported, so that the module graph can show them to the user (see
    :ref:`designv2_module_graph`).
 
-OV6. The user's bindings win *(new)*
-   A driver's overlay does not change a binding the user made (see
-   :ref:`designv2_invariants`). Every other order of importance follows from
-   the order in which overlays are applied (see `Order of Importance`_).
+OV6. Importance is the order of application *(new)*
+   A rule replaces every binding it targets, whoever made it. Which binding
+   wins is decided by the order in which overlays are applied, which follows
+   the order of importance (see `Order of Importance`_), so no binding
+   records who made it.
 
 OV7. Resetting *(new)*
    Resetting a variable restores the implementations' default binding (see
@@ -139,8 +140,8 @@ Not required
 - **Rules which depend on values.** A rule binds a fixed value. Choosing the
   value from other bindings is what a driver's ``configure`` does (see
   :ref:`designv2_driver`).
-- **Who made each binding.** Only whether the user made a binding is kept
-  (OV6). Inspecting a module graph does not report who made a binding (see
+- **Who made each binding.** No binding records who made it (OV6), and
+  inspecting a module graph does not report it (see
   :ref:`designv2_module_graph`).
 - **Unbinding a variable which has a default.** No use case so far needs a
   module whose parameter or submodule has a default, but is unbound. A
@@ -158,7 +159,7 @@ Existing Options
 
 - The first design's ``change_input`` and ``change_submod`` change one
   binding of one module, in place, by the variable's name. There are no
-  paths (OV2), and nothing records who made a binding (OV6).
+  paths (OV2).
 
 None of these applies to modules, which are values that share their parts.
 The overlay is therefore new.
@@ -239,7 +240,7 @@ the variant can be compared and printed, ``OverlayRule``, can be too.
        size_type size() const noexcept;
        bool empty() const noexcept;
 
-       Module apply_to(const Module& module) const;          // OV6
+       Module apply_to(const Module& module) const;          // OV9
 
        bool operator==(const Overlay& rhs) const;            // OV10
        bool operator!=(const Overlay& rhs) const;
@@ -268,14 +269,12 @@ Two overlays are equal if they have the same rules, in the same order.
    **/Matrix = wrap Logger (Matrix) at "Logged"
    **/Initial guess = reset
 
-``apply_to`` is the user's way to apply an overlay. It applies the overlay as
-the user, so the bindings it makes are marked as the user's (OV6), and
-returns the new module, or throws (OV9). It throws if a rule binds by key,
-since only the module manager can look a key up (OV2). Plugins and drivers do
-not call it: PluginPlay applies their overlays, as theirs (see `Applying an
-Overlay`_). The module graph and the module manager apply overlays for the
-user (see :ref:`designv2_module_graph`), so most users do not call it either,
-but a user who holds a module, *e.g.*, in a test, can configure it with it:
+``apply_to`` applies the overlay, and returns the new module, or throws
+(OV9). It throws if a rule binds by key, since only the module manager can
+look a key up (OV2). The module graph and the module manager apply the
+overlays of the user, plugins, and drivers (see :ref:`designv2_module_graph`),
+so most users do not call it, but a user who holds a module, *e.g.*, in a
+test, can configure it with it:
 
 .. code-block:: c++
 
@@ -290,30 +289,25 @@ but a user who holds a module, *e.g.*, in a test, can configure it with it:
 Applying an Overlay
 ===================
 
-Plugins and drivers apply overlays through PluginPlay, which says who made
-the overlay (OV6):
+The module graph also needs the inactive rules (OV5), which ``apply``
+returns with the module:
 
 .. code-block:: c++
 
    namespace detail_ {
-
-   enum class OverlayMaker { plugin, driver, user };
 
    struct AppliedOverlay {
        Module module;
        std::vector<std::size_t> inactive;  // indices of inactive rules
    };
 
-   AppliedOverlay apply(const Module& module, const Overlay& overlay,
-                        OverlayMaker maker);
+   AppliedOverlay apply(const Module& module, const Overlay& overlay);
 
    } // namespace detail_
 
-``apply_to`` calls ``apply`` with ``OverlayMaker::user``, and returns the
-module. ``apply`` is in ``detail_``, so that only PluginPlay says that an
-overlay is a plugin's or a driver's. ``apply`` throws if a rule binds by key:
-the module manager replaces each ``ModuleKey`` with the module it names
-before it calls ``apply`` (OV2).
+``apply_to`` calls ``apply``, and returns the module. ``apply`` throws if a
+rule binds by key: the module manager replaces each ``ModuleKey`` with the
+module it names before it calls ``apply`` (OV2).
 
 ``apply`` works in two steps. First it finds, for each rule, the variables
 its path names in ``module``, as described in
@@ -348,7 +342,7 @@ In pseudocode:
 
 .. code-block:: text
 
-   apply overlay O, made by maker K, to module M -> (module, inactive rules)
+   apply overlay O to module M -> (module, inactive rules)
       for each rule r of O
          T[r] = the variables of M that r's path names    # OV3, OV4
       return (rebuild M, the rules none of whose targets is in the result)
@@ -358,9 +352,7 @@ In pseudocode:
       for each submodule s of N bound to a module X
          bind s to (rebuild X) in R
       for each rule r of O, in order, and each target t of r in N
-         if K is a driver and the user made t's binding in R: skip
          bind t to r's value in R      # see the list above
-         mark t's binding as made by the user if, and only if, K is the user
       return R
 
 Order of Importance
@@ -371,8 +363,9 @@ The order of importance of configuration bindings (see
 applied, since a later binding replaces an earlier one:
 
 #. The developer's defaults are in the module before any overlay.
-#. A plugin's overlay is applied when its variant is looked up, *i.e.*, to
-   the base module, before anything else is applied to the variant.
+#. A variant's overlay, a plugin's or the user's, is applied when the
+   variant is looked up, *i.e.*, to the base module, before anything else is
+   applied to the variant.
 #. Drivers' overlays are applied when the module graph is resolved, *i.e.*,
    after the module manager's modules have been looked up. An outer driver's
    rules are applied again after an inner driver's (see
@@ -380,42 +373,12 @@ applied, since a later binding replaces an earlier one:
 #. The user's overlay on a module graph is applied last, and again after each
    driver's.
 
-The one binding this order gets wrong is the user's binding on a module of
-the module manager: drivers' overlays are applied after it. Each binding
-therefore records whether the user made it, which only a binding made by
-another of the user's rules can replace (OV6):
-
-.. list-table::
-   :header-rows: 1
-   :widths: 25 35 40
-
-   * - Overlay made by
-     - Changes a binding the user made
-     - Marks the binding as the user's
-   * - The user
-     - Yes, the later rule wins
-     - Yes
-   * - A plugin
-     - Yes (see below)
-     - No
-   * - A driver
-     - No, the rule skips it
-     - No
-
-A plugin's overlay changes a binding the user made in the base module, so a
-variant keeps the bindings its plugin gave it, even if the user changed the
-same binding of the base module (see :ref:`designv2_variant`). The user
-changes the variant's bindings by changing the variant. A driver's rule
-which skips a binding the user made is inactive for that target (OV5).
-
-Changes to Module
-=================
-
-Each module records which of its bindings the user made (OV6), and the
-primitives which change one binding set or clear the mark (see M4 of
-:ref:`designv2_module_class`). The mark is not compared by ``operator==``,
-since it does not change what the module computes. The keys of default
-submodules stay in the implementation (OV7).
+The user does not change the modules of the module manager, only module
+graphs (see :ref:`designv2_module_graph`), so nothing is applied after the
+user's overlay, and the user's bindings always win (see
+:ref:`designv2_invariants`). A variant the user registers is a reusable
+configuration, which ranks like a plugin's: a driver's overlay replaces its
+bindings. To override a driver, the user configures the module graph.
 
 Python
 ======
@@ -457,9 +420,8 @@ Further Considerations
   graph is resolved, and wrapping such a submodule wraps nothing (OV8). An
   overlay with deep paths, or which wraps a default, must therefore be
   applied after the module graph binds the defaults, *e.g.*, a variant's
-  overlay, or the user's change to a module of the module manager. When each
-  is applied is settled with variants and the module manager (see
-  :ref:`designv2_variant` and :ref:`designv2_module_manager`).
+  overlay. When it is applied is settled with variants and the module manager
+  (see :ref:`designv2_variant` and :ref:`designv2_module_manager`).
 - **Keys bound by drivers.** A driver's overlay is applied while the module
   graph is resolved, so the module manager replaces its keys then (OV2). This
   is settled with drivers and the module manager (see :ref:`designv2_driver`

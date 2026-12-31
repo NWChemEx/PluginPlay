@@ -95,10 +95,15 @@ Configuration bindings come from several users and the order of importance is
 fixed. The order is:
 
 #. the developer, in the module's constructor;
-#. a plugin, through the overlays of its variants;
-#. a driver, when it configures or rewires its subtree;
-#. the user, on a module of the module manager; and
+#. a plugin or the user, through the overlays of variants;
+#. a driver, when it configures or rewires its subtree; and
 #. the user, on a module graph.
+
+The order is the order in which overlays are applied, so no binding needs to
+record who made it. The user configures module graphs, not the modules of the
+module manager, so a variant the user registers is a reusable configuration,
+which a driver may change; to override a driver, the user configures the
+module graph.
 
 Note that in the event of nested drivers, outer drivers have more precedence
 than inner drivers. Outer drivers are closer to the user, and therefore convey
@@ -387,8 +392,8 @@ Module Manager
 The module manager is the user's registry. It maps names to modules and
 variants, imports plugins, and resolves module graphs.
 
-- **Responsible for:** the modules a user can choose from. Tracking overlays to
-  registered modules.
+- **Responsible for:** the modules a user can choose from, and the variants
+  made from them.
 - **Is not:** changed by resolving or running anything.
 
 .. _designv2_path:
