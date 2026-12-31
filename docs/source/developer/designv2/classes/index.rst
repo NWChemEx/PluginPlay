@@ -83,6 +83,7 @@ options, the design, and what is left out.
    modules/module_implementation
    modules/module
    modules/module_of
+   modules/constant_module
 
 .. toctree::
    :maxdepth: 1

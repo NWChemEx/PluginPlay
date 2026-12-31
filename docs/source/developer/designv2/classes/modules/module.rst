@@ -287,7 +287,7 @@ Running a Module
    names both property types (M5).
 #. It wraps the arguments with ``PT::wrap_inputs``, which converts them and
    does not copy inputs passed by reference (see PT4 and PT5 of
-   :ref:`designv2_property_type`).
+   :ref:`designv2_property_type_class`).
 #. It gives its runtime to every module passed as an input (M12). It knows
    the C++ types of the fields of ``PT``, so it finds the inputs of type
    ``ModuleOf`` at compile time, and binds each again to
@@ -295,8 +295,9 @@ Running a Module
    was just made by wrapping, so no other input is copied.
 #. It calls ``run``, and unwraps the results with ``PT::unwrap_results``,
    which moves them out of the map (see PT8 of
-   :ref:`designv2_property_type`). As in the first design, a property type with
-   one result returns that result, and one with several returns a tuple.
+   :ref:`designv2_property_type_class`). As in the first design, a property
+   type with one result returns that result, and one with several returns a
+   tuple.
 
 ``run`` is the type-erased call:
 
@@ -392,7 +393,7 @@ Python
    mod = pp.Module(MyModule())              # from an implementation
 
 ``run_as`` takes a property type object, as in the first design, wraps the
-arguments with it (see PT11 of :ref:`designv2_property_type`), gives its
+arguments with it (see PT11 of :ref:`designv2_property_type_class`), gives its
 runtime to every argument which is a ``pp.Module`` (M12), and calls ``run``.
 Like ``run_as`` in C++, it returns the result itself if the property type has
 one result, and a tuple otherwise. ``pp.Module(impl)`` makes the

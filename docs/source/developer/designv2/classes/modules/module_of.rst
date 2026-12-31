@@ -157,8 +157,8 @@ member is an ordinary private member: there is no reason for PIMPL.
 The constructor throws if the property type of ``module`` is not equal to
 ``PT::info()`` (MO2). It is not ``explicit``, so a caller passes a ``Module``,
 and wrapping the inputs converts it (MO3, see PT4 of
-:ref:`designv2_property_type`). Wrapping is done by the caller, so an error is
-thrown by the caller's ``run_as``.
+:ref:`designv2_property_type_class`). Wrapping is done by the caller, so an
+error is thrown by the caller's ``run_as``.
 
 ``operator()`` is ``module().run_as<PT>(args...)`` (MO4). ``with_runtime``
 returns a ``ModuleOf`` whose module has the runtime. ``Module::run_as`` calls
@@ -214,8 +214,8 @@ by one pybind11 type caster for ``ModuleOf<PT>``, which is declared with
 
 - loading accepts a ``pp.Module``, and constructs the ``ModuleOf<PT>``, which
   checks the property type (MO2). A module of the wrong property type
-  therefore fails the check of PT11 of :ref:`designv2_property_type`, and the
-  error is reported by the caller's ``run_as`` (MO7); and
+  therefore fails the check of PT11 of :ref:`designv2_property_type_class`,
+  and the error is reported by the caller's ``run_as`` (MO7); and
 - casting returns the held module as a ``pp.Module``.
 
 A file which exports a property type with such a field includes the header
