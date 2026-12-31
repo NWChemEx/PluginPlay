@@ -540,16 +540,6 @@ Further Considerations
   its root module the runtime when the graph is made. This is settled with the
   module graph and the module manager (see :ref:`designv2_module_graph` and
   :ref:`designv2_module_manager`).
-- **Constant modules and the runtime.** A constant module compares input
-  bindings, not runtimes, but a stored result may belong to the runtime it was
-  computed on, *e.g.*, a distributed tensor. Whether it can be returned on
-  another runtime is settled with constant modules (see
-  :ref:`designv2_constant_module`).
-- **Unbinding a submodule which has a default.** An overlay can unbind a
-  variable. An unbound parameter stays unbound, since a module starts with a
-  copy of the defaults. An unbound submodule can not be told apart from one
-  which was never bound, so resolving would bind its default again. This is
-  settled with overlays (see :ref:`designv2_overlay`).
 - **Modules made from functions.** The first design makes modules from lambda
   functions, mostly for tests. Such an implementation can derive from
   ``ModuleBase``, with an ``is_equal_`` which compares the addresses of the

@@ -317,7 +317,8 @@ to:
 - for a submodule, a module, or a *wrap* of a module: the wrapping module is
   bound in place of the module bound to the submodule, and that module is
   bound to a named submodule of the wrapping module; or
-- for either, null, which unbinds the variable.
+- for either, a reset, which gives the variable back the developer's
+  default (or leaves it unbound, if there is none).
 
 A rule whose path matches nothing does nothing, and is reported as
 *inactive*. A driver which needs a rule to take effect checks, before it makes

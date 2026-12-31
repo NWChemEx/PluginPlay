@@ -62,12 +62,14 @@ M3. Cheap to copy *(new)*
    state and did not share unchanged pieces.
 
 M4. One binding changed *(new)*
-   Overlays contain a set of rules, where each rule binds or unbinds one
+   Overlays contain a set of rules, where each rule binds or resets one
    variable of one module (see :ref:`designv2_overlay`). Applying a rule to a
    module, creates a new module which differs from the original module in
    exactly one parameter or submodule binding; all other state is identical and
    still shared with the old module. The new value is validated when it is
-   bound (see B3 of :ref:`designv2_binding`). Configuration bindings change
+   bound (see B3 of :ref:`designv2_binding`). The module also records whether
+   the user made the binding, since a driver's overlay does not replace it
+   (see OV6 of :ref:`designv2_overlay_class`). Configuration bindings change
    only through overlays (see :ref:`designv2_invariants`), so the module
    resulting from a rule is not part of the user's interface.
 
@@ -110,9 +112,10 @@ M9. Equality *(v1, changed)*
    Two modules are equal if their implementations are equal (see MI10 of
    :ref:`designv2_module_implementation_class`), and their parameter and
    submodule bindings are equal (see BM7 of :ref:`designv2_binding_map`).
-   Their runtimes are not compared (see :ref:`designv2_module`). Parts which
-   two modules share are equal without being compared, so comparing a module
-   with a slightly changed copy only compares what changed.
+   Their runtimes, and which bindings the user made, are not compared (see
+   :ref:`designv2_module`), since neither changes what a module computes.
+   Parts which two modules share are equal without being compared, so
+   comparing a module with a slightly changed copy only compares what changed.
 
 M10. Safe to share between threads *(v1, changed)*
    Every function of a module is ``const``, and a module holds no mutable
@@ -207,6 +210,7 @@ so that changing it copies nothing else (M7).
        using parameter_map = typename implementation_traits::parameter_map;
        using submodule_map = typename implementation_traits::submodule_map;
        using default_map   = typename implementation_traits::default_map;
+       using name_set      = std::set<string_type>;
        using citation_list = typename implementation_traits::citation_list;
        using runtime_type  = typename implementation_traits::runtime_type;
    };
@@ -244,17 +248,21 @@ so that changing it copies nothing else (M7).
            const_implementation_ptr implementation;
            parameter_map parameters;
            submodule_map submods;
+           name_set user_bindings;                           // M4
        };
 
        // M4
        friend Module detail_::with_parameter(const Module& module,
                                              const string_type& name,
-                                             AnyValue value);
+                                             AnyValue value, bool by_user);
        friend Module detail_::with_submodule(const Module& module,
                                              const string_type& name,
-                                             Module value);
-       friend Module detail_::without_binding(const Module& module,
-                                              const string_type& name);
+                                             Module value, bool by_user);
+       friend Module detail_::reset_binding(const Module& module,
+                                            const string_type& name,
+                                            bool by_user);
+       friend bool detail_::made_by_user(const Module& module,
+                                         const string_type& name);
        friend class detail_::BoundValue<Module>;             // M7
 
        std::shared_ptr<const State> m_state_;                // M3
@@ -267,14 +275,15 @@ The constructor throws if ``implementation`` is null, or was not made by
 ``make_implementation`` (see MI4 of
 :ref:`designv2_module_implementation_class`). It copies the implementation's
 parameter bindings, which hold the defaults, and its unbound submodule
-bindings (M1). Developers do not call it: the module manager makes a module for
-each implementation it registers, and tests can write
-``Module(make_implementation<MyModule>())``. A moved-from module may only be
-assigned to or destroyed.
+bindings (M1). No binding is marked as the user's. Developers do not call it:
+the module manager makes a module for each implementation it registers, and
+tests can write ``Module(make_implementation<MyModule>())``. A moved-from
+module may only be assigned to or destroyed.
 
 ``property_type``, ``default_submods``, ``description``, and ``citations``
 return those of the implementation. ``parameters`` and ``submods`` return the
-module's bindings. ``submods().at(name)`` is the module bound to a submodule,
+module's bindings. ``user_bindings`` holds the declared names of the bindings
+the user made. ``submods().at(name)`` is the module bound to a submodule,
 and ``submods().binding(name)`` its binding (see BM9 of
 :ref:`designv2_binding_map`).
 
@@ -340,23 +349,30 @@ The primitives of M4 are free functions in ``detail_``:
    namespace detail_ {
 
    Module with_parameter(const Module& module, const string_type& name,
-                         AnyValue value);
+                         AnyValue value, bool by_user);
    Module with_submodule(const Module& module, const string_type& name,
-                         Module value);
-   Module without_binding(const Module& module, const string_type& name);
+                         Module value, bool by_user);
+   Module reset_binding(const Module& module, const string_type& name,
+                        bool by_user);
+   bool made_by_user(const Module& module, const string_type& name);
 
    } // namespace detail_
 
-Each returns a new module with a new ``State``. The new ``State`` shares the
-implementation, copies the two maps, and changes one binding with
-``Binding::change``, which validates the value (see B3 of
-:ref:`designv2_binding`, PD4 of :ref:`designv2_parameter`, and SM4 of
-:ref:`designv2_submodule`), or unbinds it with ``Binding::reset``. Copying a
+Each of the first three returns a new module with a new ``State``. The new
+``State`` shares the implementation, copies the two maps and the set, and
+changes one binding with ``Binding::change``, which validates the value (see
+B3 of :ref:`designv2_binding`, PD4 of :ref:`designv2_parameter`, and SM4 of
+:ref:`designv2_submodule`), or replaces it with a copy of the
+implementation's binding. Copying a
 map copies a few pointers per binding (see BM6 of
 :ref:`designv2_binding_map`). The new module keeps the runtime of ``module``.
 ``with_parameter`` throws if ``name`` is not a parameter, ``with_submodule``
-if it is not a submodule, and ``without_binding``, which unbinds either, if it
-is neither. Overlays call these functions (see :ref:`designv2_overlay`).
+if it is not a submodule, and ``reset_binding``, which resets either to the
+implementation's binding, *i.e.*, to its default or to unbound, if it is
+neither (see OV7 of :ref:`designv2_overlay_class`). Each marks the binding as
+the user's if ``by_user`` is true, and clears the mark otherwise.
+``made_by_user`` says whether the binding of ``name`` is marked. Overlays call
+these functions.
 
 Equality and Printing
 =====================
@@ -365,8 +381,8 @@ Two modules which share their ``State`` are equal. Otherwise, ``operator==``
 compares the implementations with ``ModuleBase::operator==``, and then the
 parameter and submodule bindings with ``BindingMap::operator==``. Bindings
 which share a value, or a module, are equal without comparing it (see B9 of
-:ref:`designv2_binding`), so only what differs is compared (M9). The runtimes
-are not compared.
+:ref:`designv2_binding`), so only what differs is compared (M9). The runtimes,
+and the marks of the user's bindings, are not compared.
 
 ``operator<<`` prints the name of the implementation's class and the name of
 the property type, *e.g.*, ``Iterate (Solve)``. For an implementation written

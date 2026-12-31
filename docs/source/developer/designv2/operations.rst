@@ -317,8 +317,9 @@ Apply an Overlay
     same overlay.
   - Paths match the modules as they were before the overlay, so a rule
     never matches what another rule of the same overlay inserted.
-  - A rule that matches nothing is inactive: it does nothing, and it is
-    reported.
+  - A rule whose path has a wildcard and matches nothing is inactive: it does
+    nothing, and it is reported. A path without a wildcard must match exactly
+    one variable.
   - Whether a binding the overlay makes wins over one made by someone else,
     *e.g.*, a driver or the user, is decided by the order of importance of
     configuration bindings (see :ref:`designv2_variables_and_bindings`).
@@ -334,7 +335,7 @@ In pseudocode:
          if targets is empty
             report the rule as inactive
          for each variable t in targets
-            if t's binding in result was made by someone more important than K
+            if K is a driver and the user made t's binding
                leave it
             else
                bind t to v in result        # a later rule overwrites
