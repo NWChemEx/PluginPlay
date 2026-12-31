@@ -148,7 +148,8 @@ Not required
 - **Bindings other than defaults.** They belong to the ``Module``.
 - **Checking inputs, parameters, and submodules are bound.**. ``Module`` checks
   that every input parameter, and submodule is bound before it runs the
-  implementation, since it holds the bindings (see :ref:`designv2_module`).
+  implementation, since it holds the bindings (see
+  :ref:`designv2_module_class`).
 - **Configuring other modules.** Only drivers do so. A driver implementation
   derives from ``ModuleBase``, and is designed in the configuration layer (see
   :ref:`designv2_driver`). ``ModuleBase`` knows nothing of drivers (see LA1 of
@@ -265,10 +266,10 @@ PIMPL.
        bool m_is_fixed_ = false;          // MI4
    };
 
-``run`` gives the runtime to the submodules, and to modules given as inputs
-(see `Calling Submodules`_), calls ``run_``, checks that each result of the
-property type is in the map ``run_`` returned and is bound (MI7), and returns
-the map. Exceptions thrown by ``run_`` are not caught.
+``run`` gives the runtime to the submodules (see `Calling Submodules`_), calls
+``run_``, checks that each result of the property type is in the map ``run_``
+returned and is bound (MI7), and returns the map. Exceptions thrown by
+``run_`` are not caught.
 
 ``submods`` declares the submodules, but binds none of them. The defaults are
 in ``default_submods``, by the name of the submodule, because no module exists
@@ -380,7 +381,7 @@ Calling Submodules
 A ``Module`` can hold the runtime it runs on. ``with_runtime`` returns a new
 module, which differs only in its runtime, and ``run_as`` runs the module on
 the runtime it holds. Both are designed with ``Module`` (see
-:ref:`designv2_module`).
+:ref:`designv2_module_class`).
 
 Before ``run`` calls ``run_``, it copies the map of submodule bindings, and
 gives every module in the copy the runtime of this run (MI13). Looking up a
@@ -419,12 +420,13 @@ from an input of the property type.
 
 A module can also be given as an input, *e.g.*, the objective of an optimizer
 (see :ref:`designv2_property_type`). Such an input has the type
-``ModuleOf<PT>``, which holds a ``Module`` and checks that it satisfies ``PT``.
-``run`` gives these modules the runtime of this run too, so a module given as
-an input runs where the submodules do. The module came from the caller, so the
-module graph has already seen it if it is one of the caller's submodules. How
-``run`` gives them the runtime, without copying the other inputs, is designed
-with ``ModuleOf`` (see :ref:`designv2_module`).
+``ModuleOf<PT>`` (see :ref:`designv2_module_of`), which holds a ``Module`` and
+checks that it satisfies ``PT``.
+These modules are given the same runtime as the submodules, so a module given as
+an input runs where the submodules do. ``Module::run_as`` gives it to them when
+it binds the inputs, so that no other input is copied (see
+:ref:`designv2_module_class`). The module came from the caller, so the module
+graph has already seen it if it is one of the caller's submodules.
 
 Writing a Module
 ================

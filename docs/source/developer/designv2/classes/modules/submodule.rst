@@ -156,9 +156,9 @@ declare a submodule, *i.e.*, ``add_submodule<T>(name)`` and
 ``get_name``, ``uuid``, ``submod_uuids``, and ``lock`` are not used outside
 PluginPlay, and are dropped (SM2, V3 of :ref:`designv2_variable`, and `Not
 required`_). ``run_as`` and ``value`` are used. ``run_as`` is kept by
-``Module`` (see :ref:`designv2_module`), and ``value``, which returned the
-module, is replaced by looking up the submodule in the ``BindingMap`` (see BM9
-of :ref:`designv2_binding_map`).
+``Module`` (see :ref:`designv2_module_class`), and ``value``, which returned
+the module, is replaced by looking up the submodule in the ``BindingMap`` (see
+BM9 of :ref:`designv2_binding_map`).
 
 ******
 Design
@@ -235,7 +235,7 @@ if ``property_type`` is null, and passes ``property_type->type()`` to
 equal to the submodule's, and throws the error of SM4 otherwise. ``is_valid``
 says, without throwing, whether ``validate`` would succeed. This requires
 ``Module`` to give its ``PropertyTypeInfo``, which is designed with it (see
-:ref:`designv2_module`).
+:ref:`designv2_module_class`).
 
 What ``Variable`` prints (see V8 of :ref:`designv2_variable`) includes the
 name of the type, which for a property type declared in C++ is the name of
