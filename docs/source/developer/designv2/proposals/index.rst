@@ -27,3 +27,4 @@ later.
 
    upcasting_property_types
    dispatch_tables
+   run_trace

@@ -98,7 +98,7 @@ void PROP_TYPE::wrap_guts_(T&& rv, U&& builder, V&& value, Args&&... args) {
     if constexpr(is_any) {
         rv.at(key).change(std::forward<V>(value));
     } else {
-        rv.at(key).change(static_cast<type>(value));
+        rv.at(key).change(static_cast<type>(std::forward<V>(value)));
     }
     if constexpr(sizeof...(Args) > 0)
         wrap_guts_<ArgI + 1>(std::forward<T>(rv), std::forward<U>(builder),

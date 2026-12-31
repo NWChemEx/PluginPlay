@@ -23,7 +23,7 @@ other pages can use them with one meaning. For each piece it says what the
 piece is, what it is responsible for, what it is not, and how it relates to
 the other pieces. It does not design an API; the component pages do.
 
-.. figure:: images/concepts_diagram.excalidraw.png
+.. figure:: images/concepts_diagram.png
    :align: center
    :alt: Each concept as a box, with arrows labeled by how the concepts
          relate, e.g., a driver is a module and a module graph has modules as
@@ -95,10 +95,15 @@ Configuration bindings come from several users and the order of importance is
 fixed. The order is:
 
 #. the developer, in the module's constructor;
-#. a plugin, through the overlays of its variants;
-#. a driver, when it configures or rewires its subtree;
-#. the user, on a module of the module manager; and
+#. a plugin or the user, through the overlays of variants;
+#. a driver, when it configures or rewires its subtree; and
 #. the user, on a module graph.
+
+The order is the order in which overlays are applied, so no binding needs to
+record who made it. The user configures module graphs, not the modules of the
+module manager, so a variant the user registers is a reusable configuration,
+which a driver may change; to override a driver, the user configures the
+module graph.
 
 Note that in the event of nested drivers, outer drivers have more precedence
 than inner drivers. Outer drivers are closer to the user, and therefore convey
@@ -161,10 +166,6 @@ Overview
        configuration bindings
      - Resolving a module
      - Before a calculation runs
-   * - Run trace
-     - What actually ran
-     - Running a module graph
-     - While a calculation runs
    * - Constant module
      - Result bindings for chosen input bindings, in front of the module
        they replace
@@ -202,6 +203,15 @@ through a submodule, not by deriving a property type with an extra input (unless
 the scenario occurs often enough that it makes sense to introduce a new property
 type).
 
+An input may itself be a module. For this to happen, the corresponding property
+type must be defined to take a module as an input. In turn, the property type
+must represent something that **always** needs a module as an input. A familiar
+example would be the property type for an optimizer which will need a function
+to optimize. If the module dictates how an intermediate is calculated, the the
+developer should prefer to use a submodule instead of taking the module as an
+input. When an input is a module, the input's type names the property type the
+module must satisfy.
+
 .. _designv2_module_implementation:
 
 *********************
@@ -218,7 +228,7 @@ key is looked up when a module graph is resolved, so it does not matter in
 which order plugins are imported.
 
 - **Responsible for:** computing results from inputs, parameters, and
-  submodules.
+  submodules, on the runtime it is given when it is run.
 - **Is not:** changed after it is constructed. Every module made from an
   implementation shares it.
 - **Relations:** a module is an implementation plus configuration bindings.
@@ -245,9 +255,18 @@ made, *e.g.*, a plugin's overlays are applied when its variants are looked up
 (see `Variant`_). Because no module is ever modified, no module needs to be
 locked.
 
+A module may also hold the runtime it runs on. Since modules are immutable,
+giving a module another runtime creates a new module. N.b., the new module is
+not an overlay, because the runtime is not part of the configuration (it
+instead says where the module runs). When a module calls a submodule, by
+default, the submodule runs on the caller's runtime; however, the caller may
+instead give the submodule a different runtime, *e.g.*, a part of its own.
+
 - **Responsible for:** being a complete, self-describing configuration of a
   computation. Two modules with the same implementation and the same
-  configuration bindings are equal.
+  configuration bindings are equal, even if their runtimes differ. Comparing
+  runtimes would not make equal modules give equal results anyway, since a
+  caller can give a module another runtime just before it calls it.
 - **Is not:** necessarily ready. A module with an unbound parameter or
   submodule is a valid value which can not be run yet.
 - **Relations:** a module and the modules bound below it form a directed
@@ -303,7 +322,8 @@ to:
 - for a submodule, a module, or a *wrap* of a module: the wrapping module is
   bound in place of the module bound to the submodule, and that module is
   bound to a named submodule of the wrapping module; or
-- for either, null, which unbinds the variable.
+- for either, a reset, which gives the variable back the developer's
+  default (or leaves it unbound, if there is none).
 
 A rule whose path matches nothing does nothing, and is reported as
 *inactive*. A driver which needs a rule to take effect checks, before it makes
@@ -372,8 +392,8 @@ Module Manager
 The module manager is the user's registry. It maps names to modules and
 variants, imports plugins, and resolves module graphs.
 
-- **Responsible for:** the modules a user can choose from. Tracking overlays to
-  registered modules.
+- **Responsible for:** the modules a user can choose from, and the variants
+  made from them.
 - **Is not:** changed by resolving or running anything.
 
 .. _designv2_path:
@@ -386,8 +406,12 @@ A **path** names a variable, *i.e.*, a parameter or a submodule, in a graph
 of modules by the names of the submodules that lead to it, followed by the
 variable's name, *e.g.*, ``"SCF/Fock builder/Threshold"``.
 
-- A path that starts with ``/`` starts at the root. Any other path may be a
-  suffix of a full path.
+- A path that starts with ``/`` starts at the root. A path that starts with
+  ``./`` starts at the "current module" (meaning of "current" should be clear
+  from context, *e.g.*, when specifying a driver's submodule the current module
+  would be the driver). Any other path may be a suffix of a full
+  path. ``"/"`` alone selects the root module, ``"."`` alone selects the
+  "current" module, and the empty path ``""`` names no path.
 - A path may contain the wildcard ``**``, which matches any number of
   submodule names, *e.g.*, ``"**/Four-center ERI"`` matches every submodule
   named ``"Four-center ERI"``.
@@ -434,22 +458,6 @@ term storage was a pain point in the first design.
    settings the module manager kept for each module, and ``CallGraph`` for
    the resolved one. In this design a module graph is the resolved
    calculation, and the term "call graph" is not used.
-
-.. _designv2_run_trace:
-
-*********
-Run Trace
-*********
-
-A run trace records what a module graph actually did when it ran: which
-modules ran, which submodule bindings drivers made at run time, which
-configuration bindings were inactive in each place, which calls each constant
-module answered itself and which it passed on, and, optionally, the
-result bindings of each call.
-
-- **Responsible for:** showing what the module graph could not show before
-  the run, *i.e.*, what drivers decided from data.
-- **Is not:** a way to configure anything.
 
 .. _designv2_constant_module:
 

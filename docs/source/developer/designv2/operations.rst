@@ -42,7 +42,7 @@ with pseudocode, written in terms of the concepts. The pseudocode shows what
 the operation does, not how it is called from C++ or Python. Every step that
 changes a module makes a new module, since modules are immutable.
 
-.. figure:: images/actor_diagram.excalidraw.png
+.. figure:: images/actor_diagram.png
    :align: center
    :alt: The developer, user, framework, and driver, with arrows labeled by
          the operations each performs, pointing at the pieces they act on.
@@ -61,8 +61,8 @@ Declare a Property Type
 - **Actor:** a developer.
 - **Takes / gives:** the names and types of its inputs and results, and,
   optionally, a property type to derive it from / a property type.
-- **Rules:** a derived property type has the fields of its base followed by
-  the fields it adds. Deriving is a way to declare fields: a module of a
+- **Rules:** a derived property type has the fields it adds followed by
+  the fields of its base. Deriving is a way to declare fields: a module of a
   derived property type is not run as its base (see
   :ref:`designv2_property_type`, and
   :ref:`designv2_upcasting_property_types` for a proposal that enables it).
@@ -273,21 +273,21 @@ Inspect a Module Graph
   optionally, a path / its configuration bindings; its inactive rules and
   bindings; and whether it is ready, and why not.
 - **Rules:** inspecting never changes anything. The user sees the module
-  graph after every driver has configured its subtree, and what drivers
-  decide at run time is shown by the run trace (see
-  `Record the Run Trace`_). A driver sees only its subtree.
+  graph after every driver has configured its subtree, but not what drivers
+  decide at run time. A driver sees only its subtree.
 
 Change a Binding
 ================
 
-- **Actor:** the user, on a module of the module manager or on a module
-  graph.
+- **Actor:** the user, on a module graph.
 - **Takes / gives:** the path of a parameter and a value, or of a
-  submodule and a module / a module or module graph with that configuration
-  binding changed.
+  submodule and a module / a module graph with that configuration binding
+  changed.
 - **Rules:** changing a binding is applying a one-rule overlay made by the
-  user. On a module graph, the module graph is resolved again, so drivers
-  configure their subtrees with the new binding. A path without a wildcard
+  user. The module graph is resolved again, so drivers configure their
+  subtrees with the new binding, and the user's overlay is applied after
+  theirs. The modules of the module manager are not changed: a configuration
+  to reuse is registered as a variant. A path without a wildcard
   that matches no variable, or more than one, is an error.
 - **Addresses:** P5. A module graph is reconfigured by changing a binding,
   not by copying modules and their wiring.
@@ -300,9 +300,6 @@ In pseudocode:
       if p has no wildcard, and matches no variable or several: error
       O = G's overlay, followed by the rule (p, v)
       return resolve G's root name N, with overlay O
-
-   change the binding at path p to value v, on module N of MM
-      MM[N] = apply the overlay [(p, v)] to MM[N]
 
 A driver changes the bindings of its subtree by `Configure a Subtree`_,
 before the calculation runs, and by `Rewire at Run Time`_, while it runs.
@@ -318,27 +315,26 @@ Apply an Overlay
     same overlay.
   - Paths match the modules as they were before the overlay, so a rule
     never matches what another rule of the same overlay inserted.
-  - A rule that matches nothing is inactive: it does nothing, and it is
-    reported.
-  - Whether a binding the overlay makes wins over one made by someone else,
-    *e.g.*, a driver or the user, is decided by the order of importance of
-    configuration bindings (see :ref:`designv2_variables_and_bindings`).
+  - A rule whose path has a wildcard and matches nothing is inactive: it does
+    nothing, and it is reported. A path without a wildcard must match exactly
+    one variable.
+  - A rule replaces the binding it targets, whoever made it. Overlays are
+    applied in the order of importance of configuration bindings (see
+    :ref:`designv2_variables_and_bindings`), so the more important binding
+    is made last.
 
 In pseudocode:
 
 .. code-block:: text
 
-   apply overlay O, made by maker K, to module M -> module
+   apply overlay O to module M -> module
       result = M
       for each rule (path p, value v) of O, in order
          targets = the variables of M matched by p  # N.b., M, not result
          if targets is empty
             report the rule as inactive
          for each variable t in targets
-            if t's binding in result was made by someone more important than K
-               leave it
-            else
-               bind t to v in result        # a later rule overwrites
+            bind t to v in result           # a later rule overwrites
       return result
 
 Wrap a Submodule
@@ -464,7 +460,7 @@ Run a Module Graph
 
 - **Actor:** the user, or a module calling a submodule.
 - **Takes / gives:** a module graph and the input bindings of a property
-  type / the result bindings of the property type, and a run trace.
+  type / the result bindings of the property type.
 - **Rules:** a module graph that is not ready can not be run. Running never
   changes the module graph or the module manager.
 
@@ -506,7 +502,6 @@ from above ``D``:
    S2 = configure (apply O to S) with overlays R  # see Order of Configuration
    if S2 is not ready: error
    if a binding of the user in S2 makes D's results wrong: throw
-   record in the run trace that D bound S2 in place of S
    r  = run S2 with (inputs)                      # only this call uses S2
 
 Bind a Result as a Module
@@ -534,8 +529,6 @@ Bind a Result as a Module
     bindings.
   - Input bindings are compared only in the constant module, and the results
     of the calls it passes on are not remembered.
-  - The run trace records, for each call, whether the constant module
-    returned its result bindings or called the module it replaces.
 - **Addresses:** P1, P2, and need 3 (a result used as an input) of the
   motivating example.
 
@@ -549,10 +542,8 @@ In pseudocode:
 
    run constant module (E, X) with input bindings I
       if E has an entry (I_e, results_e) with I_e equal to I
-         record in the run trace that the constant module answered
          return results_e
       if X is nothing: error
-      record in the run trace that the call was passed on
       return run X with I                     # the results are not stored
 
 Share an Intermediate
@@ -640,15 +631,6 @@ In pseudocode:
    # a parameter shared by the dispatched-to modules
    the rule ("Dispatch on type/**/Tolerance", 1e-8)
 
-Record the Run Trace
-====================
-
-- **Actor:** the framework.
-- **Takes / gives:** a running module graph / a run trace.
-- **Rules:** the trace records which modules ran, which submodule bindings
-  drivers made at run time, which configuration bindings were inactive in
-  each place, and, when asked, the result bindings of each call.
-
 ************
 Traceability
 ************
@@ -733,4 +715,3 @@ The pseudocode:
 
 The crude pass is unchanged by the rewiring. Because "Correction" wraps
 whichever module was bound to "f", it uses method "B" without being told.
-The run trace shows where the accurate pass's modules were bound.

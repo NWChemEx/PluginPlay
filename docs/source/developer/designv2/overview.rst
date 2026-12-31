@@ -42,9 +42,8 @@ run. Before anything runs, the user can inspect every configuration binding
 of the module graph, and change any of them, by its path. The user does not
 have to propagate settings by hand because the module graph can do it for
 them. While the calculation runs, drivers may only rewire within the module
-graph, so every module that can run is known before the run. What drivers
-decide while the calculation runs is recorded in the run trace.
-See :ref:`designv2_module_graph` and :ref:`designv2_run_trace`.
+graph, so every module that can run is known before the run. See
+:ref:`designv2_module_graph`.
 
 Modules are immutable values
 ============================
@@ -80,7 +79,7 @@ Everything stays inside PluginPlay
 ==================================
 
 Every module that can run is a module of the module graph, so the framework
-can show it, configure it, and trace it. Modifications to the graph should not
+can show it and configure it. Modifications to the graph should not
 be hidden in objects PluginPlay can not see (e.g., v1's lambda modules),
 because this prevents PluginPlay from propagating the changes.
 
